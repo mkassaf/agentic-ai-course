@@ -12,39 +12,41 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def run_prompting_step():
     lesson = json.loads((ROOT / 'lessons/00_rules_and_llms.json').read_text())
-    cell = next(cell for cell in lesson['cells']
-                if cell['type'] == 'code' and 'shot_prompts' in cell['source'])
+    examples, comparison = (
+        cell for cell in lesson['cells']
+        if cell['type'] == 'code' and ('demonstrations = [' in cell['source'] or 'shot_prompts = {}' in cell['source'])
+    )
     prompts = []
-    options = {'preserved': True}
+    replies = iter(['Delivery', 'Delivery', 'Billing'])
 
     def ask(prompt):
         prompts.append(prompt)
-        if len(prompts) <= 3:
-            return 'Delivery'
-        return 'Build a BFF.' if len(prompts) == 4 else 'Update the shared API.'
+        return next(replies)
 
+    options = {'preserved': True}
     namespace = {'ask': ask, 'prompt': 'original', 'options': options}
     with contextlib.redirect_stdout(io.StringIO()):
-        exec(cell['source'], namespace)
-    return cell, prompts, namespace, options
+        exec(examples['source'], namespace)
+        exec(comparison['source'], namespace)
+    return comparison, prompts, namespace, options
 
 
 class PromptingTechniqueTests(unittest.TestCase):
     def test_shot_comparison_changes_examples_and_keeps_the_task_constant(self):
         cell, prompts, namespace, _ = run_prompting_step()
         self.assertFalse(cell.get('optional', False))
-        self.assertEqual(len(prompts), 5)
+        self.assertEqual(len(prompts), 3)
         demonstrations = namespace['demonstrations']
-        self.assertEqual(len(demonstrations), 3)
-        self.assertEqual(len(set(demonstrations)), 3)
+        self.assertEqual(len(demonstrations), 5)
+        self.assertEqual(len(set(demonstrations)), 5)
         message = namespace['customer_message']
         instruction = namespace['label_request']
         self.assertIn('package', message)
         self.assertIn('Billing, Delivery, or Login', instruction)
-        self.assertEqual(namespace['expected_category'], 'Delivery')
+        self.assertEqual(namespace['shot_answers'], {0: 'Delivery', 1: 'Delivery', 5: 'Billing'})
         self.assertTrue(demonstrations[0].endswith('Category: Delivery'))
 
-        for call, expected_examples in zip(prompts[:3], (0, 1, 3)):
+        for call, expected_examples in zip(prompts, (0, 1, 5)):
             with self.subTest(examples=expected_examples):
                 self.assertEqual(call.count(message), 1)
                 self.assertEqual(call.count(instruction), 1)
@@ -54,19 +56,6 @@ class PromptingTechniqueTests(unittest.TestCase):
                         self.assertLess(call.index(example), call.index(message))
                     else:
                         self.assertNotIn(example, call)
-
-    def test_persona_comparison_changes_only_the_role(self):
-        _, prompts, namespace, _ = run_prompting_step()
-        self.assertEqual(len(prompts), 5)
-        task = namespace['persona_task']
-        self.assertIn(namespace['architecture_question'], task)
-        self.assertNotIn(namespace['customer_message'], task)
-        self.assertIn(namespace['architecture_options'], task)
-        self.assertIn('Choose one option and give one trade-off in two short sentences.', task)
-        personas = namespace['personas']
-        self.assertEqual(list(personas), ['Mobile team lead', 'Platform team lead'])
-        self.assertNotEqual(*personas.values())
-        self.assertEqual(prompts[3:], [f'{role}\n{task}' for role in personas.values()])
 
     def test_comparison_preserves_the_original_prompt_and_provider_options(self):
         _, _, namespace, options = run_prompting_step()
@@ -85,9 +74,6 @@ class PromptingTechniqueTests(unittest.TestCase):
         self.assertEqual(diagram.ROUTING_INSTRUCTION, namespace['label_request'])
         self.assertEqual([f'Message: {message}\nCategory: {category}' for message, category in diagram.DEMOS],
                          namespace['demonstrations'])
-        self.assertEqual(diagram.ARCHITECTURE_QUESTION, namespace['architecture_question'])
-        self.assertEqual(diagram.ARCHITECTURE_OPTIONS, namespace['architecture_options'])
-        self.assertEqual(diagram.PERSONAS, tuple(namespace['personas'].items()))
 
         image_path = 'assets/images/prompt-techniques.svg'
         lesson = json.loads((ROOT / 'lessons/00_rules_and_llms.json').read_text())

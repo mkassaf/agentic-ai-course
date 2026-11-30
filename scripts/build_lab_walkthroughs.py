@@ -5,15 +5,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WALKS = [
-    ('Rules and replies', [('Input', 'Temperature: 30°C'), ('Two ways to answer', 'Python rule / model prompt'), ('Compare', 'Rule: water. Model: check reply.')], 'Try 20°C: the rule chooses tea.'),
-    ('Give context, then check', [('Ask', 'Which API fits the mobile app?'), ('Carry the answer forward', 'Saved reply + “One drawback?”'), ('Check', 'Valid format? Sound decision?')], 'No previous reply → missing context.'),
-    ('Search before answering', [('Question', 'Can Reporting read Orders data?'), ('Retrieve', 'Find two policies, including P1'), ('Answer with evidence', 'Use the owner’s API or events.')], 'Lunch question → insufficient evidence.'),
-    ('One result feeds the next', [('First prompt', 'Suggest a vegetarian lunch.'), ('Save the reply', 'Example: vegetable pasta'), ('Second prompt', 'List three ingredients for it.')], 'Check: do the ingredients fit the dish?'),
-    ('Three small tools', [('Look up', 'Get the Orders record.'), ('Validate', 'Name, owner, responsibility?'), ('Format', 'Turn the checked record into HTML.')], 'Missing field → report the error.'),
-    ('Act, observe, repeat', [('Choose an action', 'Read Inventory metrics.'), ('Observe', 'The tool returns 70% failures.'), ('Choose the next action', 'Finish: circuit breaker.')], 'Need more facts? Act again. Max 5 turns.'),
-    ('Park or museum?', [('Propose', 'Three reviewers, the same facts.'), ('Challenge and revise', '“Will we stay dry?”'), ('Vote', 'Two valid votes decide the place.')], 'Keep the different view in the record.'),
-    ('Follow the answer', [('Decision', '“Visit the museum.”'), ('Proposal', '“Choose somewhere indoors.”'), ('Fact', '“It is raining today.”')], 'Trace ID = one run. Message ID = one item.'),
-    ('Remember useful feedback', [('Review', '“Rainy walk? Take an umbrella.”'), ('Save with conditions', 'Rain = yes. Outdoors = yes.'), ('Recall only when it fits', 'Rainy walk: yes. Indoors: no.')], 'Unknown condition → no saved advice.'),
+    ('Rules and replies', [('Input', 'Temperature is 25°C.'), ('Two ways to answer', 'Run the rule and ask the model.'), ('Compare', 'Expect iced tea at the boundary.')], 'Check the drink and the reply format.'),
+    ('Two messages, two jobs', [('User question', 'How many legs does a spider have?'), ('System says use a word', 'The model replies “eight”.'), ('System says use digits', 'The model replies “8”.')], 'Change the question to get a new fact.'),
+    ('Search before answering', [('Question', 'How long can I keep a book?'), ('Retrieve', 'Find two notes, including L1.'), ('Answer with evidence', 'Keep the book for 21 days [L1].')], 'Weather question → insufficient evidence.'),
+    ('One result feeds the next', [('Choose a dish', 'Suggest a vegetarian lunch.'), ('Check the ingredients', 'Pass along three checked ingredients.'), ('Write the recipe', 'Ask for three cooking steps.')], 'A rejected handoff stops the next call.'),
+    ('Three small tools', [('Look up', 'Get the Pottery workshop record.'), ('Validate', 'Name, owner, and description?'), ('Format', 'Turn the checked record into HTML.')], 'A missing record returns an error.'),
+    ('Act, observe, repeat', [('Read the trailhead', 'The sign points to the pond.'), ('Read the pond sign', 'The sign gives the code LILY.'), ('Report the code', 'Python checks the required lookups.')], 'Point the clue to the lookout to try again.'),
+    ('Park or museum?', [('Propose', 'Three reviewers see the same facts.'), ('Challenge', 'Ask how the evidence supports a vote.'), ('Revise and count', 'Count valid proposals before and after.')], 'Keep the earlier reply and the challenge.'),
+    ('Trace a locker choice', [('Outcome', 'The large locker fits.'), ('Proposal', 'The small locker is too narrow.'), ('Saved fact', 'The box is 35 cm wide.')], 'Change the box width and compare traces.'),
+    ('Remember a local rule', [('Review', 'Groups use the rinse station.'), ('Save with conditions', 'Group session and washable paint.'), ('Recall for a later group', 'Sink changes to rinse station.')], 'A solo session still uses the sink.'),
 ]
 
 

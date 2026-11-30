@@ -1,29 +1,29 @@
 # Curriculum
 
-The course has two outcomes for every lab: learn an agentic AI mechanism and review and apply a related software architecture concept, including microservices and DDD decisions. Each notebook starts with a concrete problem and explains how its technique helps, then provides context and questions before the code.
+The course teaches agentic AI through concrete problems. Early labs use everyday examples. Optional exercises and self-study labs apply the same techniques to software architecture, including microservices and DDD.
 
 ## Three introductory lectures
 
 | Lecture | Labs | Agentic mechanisms | Architecture revision |
 | --- | --- | --- | --- |
-| 1 · Ask, check, retrieve | 00–02 | Rule versus LLM; zero-shot, one-shot, few-shot and persona prompting; optional SDK, LangChain and Harness examples; structured output, evaluation, RAG | Safe retries, bulkheads, gateways and BFFs; prompting with gateway/BFF choices; private service data, CQRS and API composition |
-| 2 · Chain, call tools, act | 03–05 | Prompt chains, validated tools, bounded ReAct | Business capabilities and bounded contexts; service-owned data; resilience and safe retries |
-| 3 · Debate, trace, decide | 06–08 | Independent proposals, bounded debate, logging, swappable agents, human feedback, memory | Park-or-museum votes; tracing an outing decision; scoped umbrella advice |
+| 1 · Ask, check, retrieve | 00–02 | Rule versus LLM; zero-shot, one-shot and few-shot prompting; optional SDK, LangChain and Harness examples; structured output, evaluation, RAG | Optional safe retries and client-specific APIs |
+| 2 · Chain, call tools, act | 03–05 | Prompt chains, validated tools, bounded ReAct | Optional business boundaries, service catalogs, and circuit breakers |
+| 3 · Debate, trace, decide | 06–08 | Independent proposals, bounded debate, logging, swappable agents, human feedback, memory | Optional published events, service timing and scoped read fallbacks |
 
 Nine self-study labs extend the same revision: evaluation (09), routing (10), MCP and owner APIs (11), skills and Saga compensation (12), A2A and anti-corruption layers (13), LangGraph and additive contracts (14), measurable checkout quality goals (15), feedback/test separation and retry judgements (16), and weighted queue/log decisions with optional typed model scoring (17).
 
 ## Keep examples small and checkable
 
-Each lab has two to five core code steps, at most 30 lines each and 100 in total. Most labs also begin with a short everyday warm-up; Lab 03 includes its warm-up as a core step. Lab 00 also includes three optional SDK and framework examples, including a tools-disabled Harness preview. The examples are deliberately reduced models; Python state changes stand in for services, and no Kafka, Kubernetes, or payment deployment is required. Official MCP, A2A, and LangGraph SDKs demonstrate the agentic interfaces themselves.
+Labs 00–08 use up to seven short numbered steps. Later labs use two to five and may add a warm-up. Core code stays within 30 lines per step and 100 lines per lab. Lab 00 also includes three optional SDK and framework examples, including a tools-disabled Harness preview. The examples are deliberately reduced models; Python state changes stand in for services, and no Kafka, Kubernetes, or payment deployment is required. Official MCP, A2A, and LangGraph SDKs demonstrate the agentic interfaces themselves.
 
-Lab 01 compares system and user prompts, temporary context, validation, and reasoning modes. Optional examples include an interactive sampling simulator and experiments with temperature and top-k. Its older-model questions are small demonstrations, not a benchmark.
+Lab 01 compares system and user prompts, temporary context, validation, and reasoning modes. Optional examples include an interactive sampling simulator and experiments with temperature and top-k. The top-k comparison samples one token at a time from a small local model. The thinking comparison uses two DeepSeek settings on the same calendar puzzle.
 
 ## Learning outcomes
 
 Students should be able to:
 
 - Supply relevant domain evidence to an LLM, parse its output, and distinguish code checks from semantic correctness.
-- Retrieve a lecture note and verify that it actually supports a claim, rather than merely accepting a source ID.
+- Retrieve source notes and verify that the cited text supports the claim.
 - Chain checkable steps and build a bounded action/observation loop with allowed tools and successful-read guards.
 - Explain bounded contexts, aggregate roots, private data ownership, local saga transactions, and compensating actions using the executable examples.
 - Contrast CQRS/composition, safe retry/no blind charge retry, additive/breaking events, and task queues/retained logs with an explicit cost.

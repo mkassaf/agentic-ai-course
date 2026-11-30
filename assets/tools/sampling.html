@@ -1569,7 +1569,7 @@ button.lumi-sort-btn:focus-visible, .lumi-sort-btn:focus-visible {
         <h2 class="lumi-headline-m sim-title">LLM Sampling Pipeline</h2>
         <p class="lumi-body-m sim-prompt-line">
           <span>Prompt:</span>
-          <span class="sim-prompt-quote">"Slow Inventory? Consider a ..."</span>
+          <span class="sim-prompt-quote">"On a rainy afternoon, I like to …"</span>
         </p>
       </div>
       <div class="lumi-segmented-group" role="tablist" aria-label="Probability view mode">
@@ -1592,7 +1592,7 @@ button.lumi-sort-btn:focus-visible, .lumi-sort-btn:focus-visible {
       <div class="metric-cell">
         <span class="lumi-body-s metric-label">Top Token Odds</span>
         <p class="lumi-display-s metric-value" id="metric-top-prob">48.8%</p>
-        <span class="lumi-body-s metric-sub" id="metric-top-token">timeout</span>
+        <span class="lumi-body-s metric-sub" id="metric-top-token">read</span>
       </div>
     </section>
 
@@ -1664,14 +1664,14 @@ button.lumi-sort-btn:focus-visible, .lumi-sort-btn:focus-visible {
 
   <script>
     const BASE_TOKENS = [
-      { token: 'timeout', baseProb: 0.42 },
-      { token: 'retry', baseProb: 0.22 },
-      { token: 'breaker', baseProb: 0.14 },
-      { token: 'bulkhead', baseProb: 0.08 },
-      { token: 'fallback', baseProb: 0.05 },
-      { token: 'queue', baseProb: 0.04 },
-      { token: 'cache', baseProb: 0.03 },
-      { token: 'other', baseProb: 0.02 }
+      { token: 'read', baseProb: 0.42 },
+      { token: 'cook', baseProb: 0.22 },
+      { token: 'draw', baseProb: 0.14 },
+      { token: 'write', baseProb: 0.08 },
+      { token: 'nap', baseProb: 0.05 },
+      { token: 'walk', baseProb: 0.04 },
+      { token: 'bake', baseProb: 0.03 },
+      { token: 'paint', baseProb: 0.02 }
     ];
 
     const PRESETS = {

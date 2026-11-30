@@ -1,10 +1,10 @@
 # Instructor guide
 
-Teach the agentic mechanism and the microservices concept together. Start with the problem in each lab, ask students to predict what could go wrong, then run the example, explain how the technique helps, and change one fact. A proposed benefit is a reason to test the technique, not proof that it always works.
+Teach the agentic mechanism with the core example, then use an optional architecture exercise where one is provided. Start with the problem in each lab, ask students to predict what could go wrong, then run the example, explain how the technique helps, and change one fact. A proposed benefit is a reason to test the technique, not proof that it always works.
 
 ## Before class
 
-Run the README checks and open the Colab notebooks with student-equivalent access. Allow installation time; RAG and memory download a small CPU embedding model. For model calls, use Colab Secrets and a configurable provider; do not embed keys in notebooks. Lab 06 needs Qwen, DeepSeek and Gemini, while MCP and the deterministic A2A adapter need no model. Lab 17 uses TypeSafe with a separate key for scoring.
+Run the README checks and open the Colab notebooks with student-equivalent access. Allow time for the RAG lab to download its small CPU embedding model. For model calls, use Colab Secrets and a configurable provider; do not embed keys in notebooks. Lab 06 uses DeepSeek by default and supports an optional run with Qwen, DeepSeek and Gemini. MCP and the deterministic A2A adapter need no model. Lab 17 uses TypeSafe with a separate key for scoring.
 
 The source PowerPoints remain class materials. Slide numbers include title slides and appendices. The notebooks contain paraphrased source notes and small adaptations, so their code runs without accessing your local PowerPoint paths. Targets and scores introduced for a classroom exercise must be identified as assumptions, not values measured by the lectures.
 
@@ -18,17 +18,19 @@ The source PowerPoints remain class materials. Slide numbers include title slide
 | 50–75 | Third lab. Leave longer installations running while discussing the source slides. |
 | 75–90 | Explain one architecture trade-off and one agentic guard. Assign remaining exercises as homework. |
 
-Lecture 1 uses Labs 00–02; Lecture 2 uses 03–05; Lecture 3 uses 06–08. Lab 06 has more moving parts: verify access to all three providers before class, trace any challenge, and allow time for live calls. External tracing and optional MLflow are extensions, not prerequisites for the three lectures.
+Lecture 1 uses Labs 00–02; Lecture 2 uses 03–05; Lecture 3 uses 06–08. For Lab 06, verify the keys for whichever configuration you plan to use and allow time for the proposal and revision calls. External tracing and optional MLflow are extensions, not prerequisites for the three lectures.
 
 ## Questions worth asking
 
-- **00–01:** When is a retry safe? How do bulkheads, gateways and BFFs solve different problems? Compare zero-shot, one-shot and few-shot prompts on the same message. Which priorities do the two personas emphasize? What would each Lab 01 reviewer change first about the same slow customer search when they focus on data flow, response time, or privacy? What context does a follow-up need?
-- **02:** Did the retrieved note support the claim? What changes when no relevant note is found?
-- **03:** Where does ShopEasy's language change? Why is a UI/logic/data split a poor default service boundary?
-- **04:** Which tool supplies the service record? What does validation check, and who runs the tools?
-- **05:** What was actually observed? Why do transient failure and idempotency both matter for retry?
-- **06–07:** Which proposal was independent, which claim was challenged, and how does a trace connect a decision to sources? How does that compare with correlation IDs across services?
-- **08:** Which two conditions make umbrella advice applicable? Why should a rainy outdoor lesson not reach someone staying indoors?
+- **00:** Which worked examples change the routing label? Did the drink replies match the Python rule and the requested format?
+- **01:** What changes when you edit the system rule? What changes when you edit the user question? What context does a follow-up need?
+- **02:** Did the library note support the claim? Why does the weather question still return search results?
+- **03:** Which reply goes into the next prompt? What happens when the ingredients list contains `null`?
+- **04:** Which tool supplies the workshop record? What does validation check, and who runs the tools?
+- **05:** Which observation changed the trail route? What happens when the agent tries to finish early?
+- **06:** What changed in the proposal after the challenge? How many votes were valid before and after revision?
+- **07:** Which links connect the decision to the saved measurements? What happens to the first trace when you shrink the box?
+- **08:** Which two conditions let the studio recall the cleanup rule? Why should a solo session keep the default advice?
 - **09–10:** What is synthetic? What did a live judge really measure? Which skipped review is dangerous?
 - **11:** Does an MCP tool expose an owner API or bypass another service's database?
 - **12:** Which completed write is undone first? Why is there no compensation for a read-only check or a failed authorization?

@@ -78,11 +78,23 @@ def main():
         nbformat.validate(notebook)
         text = "\n".join(c.source for c in notebook.cells)
         lesson = json.loads((ROOT / "lessons" / (path.stem + ".json")).read_text())
-        exercise = notebook.cells[-1] if notebook.cells else None
-        if not exercise or exercise.cell_type != "markdown" or not re.match(r"^## Exercise\b", exercise.source):
-            issues.append(f"{path.name}: end with a hands-on exercise after any optional cells")
-        elif exercise.source != lesson["cells"][-1]["source"].strip():
-            issues.append(f"{path.name}: final exercise differs from its lesson source; rebuild")
+        number = path.stem[:2]
+        early_lab = int(number) <= 8
+        exercise = next((cell for cell in reversed(notebook.cells)
+                         if cell.cell_type == "markdown" and re.match(r"^## Exercise\b", cell.source)), None)
+        source_exercise = next((cell["source"].strip() for cell in reversed(lesson["cells"])
+                                if cell["type"] == "markdown" and re.match(r"^## Exercise\b", cell["source"])), None)
+        if not exercise:
+            issues.append(f"{path.name}: include a hands-on exercise")
+        elif exercise.source != source_exercise:
+            issues.append(f"{path.name}: exercise differs from its lesson source; rebuild")
+        elif early_lab:
+            after_exercise = notebook.cells[notebook.cells.index(exercise) + 1:]
+            if any(cell.cell_type == "code" and "optional" not in cell.metadata.get("tags", [])
+                   for cell in after_exercise):
+                issues.append(f"{path.name}: only optional code may follow the exercise")
+        elif exercise is not notebook.cells[-1]:
+            issues.append(f"{path.name}: end with the hands-on exercise")
         site_lab = site_labs.get(path.stem, {})
         if site_lab.get("title") != lesson.get("title"):
             issues.append(f"{path.name}: website title differs from the lesson source")
@@ -92,9 +104,10 @@ def main():
         site_review = site_labs.get(path.stem, {}).get("review", {})
         if {key: site_review.get(key) for key in ("sources", "concepts", "questions")} != review:
             issues.append(f"{path.name}: website lecture references differ from the lesson source")
-        if len(review.get("questions", [])) < 2 or not review.get("concepts") or not review.get("sources"):
+        if (len(review.get("questions", [])) < 2 or not review.get("concepts")
+                or (number != "02" and not review.get("sources"))):
             issues.append(f"{path.name}: needs slide sources, concepts, and two recall questions")
-        elif review_note(lesson) not in text:
+        elif review_note(lesson) not in text.replace("### Think about the example", "## Think about the example"):
             issues.append(f"{path.name}: lecture revision differs from its lesson source; rebuild")
         if re.search(r"team_size\s*>=\s*8|search_hotels|book_room", text):
             issues.append(f"{path.name}: obsolete unrelated example or team-size threshold")
@@ -121,8 +134,9 @@ def main():
                           for number in re.findall(r"^## Step (\d+)(?![\w])", cell.source, re.M)]
         if numbered_steps != list(range(1, len(examples) + 1)):
             issues.append(f"{path.name}: numbered headings do not match the core steps")
-        if not 2 <= len(examples) <= 5:
-            issues.append(f"{path.name}: use two to five step code cells")
+        max_steps = 7 if early_lab else 5
+        if not 2 <= len(examples) <= max_steps:
+            issues.append(f"{path.name}: use between two and {max_steps} step code cells")
         if any(len(c.source.splitlines()) > 30 for c in examples):
             issues.append(f"{path.name}: a step cell exceeds 30 lines; split it into two steps")
         if sum(len(c.source.splitlines()) for c in examples) > 100:

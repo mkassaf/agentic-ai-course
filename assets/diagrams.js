@@ -296,300 +296,96 @@ const DIAGRAMS = {
   },
   "00": {
     "stages": [
-      {
-        "k": "data",
-        "t": "7 quiz questions",
-        "s": "retries + service patterns"
-      },
+      {"k": "data", "t": "Temperature", "s": "20°C, 25°C, 30°C"},
       [
-        {
-          "k": "code",
-          "t": "Apply the rule",
-          "s": "explicit if/elif"
-        },
-        {
-          "k": "model",
-          "t": "Ask a model",
-          "s": "ask() for one letter"
-        }
+        {"k": "code", "t": "Run the rule", "s": "hot or iced tea"},
+        {"k": "model", "t": "Ask a model", "s": "same café policy"}
       ],
-      {
-        "k": "check",
-        "t": "Compare",
-        "s": "agreement count"
-      },
-      {
-        "k": "model",
-        "t": "Prompting variants",
-        "s": "0 / 1 / 3 demos · persona"
-      },
-      {
-        "k": "check",
-        "t": "Inspect replies",
-        "s": "same question per comparison"
-      }
+      {"k": "check", "t": "Compare", "s": "format + agreement"},
+      {"k": "model", "t": "Classify a message", "s": "0, 1, or 5 examples"},
+      {"k": "check", "t": "Inspect replies", "s": "Delivery → Billing"}
     ]
   },
   "01": {
     "stages": [
-      {"k": "data", "t": "Architecture question", "s": "gateway or BFF"},
-      {"k": "model", "t": "Prompt", "s": "system + user"},
-      {"k": "code", "t": "Remember", "s": "pass prior answer"},
+      {"k": "data", "t": "User question", "s": "spider legs"},
+      {"k": "model", "t": "System rule", "s": "word or digits"},
+      {"k": "code", "t": "Send prior answer", "s": "follow-up context"},
       {"k": "check", "t": "Validate", "s": "JSON + decision"},
-      {"k": "model", "t": "Compare", "s": "older + thinking modes"}
+      {"k": "model", "t": "Compare", "s": "thinking off and on"}
     ]
   },
   "02": {
     "stages": [
       [
-        {"k": "code", "t": "Policy index", "s": "embed + store"},
-        {"k": "data", "t": "Question", "s": "embed query"}
+        {"k": "code", "t": "Library index", "s": "embed + store"},
+        {"k": "data", "t": "Borrowing question", "s": "embed query"}
       ],
-      {"k": "code", "t": "Retrieve", "s": "top 2 policies"},
-      {"k": "model", "t": "Grounded answer", "s": "question + evidence"},
+      {"k": "code", "t": "Retrieve", "s": "top two notes"},
+      {"k": "model", "t": "Grounded answer", "s": "question + notes"},
       {"k": "check", "t": "Check citations", "s": "IDs + support"}
     ]
   },
   "03": {
     "stages": [
-      {
-        "k": "data",
-        "t": "Brief"
-      },
-      {
-        "k": "model",
-        "t": "Business capabilities",
-        "s": "3 labels"
-      },
-      {
-        "k": "gate",
-        "t": "gate",
-        "out": "fail → stop"
-      },
-      {
-        "k": "code",
-        "t": "Boundary options",
-        "s": "2 options · 3 criteria"
-      },
-      {
-        "k": "model",
-        "t": "Trade-offs",
-        "s": "+ / − table"
-      },
-      {
-        "k": "gate",
-        "t": "gate"
-      },
-      {
-        "k": "model",
-        "t": "Decision record",
-        "s": "Context · Decision · Consequence"
-      },
-      {
-        "k": "gate",
-        "t": "gate"
-      }
+      {"k": "model", "t": "Choose a dish", "s": "vegetarian lunch"},
+      {"k": "model", "t": "List ingredients", "s": "use the dish reply"},
+      {"k": "gate", "t": "Check JSON", "out": "fail → stop"},
+      {"k": "model", "t": "Write a recipe", "s": "use checked ingredients"},
+      {"k": "gate", "t": "Check JSON", "s": "three cooking steps"}
     ]
   },
   "04": {
     "stages": [
-      {"k": "data", "t": "Question"},
-      {"k": "model", "t": "Agent chooses", "s": "system lists tools"},
-      {"k": "code", "t": "Extract", "s": "service record"},
+      {"k": "data", "t": "Question", "s": "show Pottery"},
+      {"k": "model", "t": "Agent requests", "s": "system lists tools"},
+      {"k": "code", "t": "Look up", "s": "workshop record"},
       {"k": "check", "t": "Validate", "s": "required fields"},
-      {"k": "code", "t": "Format HTML", "s": "escaped text"},
-      {"k": "model", "t": "Answer", "s": "from tool results"}
+      {"k": "code", "t": "Format HTML", "s": "escaped text"}
     ]
   },
   "05": {
     "stages": [
-      {
-        "k": "data",
-        "t": "Goal"
-      },
-      {
-        "k": "model",
-        "t": "Thought + action",
-        "s": "one-line reason · JSON"
-      },
-      {
-        "k": "check",
-        "t": "Guards",
-        "s": "known tool · facts read",
-        "out": "finish → check decision"
-      },
-      {
-        "k": "code",
-        "t": "Run the tool",
-        "s": "read target metrics"
-      },
-      {
-        "k": "data",
-        "t": "Observation",
-        "s": "added to history"
-      }
+      {"k": "data", "t": "Goal", "s": "find the trail code"},
+      {"k": "model", "t": "Reason + action", "s": "one JSON request"},
+      {"k": "check", "t": "Guards", "s": "required signs read", "out": "finish → check code"},
+      {"k": "code", "t": "Run the tool", "s": "read the named sign"},
+      {"k": "data", "t": "Observation", "s": "clue or code"}
     ],
     "loops": [
-      {
-        "from": 4,
-        "to": 1,
-        "t": "repeat · at most 5 turns"
-      }
+      {"from": 4, "to": 1, "t": "repeat · at most 5 turns"}
     ]
   },
   "06": {
     "stages": [
-      {
-        "k": "data",
-        "t": "Shared sources",
-        "s": "weather + places + budget"
-      },
-      [
-        {
-          "k": "model",
-          "t": "Minimalist",
-          "s": "Qwen"
-        },
-        {
-          "k": "model",
-          "t": "Safeguard",
-          "s": "DeepSeek"
-        },
-        {
-          "k": "model",
-          "t": "Modernizer",
-          "s": "Gemini"
-        }
-      ],
-      {
-        "k": "gate",
-        "t": "valid citations?"
-      },
-      {
-        "k": "model",
-        "t": "Challenge + revise",
-        "s": "one round",
-        "in": "repair or practice"
-      },
-      {
-        "k": "check",
-        "t": "Chair counts",
-        "s": "⅔ of registered peers"
-      },
-      [
-        {
-          "k": "data",
-          "t": "Decision",
-          "s": "+ dissent kept"
-        },
-        {
-          "k": "human",
-          "t": "Escalate",
-          "s": "no majority"
-        }
-      ]
+      {"k": "data", "t": "Outing facts", "s": "weather, places, budget"},
+      {"k": "model", "t": "Three proposals", "s": "one priority per reviewer"},
+      {"k": "gate", "t": "Evidence IDs", "s": "check known sources"},
+      {"k": "model", "t": "Challenge and revise", "s": "one revision per target"},
+      {"k": "check", "t": "Compare votes", "s": "before and after"},
+      {"k": "human", "t": "Review dissent", "s": "escalate if no majority"}
     ]
   },
   "07": {
     "stages": [
-      [
-        {
-          "k": "model",
-          "t": "Minimalist",
-          "s": "model agent"
-        },
-        {
-          "k": "model",
-          "t": "Modernizer",
-          "s": "model agent"
-        },
-        {
-          "k": "code",
-          "t": "Rulebook",
-          "s": "added in one line"
-        }
-      ],
-      {
-        "k": "check",
-        "t": "Schema check",
-        "s": "structured message",
-        "out": "broken → rejected"
-      },
-      {
-        "k": "code",
-        "t": "Write the log",
-        "s": "JSON + trace_id"
-      },
-      [
-        {
-          "k": "data",
-          "t": "Live log",
-          "s": "same JSON lines"
-        },
-        {
-          "k": "data",
-          "t": "council.log",
-          "s": "one JSON per line"
-        },
-        {
-          "k": "data",
-          "t": "LangSmith",
-          "s": "trace tree (optional)"
-        }
-      ],
-      {
-        "k": "check",
-        "t": "Chair",
-        "s": "majority or escalate"
-      },
-      {
-        "k": "data",
-        "t": "Evidence trail",
-        "s": "ids from council.log"
-      }
+      {"k": "data", "t": "Box and lockers", "s": "save their widths"},
+      {"k": "model", "t": "Reviewer registry", "s": "model or Python rule"},
+      {"k": "code", "t": "Log proposals", "s": "links to saved facts"},
+      {"k": "check", "t": "Record outcome", "s": "majority or escalation"},
+      {"k": "data", "t": "Follow citations", "s": "one run in council.log"}
     ]
   },
   "08": {
     "stages": [
-      {
-        "k": "data",
-        "t": "Suggestion",
-        "s": "take umbrella or not"
-      },
-      {
-        "k": "human",
-        "t": "Simulated review",
-        "s": "Python verdict + reason"
-      },
-      {
-        "k": "model",
-        "t": "Model revises",
-        "s": "reads short-term notes",
-        "in": "reject"
-      },
-      {
-        "k": "code",
-        "t": "Archive advice",
-        "s": "rain + outdoors",
-        "in": "accept"
-      },
-      {
-        "k": "code",
-        "t": "Recall",
-        "s": "similar AND applicable"
-      },
-      {
-        "k": "check",
-        "t": "Held-out score",
-        "s": "before vs after"
-      }
+      {"k": "data", "t": "Initial suggestion", "s": "wash brushes at the sink"},
+      {"k": "human", "t": "Simulated review", "s": "coordinator gives feedback"},
+      {"k": "model", "t": "Model revises", "s": "uses the working note"},
+      {"k": "code", "t": "Save approved advice", "s": "group + washable paint"},
+      {"k": "code", "t": "Recall", "s": "match both conditions"},
+      {"k": "check", "t": "Compare replies", "s": "before vs after recall"}
     ],
     "loops": [
-      {
-        "from": 2,
-        "to": 1,
-        "t": "at most 2 revisions"
-      }
+      {"from": 2, "to": 1, "t": "at most two revisions"}
     ]
   },
   "09": {

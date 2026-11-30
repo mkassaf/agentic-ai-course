@@ -23,15 +23,13 @@ def run_lesson(slug, *, cells=None, responses=()):
 
 
 class NumericOutcomeTests(unittest.TestCase):
-    def test_quiz_compares_each_case_to_the_rule(self):
-        answers = [
-            'A', 'B. Do not retry automatically', 'Retry with a limit and backoff',
-            'B. Retry with a limit and backoff', 'A. BFF', 'C.', 'B',
-        ]
-        ns = run_lesson('00_rules_and_llms', responses=['A', *answers, *['Delivery'] * 3, 'BFF', 'BFF'])
-        self.assertEqual(len(ns['cases']), 7)
+    def test_quiz_compares_the_drink_decision_and_format_separately(self):
+        replies = ['Iced tea.', 'hot tea', 'hot tea', 'Delivery', 'Delivery', 'Billing']
+        ns = run_lesson('00_rules_and_llms', responses=replies)
+        self.assertEqual(ns['cafe_drink'](25), 'iced tea')
         self.assertEqual(ns['format_matches'], 2)
-        self.assertEqual(ns['agreement'], 5)
+        self.assertEqual(ns['agreement'], 2)
+        self.assertEqual(len(ns['drink_replies']), 3)
 
     def test_evaluation_dataset_and_judge_calibration(self):
         replies = [json.dumps({'names_cost': value}) for value in (False, False, True, True, False, True, True, True)]

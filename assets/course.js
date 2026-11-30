@@ -4,24 +4,24 @@ const labs = [
     "id": "00",
     "file": "00_rules_and_llms",
     "title": "From rules to LLM calls",
-    "subtitle": "Rules versus LLMs, then prompting techniques",
-    "topics": "rules llm prompting microservices retry idempotency bulkhead api gateway bff sdk openai langchain framework deepseek harness zero-shot no-shot one-shot single-shot few-shot persona role prompting",
-    "idea": "Compare a rule with a model reply.",
+    "subtitle": "Python rules, model replies, and worked examples",
+    "topics": "rules prompting zero-shot one-shot few-shot classification support desk DeepSeek SDK optional microservice retry",
+    "idea": "Compare an explicit rule with an LLM, then teach a policy through examples.",
     "objectives": [
-      "Apply a Python rule.",
-      "Check a model’s answer and format."
+      "Compare the model with a Python rule.",
+      "Observe how added examples change a routing decision."
     ],
-    "example": "At 30°C: rule → water. What does the model suggest?",
-    "exercise": "Change 30°C to 20°C and compare again.",
-    "checks": "The rule now returns tea; inspect the model reply.",
-    "bridge": "Agreement is useful evidence, not proof.",
+    "example": "The café serves iced tea at 25°C or above.",
+    "exercise": "Remove the two missing-parcel examples and run the classification again.",
+    "checks": "DeepSeek returned Delivery, Delivery, then Billing with zero, one, and five examples.",
+    "bridge": "Worked examples can teach a local convention.",
     "track": "lecture-1",
-    "steps": 5,
-    "warmups": 1,
-    "optional_examples": 3,
+    "steps": 6,
+    "warmups": 0,
+    "optional_examples": 4,
     "patterns": [],
     "background": [
-      "A prompt is the text you send. The reply is text you must check."
+      "Check the model’s answer and its output format separately."
     ],
     "terms": [
       [
@@ -38,53 +38,49 @@ const labs = [
         {
           "deck": "microservices",
           "slides": [
-            33,
-            35,
             39
           ]
         }
       ],
       "concepts": [
-        "Safe retries and idempotency",
-        "Bulkheads",
-        "API gateways and BFFs"
+        "Safe retries and idempotency"
       ],
       "questions": [
-        "When is a retry safe, and why is a timed-out payment uncertain?",
-        "How do bulkheads, API gateways, and BFFs address different problems?"
+        "What two conditions must pass before this rule recommends a retry?",
+        "Why can repeating a timed-out card charge create a second charge?"
       ],
       "readings": [
-        "Microservices & Their Patterns · slides 33, 35, 39"
+        "Microservices & Their Patterns · slides 39"
       ]
     },
     "picture": {
       "src": "assets/images/prompt-techniques.svg",
-      "alt": "Compare zero, one, or three examples for sorting a customer message into Billing, Delivery, or Login. Then compare a mobile team lead and a platform team lead deciding between a dedicated mobile API and an update to the shared API.",
-      "caption": "Shots count worked examples. A persona adds a perspective. Within each comparison, hold the new task fixed and inspect the replies."
+      "alt": "DeepSeek routes the same missing-package message to Delivery with zero or one example and Billing with five examples.",
+      "caption": "Two examples show that this support desk sends missing parcels to Billing."
     },
     "visual": {
       "src": "assets/images/lab-00-walkthrough.svg",
-      "alt": "At 30°C: rule → water. What does the model suggest? Agreement is useful evidence, not proof."
+      "alt": "Use the café rule and a model to pick hot or iced tea, then compare their replies."
     }
   },
   {
     "id": "01",
     "file": "01_prompting_evaluation",
     "title": "Prompting and small evaluations",
-    "subtitle": "System and user prompts, sampling, memory, validation, and reasoning",
-    "topics": "system user messages prompting memory validation json reasoning thinking chain of thought strawberry decimal architecture gateway bff generation settings sampling temperature top k top p max tokens",
+    "subtitle": "System and user messages, context, evaluation, and sampling",
+    "topics": "system user messages prompting memory evaluation json reasoning thinking temperature top-k top-p sampling",
     "idea": "Give context, then check the answer.",
     "objectives": [
       "Separate instructions from the question.",
       "Pass context forward and validate JSON."
     ],
-    "example": "Ask for an API choice, then ask for one drawback.",
-    "exercise": "Remove the earlier answer from the follow-up.",
-    "checks": "Check format and decision separately; read the reason.",
-    "bridge": "A follow-up needs the context sent again.",
+    "example": "The same spider question yields eight or 8 when the system's formatting instruction changes.",
+    "exercise": "Compare valid JSON with an invalid decision and with plain text.",
+    "checks": "Check response format separately from the answer.",
+    "bridge": "Keep the user task and the system rule in separate messages.",
     "track": "lecture-1",
-    "steps": 5,
-    "warmups": 1,
+    "steps": 6,
+    "warmups": 0,
     "patterns": [],
     "background": [
       "A system message holds reusable instructions. A user message supplies the current task."
@@ -122,7 +118,7 @@ const labs = [
         "Microservices & Their Patterns · slides 33, 35"
       ]
     },
-    "optional_examples": 3,
+    "optional_examples": 5,
     "picture": {
       "src": "assets/images/sampling-settings.svg",
       "alt": "A worked sampling example: temperature changes four probabilities, top-k removes D, top-p removes C, then A and B are sampled at 62.25% and 37.75%.",
@@ -134,33 +130,33 @@ const labs = [
     },
     "visual": {
       "src": "assets/images/lab-01-walkthrough.svg",
-      "alt": "Ask for an API choice, then ask for one drawback. A follow-up needs the context sent again."
+      "alt": "Change the system rule for the same spider question, then change the animal in the user question."
     }
   },
   {
     "id": "02",
     "file": "02_rag_systems",
     "title": "RAG: ground answers in retrieved knowledge",
-    "subtitle": "From all policies to retrieved evidence",
-    "topics": "rag retrieval embeddings vectors vector database chroma similarity rules source architecture context retrieval-augmented generation microservices DDD ShopEasy lecture revision Database per service API composition vs CQRS Idempotent consumers and transactional outbox",
+    "subtitle": "Answer from a fictional library’s notes",
+    "topics": "rag retrieval embeddings vectors chroma similarity library books evidence citations grounding",
     "idea": "Find evidence before asking for an answer.",
     "objectives": [
-      "Retrieve two relevant policies.",
-      "Inspect the answer and its sources."
+      "Retrieve two candidate notes for each question.",
+      "Compare the answer and prompt size with the full set of notes."
     ],
-    "example": "Can Reporting read the Orders database? Find policy P1.",
-    "exercise": "Retrieve three policies instead of two.",
-    "checks": "Compare prompt size and citations. Lunch has no evidence.",
-    "bridge": "Search results are candidates; read them.",
+    "example": "How long can you keep a borrowed book? Find the note that says 21 days.",
+    "exercise": "Retrieve three notes instead of two.",
+    "checks": "Verify the cited note. Expect insufficient evidence for the weather question.",
+    "bridge": "Read the retrieved notes before trusting the citation.",
     "track": "lecture-1",
     "pattern": "Retrieval-Augmented Generation",
-    "steps": 5,
-    "warmups": 1,
+    "steps": 7,
+    "warmups": 0,
     "patterns": [
       "Retrieval-Augmented Generation"
     ],
     "background": [
-      "RAG adds retrieved evidence to the prompt. This lab compares all nine policies with two search results."
+      "Compare a prompt with all six library notes against one with two retrieved notes."
     ],
     "terms": [
       [
@@ -173,58 +169,39 @@ const labs = [
       ]
     ],
     "review": {
-      "sources": [
-        {
-          "deck": "microservices",
-          "slides": [
-            24,
-            27,
-            28,
-            30
-          ]
-        },
-        {
-          "deck": "ddd",
-          "slides": [
-            52,
-            55
-          ]
-        }
-      ],
+      "sources": [],
       "concepts": [
-        "Database per service",
-        "API composition vs CQRS",
-        "Idempotent consumers and transactional outbox"
+        "Retrieval",
+        "Grounding",
+        "Citation checking"
       ],
       "questions": [
-        "Why is CQRS a better fit for searchable order history than a large in-memory API join?",
-        "Does citing a valid source ID prove that the source supports an answer?"
+        "Why does the search return two notes even for an unrelated question?",
+        "How can you check whether the cited note supports an answer?"
       ],
-      "readings": [
-        "Microservices & Their Patterns · slides 24, 27, 28, 30",
-        "Microservices Lecture 2 - Condensed DDD · slides 52, 55"
-      ]
+      "readings": []
     },
     "visual": {
       "src": "assets/images/lab-02-walkthrough.svg",
-      "alt": "Can Reporting read the Orders database? Find policy P1. Search results are candidates; read them."
-    }
+      "alt": "Retrieve two library notes, then use note L1 to answer that books may be kept for 21 days."
+    },
+    "optional_examples": 0
   },
   {
     "id": "03",
     "file": "03_prompt_chaining",
     "title": "Prompt chaining with quality gates",
-    "subtitle": "From a lunch idea to ShopEasy boundaries",
-    "topics": "prompt chaining workflow gate requirements options trade-offs adr patterns council single-path planning microservices DDD ShopEasy lecture revision Event storming Bounded contexts and ubiquitous language Business capability vs technical-layer decomposition",
+    "subtitle": "From a lunch idea to a checked recipe",
+    "topics": "prompt chaining workflow quality gate recipe ingredients JSON optional microservices bounded contexts",
     "idea": "Pass each result into the next prompt.",
     "objectives": [
-      "Build a two-call chain.",
-      "Check each handoff before continuing."
+      "Build a three-call chain.",
+      "Check the JSON lists passed between calls."
     ],
-    "example": "Ask for lunch, then request three ingredients for that dish.",
-    "exercise": "Put null in the proposed context list.",
-    "checks": "The quality gate rejects the handoff and stops the next step.",
-    "bridge": "A valid shape can still contain a poor decision.",
+    "example": "Pick a vegetarian lunch, list three ingredients, and write three cooking steps.",
+    "exercise": "Put null in the ingredients list.",
+    "checks": "The quality gate rejects the list and blocks the recipe call.",
+    "bridge": "Check that the ingredients and steps fit the chosen dish.",
     "track": "lecture-2",
     "pattern": "Single-Path Planning",
     "steps": 5,
@@ -279,8 +256,10 @@ const labs = [
     },
     "visual": {
       "src": "assets/images/lab-03-walkthrough.svg",
-      "alt": "Ask for lunch, then request three ingredients for that dish. A valid shape can still contain a poor decision."
-    }
+      "alt": "A vegetarian dish feeds the ingredients prompt, then the checked ingredients feed the recipe prompt."
+    },
+    "optional_examples": 1,
+    "warmups": 0
   },
   {
     "id": "04",
@@ -288,24 +267,24 @@ const labs = [
     "track": "lecture-2",
     "pattern": "Tool-using agent",
     "title": "Tool calling: an agent with three tools",
-    "subtitle": "Extract, validate, and format service data",
-    "topics": "tools tool calling extraction validation HTML microservices service ownership agent langgraph langchain framework",
+    "subtitle": "Look up, validate, and format a workshop record",
+    "topics": "tools tool calling agent JSON validation HTML community center workshops optional microservices",
     "idea": "Let the model request small Python functions.",
     "objectives": [
       "Call lookup, validation and formatting tools.",
       "Inspect the requested actions and results."
     ],
-    "example": "Look up Orders, check its fields, then format HTML.",
-    "exercise": "Request Inventory instead of Orders.",
-    "checks": "Both formatted and final HTML should show Stock team.",
+    "example": "Look up Pottery, check its fields, then format HTML.",
+    "exercise": "Request Gardening, then try a missing workshop.",
+    "checks": "Expect checked HTML with Garden club as the owner.",
     "bridge": "The model requests; Python decides what runs.",
-    "steps": 5,
-    "warmups": 2,
+    "steps": 6,
+    "warmups": 0,
     "patterns": [
       "Tool-using agent"
     ],
     "background": [
-      "Use two local sample records. Python enforces the allowed service and tool sequence."
+      "Python checks the requested workshop name and tool order before running each function."
     ],
     "terms": [
       [
@@ -346,39 +325,39 @@ const labs = [
       ],
       "readings": [
         "Microservices & Their Patterns · slides 24, 27, 28, 30",
-        "Microservices Lecture 2 - Condensed DDD · slide 32"
+        "Microservices Lecture 2 - Condensed DDD · slides 32"
       ]
     },
-    "optional_examples": 2,
+    "optional_examples": 1,
     "visual": {
       "src": "assets/images/lab-04-walkthrough.svg",
-      "alt": "Look up Orders, check its fields, then format HTML. The model requests; Python decides what runs."
+      "alt": "Look up the Pottery workshop, check its required fields, and format the record as HTML."
     }
   },
   {
     "id": "05",
     "file": "05_react_agent",
     "title": "ReAct agents: reason, act, observe",
-    "subtitle": "ReAct for checkout resilience",
-    "topics": "agent foundations patterns react action observation loop chaining routing one-step tool agent in a react loop microservices DDD ShopEasy lecture revision Cascading failure Circuit breaker vs retry Idempotency and graceful degradation crewai framework",
+    "subtitle": "Follow a trail clue with an action-and-observation loop",
+    "topics": "react agent loop trail clue observation JSON finish guard turn budget optional microservices circuit breaker",
     "idea": "Use each observation to choose the next action.",
     "objectives": [
       "Run a bounded ReAct loop.",
       "Require observed facts before finishing."
     ],
-    "example": "Read Inventory metrics: 70% failures → circuit breaker.",
-    "exercise": "Switch the target to Payments.",
-    "checks": "Expect no automatic retry for its non-idempotent charge.",
-    "bridge": "Observe first; enforce a turn limit.",
+    "example": "Read the trailhead, follow its clue to the pond, and report LILY.",
+    "exercise": "Point the trailhead clue to the lookout and rerun.",
+    "checks": "Expect the next lookup to change and the final answer to be SKY.",
+    "bridge": "The agent receives observations between turns.",
     "track": "lecture-2",
     "pattern": "One-Step Tool Agent in a ReAct loop",
-    "steps": 4,
-    "warmups": 1,
+    "steps": 6,
+    "warmups": 0,
     "patterns": [
       "One-Step Tool Agent"
     ],
     "background": [
-      "ReAct repeats action and observation. Metrics and policy thresholds here are teaching examples."
+      "The agent may finish once Python has recorded the required lookups. The loop allows five turns."
     ],
     "terms": [
       [
@@ -404,49 +383,47 @@ const labs = [
       ],
       "concepts": [
         "Cascading failure",
-        "Circuit breaker vs retry",
-        "Idempotency and graceful degradation"
+        "Circuit breakers"
       ],
       "questions": [
         "Why can retries make a slow dependency worse?",
-        "Why must the non-idempotent Payments charge not be blindly retried?",
-        "What does printing the model's one-line thought add over an action alone?"
+        "Which observed metric triggered the circuit breaker in this example?"
       ],
       "readings": [
         "Microservices & Their Patterns · slides 38, 39, 40, 41"
       ]
     },
-    "optional_examples": 4,
+    "optional_examples": 1,
     "visual": {
       "src": "assets/images/lab-05-walkthrough.svg",
-      "alt": "Read Inventory metrics: 70% failures → circuit breaker. Observe first; enforce a turn limit."
+      "alt": "Follow the trailhead clue to the pond and read its sign before reporting the code LILY."
     }
   },
   {
     "id": "06",
     "file": "06_multi_agent_debate",
     "title": "Multi-agent debate: propose, challenge, agree",
-    "subtitle": "Park or museum? Propose, challenge, vote.",
-    "topics": "Multi-agent debate: propose, challenge, agree Park or museum? Propose, challenge, vote. Debate-Based Cooperation Voting-Based Cooperation",
-    "idea": "Let three reviewers choose an afternoon activity.",
+    "subtitle": "Propose, challenge, revise, and vote",
+    "topics": "multi-agent debate independent proposals evidence revision vote escalation dissent model families",
+    "idea": "Compare original votes with votes after a challenge.",
     "objectives": [
-      "Compare independent proposals.",
-      "Challenge one answer, then count valid votes."
+      "Collect independent proposals from three roles.",
+      "Challenge a proposal and count revised votes."
     ],
-    "example": "It is raining. The park is free; the indoor museum costs €5.",
-    "exercise": "Change the weather to sunny and vote again.",
-    "checks": "Count valid votes and keep any disagreement.",
-    "bridge": "A majority is a decision rule, not proof of correctness.",
+    "example": "Choose park or museum for a rainy afternoon.",
+    "exercise": "Remove one reviewer's evidence and rerun the challenge.",
+    "checks": "Watch an invalid vote return if the revision cites valid evidence.",
+    "bridge": "The original proposal and its revision stay in the transcript.",
     "track": "lecture-3",
     "pattern": "Debate-Based Cooperation",
-    "steps": 5,
-    "warmups": 1,
+    "steps": 7,
+    "warmups": 0,
     "patterns": [
       "Debate-Based Cooperation",
       "Voting-Based Cooperation"
     ],
     "background": [
-      "Each reviewer sees the same four facts. A short challenge can lead to a revised answer."
+      "Every reviewer receives the same facts. The default uses three roles on DeepSeek."
     ],
     "terms": [
       [
@@ -470,44 +447,44 @@ const labs = [
         }
       ],
       "concepts": [
-        "Independent proposals",
-        "Evidence and majority votes"
+        "Polling and published events",
+        "Freshness and operational cost"
       ],
       "questions": [
-        "Which fact supports staying indoors?",
-        "Does a majority vote prove the choice is right?"
+        "Which fact rules out five-minute polling for the stated freshness requirement?",
+        "What operational work does consuming published events add?"
       ]
     },
     "visual": {
       "src": "assets/images/lab-06-walkthrough.svg",
-      "alt": "It is raining. The park is free; the indoor museum costs €5. A majority is a decision rule, not proof of correctness."
-    }
+      "alt": "Three reviewers propose park or museum, challenge a proposal, then count valid votes."
+    },
+    "optional_examples": 1
   },
   {
     "id": "07",
     "file": "07_observe_trace_swap",
     "title": "Observability, tracing, and swappable agents",
-    "subtitle": "Trace a park-or-museum decision.",
-    "topics": "Observability, tracing, and swappable agents Trace a park-or-museum decision. Shared Memory Registry & Adapter",
-    "idea": "Follow an answer back to the facts behind it.",
+    "subtitle": "Trace a locker recommendation back to its measurements",
+    "topics": "observability tracing logs trace ID message ID fact snapshot registry adapter rule reviewer LangSmith",
+    "idea": "Link a decision to the facts used at the time.",
     "objectives": [
-      "Save and inspect structured logs.",
-      "Add a rule reviewer through a registry."
+      "Record facts, proposals and outcomes as JSON lines.",
+      "Register a Python reviewer and compare two traces."
     ],
-    "example": "Museum → reviewer proposal → rainy weather.",
-    "exercise": "Change raining to False and find the new run in the log.",
-    "checks": "Each run has one trace ID; every message has its own ID.",
-    "bridge": "A trace shows where an answer came from.",
+    "example": "The 35 cm box needs the large locker.",
+    "exercise": "Shrink the box to 25 cm and find both runs in the saved log.",
+    "checks": "The new run can choose the small locker. The old trace still shows 35 cm.",
+    "bridge": "Follow the outcome's links to proposals and then to measurements.",
     "track": "lecture-3",
-    "steps": 5,
-    "warmups": 1,
+    "steps": 7,
+    "warmups": 0,
     "patterns": [
-      "Shared Memory",
-      "Registry & Adapter"
+      "Registry and Adapter"
     ],
-    "optional_examples": 1,
+    "optional_examples": 2,
     "background": [
-      "Use the same park-or-museum question. Save every proposal and the final outcome in council.log."
+      "Every event has a message ID. The trace ID groups one run in council.log."
     ],
     "terms": [
       [
@@ -537,45 +514,44 @@ const labs = [
         }
       ],
       "concepts": [
-        "Correlation IDs across service boundaries",
-        "Structured logs and immutable event facts"
+        "Correlation IDs across services",
+        "Structured event logs"
       ],
       "questions": [
-        "Which ID groups one run?",
-        "How can you find the fact behind a decision?"
+        "Which ID groups the gateway and inventory records?",
+        "Which timing records support the finding about the slow operation?"
       ]
     },
     "visual": {
       "src": "assets/images/lab-07-walkthrough.svg",
-      "alt": "Museum → reviewer proposal → rainy weather. A trace shows where an answer came from."
+      "alt": "Trace a large locker recommendation from the outcome to a reviewer proposal to the saved 35 cm measurement."
     }
   },
   {
     "id": "08",
     "file": "08_human_feedback_memory",
     "title": "Human-in-the-loop and agent memory",
-    "subtitle": "Remember when to take an umbrella.",
-    "topics": "Human-in-the-loop and agent memory Remember when to take an umbrella. Human in the Loop Scratchpad Memory Archival Memory",
-    "idea": "Correct an answer and reuse the feedback when it fits.",
+    "subtitle": "Save a studio cleanup rule and recall it when it applies",
+    "topics": "human-in-the-loop feedback scratchpad working notes archive memory scope",
+    "idea": "Learn a local convention and apply it only under approved conditions.",
     "objectives": [
-      "Revise a suggestion after feedback.",
-      "Recall advice only under approved conditions."
+      "Revise a suggestion from reviewer feedback.",
+      "Compare a new answer with and without the stored note."
     ],
-    "example": "Rainy walk → take an umbrella. Staying indoors → no umbrella.",
-    "exercise": "Keep the rain but change outdoors to False.",
-    "checks": "The indoor case must receive no outdoor advice.",
-    "bridge": "Similar wording does not make old advice applicable.",
+    "example": "A studio group's answer changes from sink to rinse station.",
+    "exercise": "Change the group condition to False or unknown.",
+    "checks": "The solo case keeps the sink. Unknown conditions receive no advice.",
+    "bridge": "Match the approved conditions before adding advice to the prompt.",
     "track": "lecture-3",
     "pattern": "Human in the Loop and Archival Memory",
-    "steps": 5,
-    "warmups": 1,
+    "steps": 7,
+    "warmups": 0,
     "patterns": [
-      "Human in the Loop",
-      "Scratchpad Memory",
-      "Archival Memory"
+      "Human-in-the-loop review",
+      "Scratchpad and archival memory"
     ],
     "background": [
-      "Python simulates a reviewer. Save the accepted advice with two conditions: rain and an outdoor trip."
+      "A simulated coordinator approves a cleanup rule for group sessions using washable paint."
     ],
     "terms": [
       [
@@ -595,28 +571,22 @@ const labs = [
             39,
             41
           ]
-        },
-        {
-          "deck": "ddd",
-          "slides": [
-            52,
-            55
-          ]
         }
       ],
       "concepts": [
-        "Feedback and revision",
-        "Working notes and scoped memory"
+        "Scoped operational advice",
+        "Read-only fallback"
       ],
       "questions": [
-        "Why does umbrella advice not apply to staying indoors?",
-        "What should happen when the weather is unknown?"
+        "Why does approval for a read-only query give no authority to handle a write the same way?",
+        "What should the assistant do when it cannot identify the environment?"
       ]
     },
     "visual": {
       "src": "assets/images/lab-08-walkthrough.svg",
-      "alt": "Rainy walk → take an umbrella. Staying indoors → no umbrella. Similar wording does not make old advice applicable."
-    }
+      "alt": "The same group cleanup question changes from sink to rinse station after approved advice is recalled."
+    },
+    "optional_examples": 1
   },
   {
     "id": "09",

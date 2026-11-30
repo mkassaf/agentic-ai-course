@@ -5,39 +5,71 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Prompts, memory and evaluation\n\nGive instructions, carry context into a follow-up, and check the answer. Use ShopEasy’s mobile API as the example.\n\nStart with Steps 1–3. Then explore sampling and the two short puzzles in Steps 4–5."
+      "source": "## Use system and user messages, then check the reply\n\nChange one message role at a time, pass earlier context into a follow-up, and test outputs. The later steps show what a local model and DeepSeek do on different tasks."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · From one mixed prompt to two roles\n\n**System message:** reusable instructions. **User message:** the current question.\n\nCompare the same words in one message and in two roles. Then keep the tutor instruction and change only the question."
+      "source": "## Step 1 · Change the system message\n\nThe **system message** sets a reusable response rule. The **user message** asks for something specific. Send the same question twice. Expect the answer to change from `eight` to `8` when you change only the system rule."
     },
     {
       "type": "code",
-      "source": "mixed_prompt = \"\"\"You are a software architecture tutor. Answer in one sentence.\nShopEasy needs a tailored API for its mobile app. What pattern fits?\"\"\"\nmixed_answer = plain.ask(mixed_prompt, system=\"\")\n\nsystem_prompt = \"You are a software architecture tutor. Answer in one sentence.\"\nuser_prompt = \"ShopEasy needs a tailored API for its mobile app. What pattern fits?\"\nsplit_answer = plain.ask(user_prompt, system=system_prompt)\n\nnew_question = \"For several services, which provides one routing entry point: an API gateway or a BFF?\"\nnext_answer = plain.ask(new_question, system=system_prompt)\nprint(\"Mixed prompt:\", mixed_answer)\nprint(\"Split prompt:\", split_answer)\nprint(\"Same system prompt, new question:\", next_answer)"
+      "source": "words_system = \"Write the answer as one English number word in lowercase. Use no other text.\"\ndigits_system = \"Write the answer as digits only. Use no other text.\"\nuser_prompt = \"How many legs does a spider have?\"\n\nfor system_prompt in (words_system, digits_system):\n    print(\"System:\", system_prompt)\n    print(\"User:\", user_prompt)\n    print(\"Reply:\", plain.ask(user_prompt, system=system_prompt))"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Temporary memory: pass the previous answer\n\nAsk a follow-up without context. Then save the first answer in `first_answer` and include it in the next request. Which reply refers to the actual choice?\n\n![Save the first reply and send it with the follow-up.](https://mkassaf.github.io/agentic-ai-course/assets/images/temporary-memory.svg)\n\nPython stores the context; these API calls need it sent again."
+      "source": "## Step 2 · Change the user message\n\nKeep the digits rule and ask about a different animal. Expect `6`. The current question changes the fact to report."
     },
     {
       "type": "code",
-      "source": "without_context = plain.ask(\"What is one drawback of this choice? Answer in one sentence.\")\n\nfirst_answer = plain.ask(\n    \"ShopEasy's mobile app needs a tailored API. Suggest one pattern in one sentence.\")\n\nfollow_up = f\"\"\"Earlier answer: {first_answer}\nWhat is one drawback of this choice? Answer in one sentence.\"\"\"\nsecond_answer = plain.ask(follow_up)\nprint(\"Without context:\", without_context)\nprint(\"First answer:\", first_answer)\nprint(\"Follow-up:\", second_answer)"
+      "source": "user_prompt = \"How many legs does an ant have?\"\nprint(\"System:\", digits_system)\nprint(\"User:\", user_prompt)\nprint(\"Reply:\", plain.ask(user_prompt, system=digits_system))"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Validate a structured answer, three times\n\nAsk three versions of the same question. Expect JSON like `{\"decision\":\"BFF\",\"reason\":\"The mobile app needs its own API.\"}`.\n\nCheck **valid format** and **expected decision** separately. Read the reason yourself: passing the checks does not prove it is sound."
+      "source": "## Step 3 · Ask a follow-up with and without context\n\nThe API receives each request separately. Ask the same follow-up twice. On the second request, include the actual earlier answer so the model has a choice to discuss.\n\n![Save the first reply and send it with the follow-up.](https://mkassaf.github.io/agentic-ai-course/assets/images/temporary-memory.svg)"
     },
     {
       "type": "code",
-      "source": "import json\n\ndef check(reply):\n    \"\"\"Return (valid_format, expected_decision) for one architecture reply.\"\"\"\n    try:\n        answer = json.loads(reply)\n    except json.JSONDecodeError:\n        return False, False\n    valid = (isinstance(answer, dict) and answer.get(\"decision\") in [\"BFF\", \"API gateway\"]\n             and isinstance(answer.get(\"reason\"), str) and bool(answer[\"reason\"].strip()))\n    return valid, valid and answer[\"decision\"] == \"BFF\"\n\nINSTRUCTIONS = ('Choose BFF or API gateway. Return JSON only, with keys \"decision\" and \"reason\".'\n                \" Give a short reason.\")\nprompts = [\n    f\"Web and mobile clients need different tailored APIs. Which pattern fits? {INSTRUCTIONS}\",\n    f\"The mobile app needs a compact, dedicated API while the web site keeps rich pages. \"\n    f\"What should the mobile team ask for? {INSTRUCTIONS}\",\n    f\"One shared entry point routes all clients today; now the web UI wants its own tailored API too. \"\n    f\"Add a BFF or keep only the API gateway? {INSTRUCTIONS}\"]\npassed = 0\nfor prompt in prompts:\n    reply = plain.ask(prompt)\n    valid, correct = check(reply)\n    passed += correct\n    print(\"Valid format:\", valid, \"| Expected decision:\", correct, \"| Reply:\", reply)\nprint(f\"Small evaluation: {passed}/{len(prompts)} replies matched the expected decision.\")"
+      "source": "advice_system = \"You are a concise tutor. If a necessary detail is missing, ask for it.\"\nfirst_answer = plain.ask(\n    \"I need to study ten vocabulary words. Suggest flashcards or rereading. Name one method only.\",\n    system=advice_system,\n)\nfollow_up = \"What is one drawback of this method? Answer in one sentence.\"\nprint(\"Chosen method:\", first_answer)\nprint(\"Without context:\", plain.ask(follow_up, system=advice_system))\n\nwith_context = f\"Earlier answer: {first_answer}\\n{follow_up}\"\nprint(\"With context:\", plain.ask(with_context, system=advice_system))"
     },
     {
       "type": "markdown",
-      "source": "## Sampling interlude · How temperature, top-k, and top-p work together\n\nA model chooses one **token** (a piece of text) at a time.\n\n- **Temperature:** changes the odds.\n- **Top-k:** keeps up to k candidates.\n- **Top-p:** keeps candidates up to a cumulative probability threshold.\n\n![Temperature changes probabilities; top-k and top-p filter candidates before sampling.](https://mkassaf.github.io/agentic-ai-course/assets/images/sampling-settings.svg)\n\nThis illustration applies temperature → top-k → top-p. Provider behavior can differ."
+      "source": "## Step 4 · Define two checks\n\nAsk for JSON with a `decision` and a short `reason`. Count valid format separately from the expected decision. Read the reason yourself."
+    },
+    {
+      "type": "code",
+      "source": "import json\n\ndef check(reply):\n    try:\n        answer = json.loads(reply)\n    except json.JSONDecodeError:\n        return False, False\n    valid = (isinstance(answer, dict) and answer.get(\"decision\") in [\"umbrella\", \"sunglasses\"]\n             and isinstance(answer.get(\"reason\"), str) and bool(answer[\"reason\"].strip()))\n    return valid, valid and answer[\"decision\"] == \"umbrella\"\n\nevaluation_system = (\n    'Choose umbrella or sunglasses. Return JSON only with keys \"decision\" and \"reason\".'\n)"
     },
     {
       "type": "markdown",
-      "source": "## Sampling interlude · Optional: explore the simulator\n\nMove one slider at a time. Compare **Post-Temp** and **Final Odds**. The simulator needs no model key.\n\nIf the embed fails, [open the simulator](https://mkassaf.github.io/agentic-ai-course/assets/tools/sampling.html). Its illustrative sequence is temperature → top-k → top-p → normalize."
+      "source": "## Step 5 · Evaluate two phrasings\n\nBoth situations call for an umbrella. Look for two separate totals and inspect the reasons."
+    },
+    {
+      "type": "code",
+      "source": "questions = [\n    \"I have to walk outside in heavy rain. What should I bring?\",\n    \"It is pouring and I want to keep my clothes dry on the way home. What should I take?\",\n]\nvalid_count = correct_count = 0\nfor question in questions:\n    reply = plain.ask(question, system=evaluation_system)\n    valid, correct = check(reply)\n    valid_count += valid\n    correct_count += correct\n    print(\"Valid format:\", valid, \"| Expected decision:\", correct, \"| Reply:\", reply)\nprint(f\"Valid JSON shape: {valid_count}/{len(questions)}\")\nprint(f\"Expected decision: {correct_count}/{len(questions)}\")"
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 6 · Compare two DeepSeek thinking settings\n\nUse the same calendar puzzle and check the final day against Python. Also compare output tokens and request time. The modes can reach the same answer while using different amounts of computation.\n\nUse `PROVIDER=\"deepseek\"`. The version with thinking needs a larger token budget."
+    },
+    {
+      "type": "code",
+      "source": "from datetime import date, timedelta\n\npuzzle = (\n    \"Day 1 of a course is a Monday. The course runs for 59 consecutive calendar days. \"\n    \"What weekday is day 59? Reply with the weekday only.\"\n)\nexpected_day = (date(2024, 1, 1) + timedelta(days=58)).strftime(\"%A\")\nprint(\"Python check:\", expected_day)\nif thinking is None:\n    print(\"Switch PROVIDER to deepseek in setup for this comparison.\")\nelse:\n    for mode, model_client in [(\"Off\", plain), (\"On\", thinking)]:\n        answer = model_client.ask(puzzle).strip()\n        trace = model_client.trace[-1]\n        print(f\"Thinking {mode}: {answer} | matches Python: {answer.lower() == expected_day.lower()}\")\n        print(f\"  Output tokens: {trace['output_tokens']} | seconds: {trace['latency_s']}\")"
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Diagnose a wrong answer\n\nPass `{\"decision\":\"sunglasses\",\"reason\":\"It is bright.\"}` to `check()` as a Python string. Then try plain text. Explain why the two checks give different results."
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · Explore sampling\n\nModels generate one **token** (a piece of text) at a time. Run the simulator before comparing model results."
+    },
+    {
+      "type": "markdown",
+      "source": "### How temperature, top-k, and top-p work together\n\nA model chooses one **token** (a piece of text) at a time.\n\n- **Temperature:** changes the odds.\n- **Top-k:** keeps up to k candidates.\n- **Top-p:** keeps candidates up to a cumulative probability threshold.\n\n![Temperature changes probabilities; top-k and top-p filter candidates before sampling.](https://mkassaf.github.io/agentic-ai-course/assets/images/sampling-settings.svg)\n\nThis illustration applies temperature → top-k → top-p. Provider behavior can differ."
+    },
+    {
+      "type": "markdown",
+      "source": "### Explore the simulator\n\nMove one slider at a time. Compare **Post-Temp** and **Final Odds**. The simulator needs no model key.\n\nIf the embed fails, [open the simulator](https://mkassaf.github.io/agentic-ai-course/assets/tools/sampling.html). Its illustrative sequence is temperature → top-k → top-p → normalize."
     },
     {
       "type": "code",
@@ -46,45 +78,39 @@
     },
     {
       "type": "markdown",
-      "source": "## Sampling interlude · Optional: change the temperature\n\nRun setup and Step 1. Compare the same prompt at `temperature=0.0` and `1.3`: two extra requests, each with a one-call limit. Low temperature does not guarantee correctness or identical replies.\n\nProvider options are preserved. This example disables DeepSeek thinking; [temperature has no effect in thinking mode](https://api-docs.deepseek.com/api/create-chat-completion/)."
+      "source": "### Change the temperature\n\nRun setup and Step 1. Compare the same prompt at `temperature=0.0` and `1.3`: two extra requests, each with a one-call limit. Low temperature does not guarantee correctness or identical replies.\n\nProvider options are preserved. This example disables DeepSeek thinking; [temperature has no effect in thinking mode](https://api-docs.deepseek.com/api/create-chat-completion/)."
     },
     {
       "type": "code",
       "optional": true,
-      "source": "config_question = \"ShopEasy has web and mobile clients. In one sentence, suggest one trade-off of adding a BFF.\"\nlow_options = {**(settings.get(\"extra_body\") or {}), \"temperature\": 0.0}\nhigh_options = {**(settings.get(\"extra_body\") or {}), \"temperature\": 1.3}\n\nlow = Client(model=settings[\"model\"], base_url=settings[\"base_url\"], api_key=key,\n             max_calls=1, max_tokens=128, extra_body=low_options)\nhigh = Client(model=settings[\"model\"], base_url=settings[\"base_url\"], api_key=key,\n              max_calls=1, max_tokens=128, extra_body=high_options)\nprint(\"Temperature 0.0:\", low.ask(config_question, system=system_prompt))\nprint(\"Temperature 1.3:\", high.ask(config_question, system=system_prompt))"
+      "source": "config_question = \"Suggest a title for a short story about a rainy afternoon. Give only the title.\"\nlow_options = {**(settings.get(\"extra_body\") or {}), \"temperature\": 0.0}\nhigh_options = {**(settings.get(\"extra_body\") or {}), \"temperature\": 1.3}\n\nlow = Client(model=settings[\"model\"], base_url=settings[\"base_url\"], api_key=key,\n             max_calls=1, max_tokens=128, extra_body=low_options)\nhigh = Client(model=settings[\"model\"], base_url=settings[\"base_url\"], api_key=key,\n              max_calls=1, max_tokens=128, extra_body=high_options)\nprint(\"Temperature 0.0:\", low.ask(config_question, system=\"Generate one short story title.\"))\nprint(\"Temperature 1.3:\", high.ask(config_question, system=\"Generate one short story title.\"))"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · See a small model make mistakes\n\nCompare direct and step-guided prompts using [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct). Python checks two answers: **strawberry has 3 r’s** and **9.9 > 9.11**. Check the explanation too.\n\nThe CPU model downloads on first use and may take minutes. If unavailable, continue to Step 5."
+      "source": "### Load a small local model\n\nThe first run downloads SmolLM2-135M-Instruct from Hugging Face and uses the CPU. The model runs locally because the DeepSeek API does not expose a top-k parameter."
     },
     {
       "type": "code",
-      "source": "if find_spec(\"transformers\") is None:\n    %pip install -q \"transformers>=4.45,<5\" torch\nfrom transformers import pipeline\nfrom decimal import Decimal\n\nold = pipeline(\"text-generation\", model=\"HuggingFaceTB/SmolLM2-135M-Instruct\", device=-1)\ndef ask_old(prompt):\n    result = old([{\"role\": \"user\", \"content\": prompt}], max_new_tokens=96, do_sample=False)\n    return result[0][\"generated_text\"][-1][\"content\"]\n\nletters = \"How many times does the letter 'r' appear in strawberry? Reply with only a number.\"\ndecimals = (\"Compare the decimal numbers 9.9 and 9.11. \"\n            \"Which is greater? Reply with only the greater decimal.\")\nguided_letters = (\"How many r's are in strawberry? Think step by step, \"\n                  \"list the letters in the word, and count the r's. Finish with the number.\")\nguided_decimals = (\"Which decimal is larger, 9.9 or 9.11? Step 1: write both with two digits \"\n                   \"after the decimal point. Step 2: compare the values. Then answer.\")\nprint(\"Strawberry — direct:\", ask_old(letters))\nprint(\"Strawberry — guided:\", ask_old(guided_letters))\nprint(\"Correct count (Python):\", \"strawberry\".count(\"r\"))\nprint(\"Decimals — direct:\", ask_old(decimals))\nprint(\"Decimals — guided:\", ask_old(guided_decimals))\nprint(\"Correct larger decimal (Python):\", max(Decimal(\"9.9\"), Decimal(\"9.11\")))"
+      "source": "if find_spec(\"transformers\") is None or find_spec(\"torch\") is None:\n    %pip install -q \"transformers>=4.45,<5\" torch\nfrom transformers import pipeline\n\nlocal_generator = pipeline(\"text-generation\", model=\"HuggingFaceTB/SmolLM2-135M-Instruct\", device=-1)",
+      "optional": true
     },
     {
       "type": "markdown",
-      "source": "## Step 4a · Optional: change top-k\n\nRun Step 4 first. Keep temperature and top-p fixed; compare `top_k=1` and `20` on the local model with `do_sample=True`. The same seed helps repeat the comparison; replies may still match or be wrong. `max_new_tokens` can cut off an answer.\n\n[Hugging Face settings](https://huggingface.co/docs/transformers/main_classes/text_generation) apply here. DeepSeek does not document `top_k`; `deepseek-flash` fixes top-p at 1.0 with thinking disabled."
+      "source": "### Sample one next token with two top-k values\n\nGive the local model a text prefix with several plausible continuations. At `top_k=1` only the highest-ranked token can be picked. At `top_k=20` more tokens are eligible. Use the same five seeds on both sides, with temperature and top-p fixed, then compare the tokens. A token can include a space or only part of a word."
     },
     {
       "type": "code",
-      "optional": true,
-      "source": "from transformers import set_seed\n\ntop_k_question = \"Choose a way to handle a slow Inventory service: retry, timeout, or circuit breaker. Answer with one choice.\"\nfor k in (1, 20):\n    set_seed(42)\n    result = old([{\"role\": \"user\", \"content\": top_k_question}], max_new_tokens=40,\n                 do_sample=True, temperature=0.8, top_k=k, top_p=1.0)\n    print(\"Top-k\", k, \":\", result[0][\"generated_text\"][-1][\"content\"])"
+      "source": "from transformers import set_seed\n\nprefix = \"On a rainy afternoon, I like to\"\nfor k in (1, 20):\n    tokens = []\n    for seed in range(42, 47):\n        set_seed(seed)\n        result = local_generator(\n            prefix, max_new_tokens=1, return_full_text=False,\n            do_sample=True, temperature=1.0, top_k=k, top_p=1.0,\n        )\n        tokens.append(result[0][\"generated_text\"])\n    print(f\"top_k={k}: {tokens!r} ({len(set(tokens))} distinct tokens)\")",
+      "optional": true
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Compare DeepSeek without and with thinking\n\nCompare the same puzzles with DeepSeek thinking off and on. The thinking client has a larger token limit and longer timeout. Either mode can be wrong; use Python’s answers to check.\n\nUse `PROVIDER=\"deepseek\"` and `DEEPSEEK_API_KEY`. This step does not depend on Step 4’s local model."
+      "source": "## Optional · Change the response rule for a microservices question\n\nKeep the architecture question fixed. Compare a compact glossary label with a complete explanation."
     },
     {
       "type": "code",
-      "source": "from decimal import Decimal\n\nletters = \"How many times does the letter 'r' appear in strawberry? Reply with only a number.\"\ndecimals = \"Compare the decimal numbers 9.9 and 9.11. Which is greater? Reply with only the greater decimal.\"\n\nif thinking is None:\n    print(\"Switch PROVIDER to deepseek in setup to run the thinking comparison.\")\nelse:\n    print(\"DeepSeek, no thinking:\", plain.ask(letters))\n    print(\"DeepSeek, thinking:\", thinking.ask(letters))\n    print(\"DeepSeek, no thinking:\", plain.ask(decimals))\n    print(\"DeepSeek, thinking:\", thinking.ask(decimals))\nprint(\"Python checks: r count =\", \"strawberry\".count(\"r\"))\nprint(\"Python checks: 9.9 > 9.11 is\", Decimal(\"9.9\") > Decimal(\"9.11\"))"
-    },
-    {
-      "type": "markdown",
-      "source": "## What to look for\n\n- Steps 1–2: identify the system instruction and the resent context.\n- Step 3: compare format and decision checks.\n- Steps 4–5: compare model replies with Python’s answers.\n\n## Takeaway\nGive the model context, then check what it returns."
-    },
-    {
-      "type": "markdown",
-      "source": "## Exercise · Remove the context from a follow-up\n\n1. Run Step 2 and save the `Follow-up:` reply.\n2. Replace `follow_up` with `\"What is one drawback of this choice? Answer in one sentence.\"` and rerun.\n3. Compare replies, identify the missing context, and restore the original prompt.\n\n**One more try:** call `check()` with `'{\"decision\":\"API gateway\",\"reason\":\"Shared routing\"}'` and then `'plain text'`."
+      "source": "question = \"A mobile app needs its own API tailored to its screens. Which microservice pattern fits?\"\nprint(\"Glossary label:\", plain.ask(question, system=\"Answer with only the name of the pattern.\"))\nprint(\"Tutor:\", plain.ask(question, system=\"Name the pattern and explain what it solves in one sentence.\"))",
+      "optional": true
     }
   ],
   "review": {
@@ -106,11 +132,5 @@
       "What shared needs can an API gateway address?",
       "Why might mobile and web clients benefit from different BFFs?"
     ]
-  },
-  "warmup": {
-    "title": "Ask three people how to improve the same search",
-    "explanation": "One question: improve ShopEasy’s slow support search. Compare the same architect instructions mixed into the question and separated into a system message.\n\nThen change only the role: **architect → data sharing; on-call engineer → delays; privacy engineer → access**. Which concern does each reply prioritize?",
-    "code": "architecture_question = (\"ShopEasy support searches orders and payments by customer name. \"\n                         \"The search is slow and handles customer data. What should we change first?\")\narchitecture_system = \"You are a software architect. Focus on how services share data. Answer in one sentence.\"\non_call_system = \"You are an on-call engineer. Focus on measuring and reducing response time. Answer in one sentence.\"\nprivacy_system = \"You are a privacy engineer. Focus on who can see customer data. Answer in one sentence.\"\n\nmixed = plain.ask(f\"{architecture_system} {architecture_question}\", system=\"\")\nprint(\"Mixed:\", mixed)\n\nsplit = plain.ask(architecture_question, system=architecture_system)\nprint(\"Separated · software architect:\", split)\n\non_call = plain.ask(architecture_question, system=on_call_system)\nprint(\"Separated · on-call engineer:\", on_call)\n\nprivacy = plain.ask(architecture_question, system=privacy_system)\nprint(\"Separated · privacy engineer:\", privacy)",
-    "bridge": "Reuse one system instruction across two architecture questions, then pass an earlier reply into a follow-up and check an answer."
   }
 }

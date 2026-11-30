@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="470" viewBox="0 0 520 470" role="img" aria-labelledby="title desc"><title id="title">Three small tools</title><desc id="desc">Look up: Get the Orders record.. Validate: Name, owner, responsibility?. Format: Turn the checked record into HTML.. Missing field → report the error.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="470" viewBox="0 0 520 470" role="img" aria-labelledby="title desc"><title id="title">Three small tools</title><desc id="desc">Look up: Get the Pottery workshop record.. Validate: Name, owner, and description?. Format: Turn the checked record into HTML.. A missing record returns an error.</desc>
 <rect width="520" height="470" rx="18" fill="#f3f5f7"/>
 <g font-family="Arial, sans-serif" fill="#1a1a1a">
 <text x="260" y="42" text-anchor="middle" font-size="26" font-weight="bold">Three small tools</text>
 <rect x="24" y="65" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
 <text x="44" y="97" font-size="24" font-weight="bold">1. Look up</text>
-<text x="44" y="130" font-size="23">Get the Orders record.</text>
+<text x="44" y="130" font-size="23">Get the Pottery workshop record.</text>
 <path d="M260 159v18m-6-6 6 6 6-6" fill="none" stroke="#108a00" stroke-width="3"/>
 <rect x="24" y="185" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
 <text x="44" y="217" font-size="24" font-weight="bold">2. Validate</text>
-<text x="44" y="250" font-size="23">Name, owner, responsibility?</text>
+<text x="44" y="250" font-size="23">Name, owner, and description?</text>
 <path d="M260 279v18m-6-6 6 6 6-6" fill="none" stroke="#108a00" stroke-width="3"/>
 <rect x="24" y="305" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
 <text x="44" y="337" font-size="24" font-weight="bold">3. Format</text>
 <text x="44" y="370" font-size="23">Turn the checked record into HTML.</text>
-<text x="260" y="440" text-anchor="middle" font-size="21">Missing field → report the error.</text>
+<text x="260" y="440" text-anchor="middle" font-size="21">A missing record returns an error.</text>
 </g></svg>

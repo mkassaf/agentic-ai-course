@@ -60,7 +60,7 @@ ask = make_ask(provider=PROVIDER)
 
 Or use `PROVIDER = "gemini"` with `GEMINI_API_KEY`. You do not need a FreeInference key when using either directly. These presets use the providers' [OpenAI-compatible DeepSeek API](https://api-docs.deepseek.com/) and [Google compatibility endpoint](https://aistudio.google.com/docs/openai).
 
-Lab 06's council needs at least three model families, so its architects use all three providers: Qwen on FreeInference, DeepSeek, and Gemini. Save all three keys in Colab Secrets.
+Lab 06 uses three reviewer roles on DeepSeek by default. To try three model families, add the FreeInference and Gemini keys in Colab Secrets and set `use_three_families = True` in Step 2. The architecture council project requires three model families.
 
 ## DeepSeek Harness preview (Lab 00)
 
@@ -68,7 +68,7 @@ Lab 00 includes an optional DeepSeek Harness example using the preview `deepseek
 
 ## Prompting and reasoning (Lab 01)
 
-Lab 01 defaults to DeepSeek and uses `DEEPSEEK_API_KEY`; its earlier-model comparison downloads the small SmolLM2 model from Hugging Face and runs it on CPU. The final step calls `deepseek-flash` with thinking disabled and enabled using the same direct questions. The modes may differ in latency and token use; neither is guaranteed correct. The older model differs in age, size and training, so its comparison is not a controlled test of thinking mode. The old `deepseek-chat` and `deepseek-reasoner` names are retired.
+Lab 01 uses DeepSeek for the calendar comparison with thinking off and on. Both calls use the same question. Compare the final weekday with Python and inspect the reported output tokens and request time. The optional top-k example uses SmolLM2 on the CPU and needs a one-time download from Hugging Face.
 
 ## TypeSafe scores (Lab 17)
 
@@ -78,7 +78,7 @@ The state describes task-queue versus event-log choices and eight option–crite
 
 ## Optional: LangSmith traces (Lab 07)
 
-Lab 07 can send a trace of each council run to [LangSmith](https://smith.langchain.com/). Create a free account and an API key, save it in Colab Secrets as `LANGSMITH_API_KEY`, and set `LANGSMITH_TRACING="true"` before the first step, as the lab shows. Without the key, nothing is sent, and the lab runs on its logs alone. A trace contains the case and every agent's reply, so do not trace private data to a shared project.
+Lab 07 writes a local log in its core steps. To also see the council run in [LangSmith](https://smith.langchain.com/), save an API key as `LANGSMITH_API_KEY` in Colab Secrets and run the optional tracing cell after the core exercise. The external trace includes the case and reviewer replies. Use classroom data when enabling it.
 
 ## Calls, errors, and limits
 
@@ -100,4 +100,4 @@ Automated verification compiles every notebook and executes the model-free local
 
 ## Lecture-aligned examples
 
-Labs 00–17 use self-contained microservices and DDD scenarios. The A2A lab (13) uses a deterministic local payment adapter, so it no longer needs a model key. Lab 17 requires a **TypeSafe** key for model scoring. FreeInference credentials cannot be used as TypeSafe credentials. Lab 01 uses DeepSeek for its thinking-mode comparison; no OpenRouter account is required.
+Labs 00–08 use self-contained everyday scenarios, with optional architecture exercises in several early labs. The self-study labs apply the techniques to microservices and DDD. The A2A lab (13) uses a deterministic local payment adapter, so it no longer needs a model key. Lab 17 requires a **TypeSafe** key for model scoring. FreeInference credentials cannot be used as TypeSafe credentials. Lab 01 uses DeepSeek for its thinking-mode comparison; no OpenRouter account is required.

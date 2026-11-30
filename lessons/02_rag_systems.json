@@ -5,102 +5,83 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## RAG: find the right microservices policy\n\n**RAG** searches for evidence before asking a model to answer. Compare sending all nine ShopEasy policies with sending two retrieved policies.\n\nAsk about database access, another architecture issue, and lunch. The library cannot answer the lunch question."
+      "source": "## Answer questions about a public library\n\nA fictional library keeps short notes about borrowing and visits. Ask the same questions using all the notes and then using only two notes retrieved for each question."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Retrieval-Augmented Generation\n\nRetrieve relevant text, include it in the prompt, and inspect the citations. Search can miss evidence; a valid citation ID does not prove the claim.\n\n[Pattern reference](https://karthikv1392.github.io/agentic-patterns/)"
+      "source": "## Pattern · Retrieval-Augmented Generation\n\n**RAG** searches for relevant text, then adds it to the model's prompt. Each note here is one searchable **chunk**."
     },
     {
       "type": "markdown",
-      "source": "## The two paths at a glance\n\n**Without RAG:** send all nine policies. **With RAG:** search first, then send two. Each policy is one searchable **chunk**."
-    },
-    {
-      "type": "markdown",
-      "source": "## Step 1 · Create categories and policies\n\nRead the nine policies. Find the one about another service’s private database. IDs such as `P1` let you check citations later."
+      "source": "## Step 1 · Read the library notes\n\nFind the note that answers each question. One question has no answer in the notes."
     },
     {
       "type": "code",
-      "source": "policies = {\n    \"Data ownership\": [\n        (\"P1\", \"Each service owns its private database. Other services use its API or published events.\"),\n        (\"P2\", \"API composition joins small results by ID from services; broad searches may be expensive.\"),\n        (\"P3\", \"CQRS supports searchable order history with a separate read model that can lag behind writes.\"),\n    ],\n    \"Resilience\": [\n        (\"P4\", \"Retry a transient failure only for an idempotent operation, with a limit and backoff.\"),\n        (\"P5\", \"Do not blindly retry a card charge whose outcome is unknown; reconcile it first.\"),\n        (\"P6\", \"A bulkhead isolates resource pools so one slow dependency cannot exhaust the others.\"),\n    ],\n    \"Messaging\": [\n        (\"P7\", \"A consumer deduplicates an eventId with its business effect in one local transaction.\"),\n        (\"P8\", \"A transactional outbox stores the business change and publication intent in one local transaction.\"),\n        (\"P9\", \"A saga coordinates local transactions and compensates completed actions when needed.\"),\n    ],\n}\nquestions = [\"May Reporting read the private database owned by the Order service?\",\n    \"Support needs searchable order history by customer name across services. Which pattern fits?\",\n    \"A payment charge timed out and may have succeeded. Should we retry it blindly?\",\n    \"How should a consumer handle an event delivered more than once?\",\n    \"What should we eat for lunch?\"]\nfor category, items in policies.items():\n    print(f\"\\n{category}:\")\n    for policy_id, text in items:\n        print(f\"  [{policy_id}] {text}\")"
+      "source": "notes = {\n    \"L1\": \"You can keep a borrowed book for 21 days.\",\n    \"L2\": \"Return books after closing through the blue book drop beside the entrance.\",\n    \"L3\": \"You can borrow up to 10 books at one time.\",\n    \"L4\": \"The library opens at 10 a.m. on Saturdays.\",\n    \"L5\": \"Bring a photo ID to the front desk to get a library card.\",\n    \"L6\": \"The quiet study room is upstairs on the second floor.\",\n}\nquestions = [\n    \"How long can I keep a book I borrow?\",\n    \"Where can I return a book after the library closes?\",\n    \"What will tomorrow's weather be?\",\n]\nfor note_id, text in notes.items():\n    print(f\"[{note_id}] {text}\")"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Ask without RAG: send the whole library each time\n\nSend all nine policies for each of three questions. Save this **baseline** for Step 5.\n\nCompare prompt words and provider-reported input tokens (which may include the system message). Expect citations or “The supplied policies do not answer this question.”"
+      "source": "## Step 2 · Build a shared prompt\n\nKeep the question and instructions identical in both runs. Only the notes you supply will change. Record user-prompt words and total input tokens reported by the model provider."
     },
     {
       "type": "code",
-      "source": "records, lines = [], []\nfor category, items in policies.items():\n    for policy_id, text in items:\n        records.append((policy_id, category, text))\n        lines.append(f\"[{policy_id}] {category}: {text}\")\nall_policies = \"\\n\".join(lines)\nno_answer = \"The supplied policies do not answer this question.\"\ninstructions = (\"Use only these policies. Answer briefly and cite relevant IDs in square brackets. \"\n                f\"If the policies cannot answer, reply only: {no_answer}\")\ncomparison_questions = questions[:2] + questions[-1:]\nbaseline_words, baseline_tokens, baseline_answers = [], [], []\nfor question in comparison_questions:\n    prompt = f\"Question: {question}\\nPolicies:\\n{all_policies}\\n{instructions}\"\n    baseline_words.append(len(prompt.split()))\n    print(\"\\n--- WITHOUT RAG: full prompt ---\\n\" + prompt)\n    print(\"Prompt size:\", len(prompt.split()), \"words (not tokens)\")\n    answer = client.ask(prompt)\n    tokens = client.trace[-1][\"input_tokens\"]\n    baseline_tokens.append(tokens)\n    baseline_answers.append(answer)\n    print(\"Provider input tokens:\", tokens if tokens is not None else \"not reported\")\n    print(\"Model answer:\", answer)"
+      "source": "no_answer = \"The library notes do not answer that question.\"\nlibrary_system = (\n    \"Answer using only the supplied library notes. Cite the supporting note IDs in square brackets. \"\n    f\"If the notes cannot answer, reply exactly: {no_answer}\"\n)\n\ndef ask_with_notes(question, note_ids):\n    context = \"\\n\".join(f\"[{note_id}] {notes[note_id]}\" for note_id in note_ids)\n    prompt = f\"Question: {question}\\nLibrary notes:\\n{context}\"\n    answer = client.ask(prompt, system=library_system).strip()\n    return answer, len(prompt.split()), client.trace[-1][\"input_tokens\"]"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Embed and store the policies\n\nAn **embedding** represents text as numbers. Use the same embedding model for policies and questions. Chroma stores the vectors, text, IDs and categories.\n\nThe first run downloads a small model. Expect `Stored policy chunks: 9`."
+      "source": "## Step 3 · Ask using all six notes\n\nSave these answers and prompt sizes as the **baseline**. Look for answers of 21 days and the blue book drop. The weather question should return the insufficient-evidence message."
     },
     {
       "type": "code",
-      "source": "import chromadb\nfrom chromadb.config import Settings\nfrom chromadb.utils.embedding_functions import DefaultEmbeddingFunction\n\nembed = DefaultEmbeddingFunction()\npolicy_vector, question_vector = embed([records[0][2], questions[0]])\nprint(\"Policy vector size:\", len(policy_vector), \"| first 5:\", policy_vector[:5])\nprint(\"Question vector size:\", len(question_vector), \"| first 5:\", question_vector[:5])\nids, documents, metadata = [], [], []\nfor policy_id, category, text in records:\n    ids.append(policy_id)\n    documents.append(text)\n    metadata.append({\"category\": category})\ndb = chromadb.Client(Settings(anonymized_telemetry=False))\ncollection_name = \"architecture-policies\"\nif collection_name in [item.name for item in db.list_collections()]:\n    db.delete_collection(collection_name)\ncollection = db.create_collection(collection_name, embedding_function=embed,\n                                 configuration={\"hnsw\": {\"space\": \"cosine\"}})\ncollection.add(ids=ids, documents=documents, metadatas=metadata)\nprint(\"Stored policy chunks:\", collection.count())"
+      "source": "baseline = {}\nfor question in questions:\n    baseline[question] = ask_with_notes(question, notes)\n    answer, words, tokens = baseline[question]\n    print(f\"{question}\\n  {answer}\")\n    print(f\"  User prompt: {words} words | Provider input tokens: {tokens}\")"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Retrieve for several questions\n\nSearch locally for two policies per question. Lower cosine distance means a closer match by this measure.\n\nCheck whether the database question retrieves P1. Lunch still gets two results: ranking is not proof of relevance."
+      "source": "## Step 4 · Index the notes in Chroma\n\nAn **embedding** represents text as numbers. Chroma uses the same embedding model for notes and questions. On the first run, Chroma may download that model. Expect six stored notes."
     },
     {
       "type": "code",
-      "source": "for question in questions:\n    print(\"\\nQUESTION:\", question)\n    result = collection.query(query_texts=[question], n_results=2)\n    for policy_id, text, metadata, distance in zip(\n            result[\"ids\"][0], result[\"documents\"][0], result[\"metadatas\"][0], result[\"distances\"][0]):\n        print(f\"  [{policy_id}] {metadata['category']} | distance {distance:.3f} | {text}\")"
+      "source": "import chromadb\nfrom chromadb.config import Settings\nfrom chromadb.utils.embedding_functions import DefaultEmbeddingFunction\n\nembed = DefaultEmbeddingFunction()\ndb = chromadb.Client(Settings(anonymized_telemetry=False))\ncollection = db.get_or_create_collection(\n    \"library-notes\", embedding_function=embed, configuration={\"hnsw\": {\"space\": \"cosine\"}},\n)\nstale_ids = set(collection.get()[\"ids\"]) - notes.keys()\nif stale_ids:\n    collection.delete(ids=sorted(stale_ids))\ncollection.upsert(ids=list(notes), documents=list(notes.values()))\nprint(\"Stored notes:\", collection.count())\nprint(\"Embedding dimensions:\", len(embed([notes[\"L1\"]])[0]))"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Ask again using only the retrieved policies\n\nRun Steps 2–3 first. Ask the same three questions with only two retrieved policies. Compare the answers and prompt sizes; missing token counts appear as `None`.\n\n`Citation IDs valid: True` checks IDs, not whether the text supports the claim. Read the sources. For lunch, expect insufficient evidence. Prompt size excludes retrieval and generation costs."
+      "source": "## Step 5 · Retrieve two notes per question\n\nLower cosine distance means a closer match by this measure. Look for L1 and L2 in the first two searches. Read the weather results too. The search always returns up to two matches, even when both are irrelevant."
     },
     {
       "type": "code",
-      "source": "import re\n\nfor question, without_rag_words, without_rag_tokens, baseline_answer in zip(\n        comparison_questions, baseline_words, baseline_tokens, baseline_answers):\n    result = collection.query(query_texts=[question], n_results=2)\n    context_lines = []\n    for policy_id, text, metadata in zip(result[\"ids\"][0], result[\"documents\"][0], result[\"metadatas\"][0]):\n        context_lines.append(f\"[{policy_id}] {metadata['category']}: {text}\")\n    context = \"\\n\".join(context_lines)\n    prompt = f\"Question: {question}\\nPolicies:\\n{context}\\n{instructions}\"\n    print(\"\\n--- WITH RAG: retrieved prompt ---\\n\" + prompt)\n    print(\"Retrieved IDs:\", result[\"ids\"][0])\n    print(\"Prompt words: all policies =\", without_rag_words, \"| retrieved =\", len(prompt.split()))\n    answer = client.ask(prompt)\n    tokens = client.trace[-1][\"input_tokens\"]\n    print(\"Provider input tokens: all policies =\", without_rag_tokens, \"| retrieved =\", tokens)\n    cited = set(re.findall(r\"\\[(P\\d+)\\]\", answer))\n    retrieved = set(result[\"ids\"][0])\n    abstained = answer.strip() == no_answer\n    print(\"Answer without RAG (Step 2):\", baseline_answer)\n    print(\"Answer with RAG:\", answer)\n    print(\"Reported insufficient evidence:\", abstained)\n    print(\"Citation IDs valid:\", \"not needed\" if abstained else bool(cited) and cited.issubset(retrieved))"
+      "source": "n_results = 2\nretrieved = {}\nfor question in questions:\n    result = collection.query(query_texts=[question], n_results=n_results)\n    retrieved[question] = result[\"ids\"][0]\n    print(question)\n    for note_id, distance in zip(retrieved[question], result[\"distances\"][0]):\n        print(f\"  [{note_id}] {distance:.3f} | {notes[note_id]}\")"
     },
     {
       "type": "markdown",
-      "source": "## What to look for\n\nCompare nine policies in Step 2 with two in Step 5. Check that the database answer follows P1 and the lunch answer admits missing evidence.\n\n## Takeaway\nCheck both the retrieved evidence and the answer."
+      "source": "## Step 6 · Ask with the retrieved notes\n\nCompare the two replies and the amount of text sent. The words count covers only the user prompt. The provider may count the system message as well and may omit the token count."
+    },
+    {
+      "type": "code",
+      "source": "grounded_answers = {}\nfor question in questions:\n    full_answer, full_words, full_tokens = baseline[question]\n    answer, words, tokens = ask_with_notes(question, retrieved[question])\n    grounded_answers[question] = answer\n    print(f\"{question}\\n  All notes: {full_answer}\\n  Retrieved notes: {answer}\")\n    print(f\"  User prompt words: {full_words} → {words}\")\n    print(f\"  Provider input tokens: {full_tokens} → {tokens}\")"
     },
     {
       "type": "markdown",
-      "source": "## Optional reading · Other search techniques\n\nFor larger libraries, try keyword search for exact IDs, hybrid search to combine keywords and meaning, or metadata filters to narrow the scope.\n\n[Original RAG paper](https://arxiv.org/abs/2005.11401) · [Hybrid search](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search)"
+      "source": "## Step 7 · Check the evidence\n\nTest whether each reply abstained or cited only IDs that it received. Then read those notes yourself to check whether they support what the model said."
+    },
+    {
+      "type": "code",
+      "source": "import re\n\nfor question, answer in grounded_answers.items():\n    cited = set(re.findall(r\"\\[(L\\d+)\\]\", answer))\n    abstained = answer == no_answer\n    valid = bool(cited) and cited.issubset(retrieved[question])\n    print(question)\n    print(\"  Insufficient evidence:\", abstained)\n    print(\"  Citation IDs valid:\", \"not needed\" if abstained else valid)"
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Retrieve one more policy\n\n1. Record `Retrieved IDs` and `Prompt words` for the database question in Step 5.\n2. Change `n_results=2` to `n_results=3` and rerun.\n3. Does the extra policy help? Does lunch now have any supporting evidence?"
+      "source": "## Exercise · Retrieve one more note\n\nSet `n_results = 3` in Step 5 and rerun Steps 5–7. Check whether citations and prompt size change. Does the weather question gain any evidence?"
     }
   ],
   "review": {
-    "sources": [
-      {
-        "deck": "microservices",
-        "slides": [
-          24,
-          27,
-          28,
-          30
-        ]
-      },
-      {
-        "deck": "ddd",
-        "slides": [
-          52,
-          55
-        ]
-      }
-    ],
+    "sources": [],
     "concepts": [
-      "Database per service",
-      "API composition vs CQRS",
-      "Idempotent consumers and transactional outbox"
+      "Retrieval",
+      "Grounding",
+      "Citation checking"
     ],
     "questions": [
-      "Why is CQRS a better fit for searchable order history than a large in-memory API join?",
-      "Does citing a valid source ID prove that the source supports an answer?"
+      "Why does the search return two notes even for an unrelated question?",
+      "How can you check whether the cited note supports an answer?"
     ]
-  },
-  "warmup": {
-    "title": "Find a note before answering",
-    "explanation": "Retrieve a short museum note and include it in the prompt. Check that the answer uses the opening time in the note.",
-    "code": "notes = {\"museum\": \"The museum opens at 10:00.\", \"park\": \"The park opens at sunrise.\"}\nquestion = \"When does the museum open?\"\nretrieved = notes[\"museum\"]  # The application chose the key for this example.\nprint(\"Retrieved:\", retrieved)\nanswer = client.ask(f\"Use this note: {retrieved}\\nQuestion: {question}\")\nprint(\"Answer:\", answer)",
-    "bridge": "Next, let a search program choose which microservices policies to put in the model’s prompt."
   }
 }

@@ -13,8 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 COURSEKIT_VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
 EXTRAS = {
     "02_rag_systems": ("rag", "chromadb"),
-    "07_observe_trace_swap": ("framework", "langsmith"),  # langgraph brings the LangSmith SDK
-    "08_human_feedback_memory": ("rag", "chromadb"),
     "11_tools_mcp": ("mcp", "mcp"),
     "13_a2a_protocol": ("a2a", "a2a"),
     "14_frameworks_langgraph": ("framework", "langgraph"),
@@ -34,15 +32,15 @@ DECKS = {
 
 
 EXAMPLE_CONTEXT = {
-    "00": "A retry repeats a failed request; a timeout can leave the result uncertain. Bulkheads separate resources, an API gateway handles shared edge concerns, and a BFF adapts an API to a client.",
-    "01": "An API gateway can route requests and apply common policies. A backend for frontend (BFF) can tailor an API to one client, such as a mobile app. A system may use both.",
-    "02": "API composition asks services for data and joins their responses. CQRS maintains a separate read model for queries, which can lag behind writes. A citation identifies a source; it does not prove the answer follows from it.",
+    "00": "A retry repeats a failed request. A timed-out charge may have succeeded before the reply was lost.",
+    "01": "An API gateway can route requests and apply common policies. A backend for frontend (BFF) can tailor an API to one client, such as a mobile app.",
+    "02": "The library search returns the closest notes. Read those notes alongside the answer to see whether they support it.",
     "03": "A technical-layer split places UI, business logic, and data access in different services. A bounded context defines where one business model and language apply; its deployment boundary still needs review.",
     "04": "A microservice owns its data and exposes information through a defined interface. The local service records in this example are illustrative.",
-    "05": "A slow dependency can occupy callers while they wait. Retrying adds more requests. A repeated card charge can have a second financial effect when the operation is not idempotent.",
-    "06": "Choose park or museum. The reviewers see the same weather, opening hours, and budget facts.",
-    "07": "An agent review contains several messages about one decision. A trace ID groups the run; a message ID identifies one message. A source link records what a claim is based on.",
-    "08": "Umbrella advice for a rainy walk should not be reused for a person staying indoors.",
+    "05": "A slow dependency can occupy callers while they wait. Retrying adds more requests. A circuit breaker can pause calls to a failing dependency.",
+    "06": "Reporting can poll Orders or consume its published events. Compare update frequency with the work of operating an event consumer.",
+    "07": "The gateway and inventory timing records belong to one checkout trace. Their message IDs let a reviewer cite the two measurements.",
+    "08": "A staging report can serve a labelled cached snapshot under an explicit approval. The environment and operation define where the approval applies.",
     "09": "A small order-details lookup needs data for one ID; a support search must filter across many records. API composition handles small joins; CQRS adds a searchable read model. Event sourcing keeps an event history that can be replayed to recover past state.",
     "10": "A Pricing lookup is a read. A Payments charge can change a customer's balance even if the response times out. A router itself can add model calls before a case reaches review.",
     "11": "Orders owns its private data. Reporting can use an exposed API or published events. A broad search across services may benefit from a CQRS read model, while a small lookup can use API composition.",
@@ -100,7 +98,12 @@ def setup_for(slug, revision):
         module, pip_spec = direct_sdk
         source += (f"\nif not find_spec({module!r}):\n"
                    f"    %pip install -q {pip_spec!r}")
-    if slug == "01_prompting_evaluation":
+    if slug == "00_rules_and_llms":
+        source += ('\nfrom coursekit import PROVIDERS, make_ask\n'
+                   'PROVIDER = "deepseek"  # or "gemini" or "freeinference"\n'
+                   'options = {**(PROVIDERS[PROVIDER].get("extra_body") or {}), "temperature": 0.0}\n'
+                   'ask = make_ask(provider=PROVIDER, extra_body=options)')
+    elif slug == "01_prompting_evaluation":
         source += ('\nPROVIDER = "deepseek"  # or "gemini" or "freeinference" for Steps 1–3\n'
                    'from coursekit.runtime import Client, secret\n'
                    'from coursekit.notebook import PROVIDERS\n'
@@ -115,14 +118,13 @@ def setup_for(slug, revision):
                    '                      extra_body={"thinking": {"type": "enabled"}, "reasoning_effort": "low"})')
     elif slug == "06_multi_agent_debate":
         source += '\nfrom coursekit import make_ask'
-    elif slug in ("02_rag_systems", "04_why_tools"):
+    elif slug in ("02_rag_systems", "04_why_tools", "05_react_agent"):
         source += ('\nfrom coursekit import Client, PROVIDERS, secret\n'
                    'PROVIDER = "deepseek"  # or "gemini" or "freeinference"\n'
                    'settings = PROVIDERS[PROVIDER]\n'
                    'client = Client(model=settings["model"], family=settings["family"],\n'
                    '                base_url=settings["base_url"], api_key=secret(settings["secret_name"]),\n'
-                   '                max_calls=100, max_tokens=256, extra_body=settings.get("extra_body"))'
-                   + ('\nask = client.ask' if slug == '04_why_tools' else ''))
+                   '                max_calls=100, max_tokens=256, extra_body=settings.get("extra_body"))')
     elif slug not in NO_MODEL_LABS:
         provider_line = 'PROVIDER = "deepseek"  # or "gemini" or "freeinference"\n'
         token_budget = ', max_tokens=768' if slug == '15_framing_contract' else ''
@@ -137,44 +139,15 @@ def build(lesson, revision, diagrams, site_lab):
     intro = (f'# Lab {number} · {lesson["title"]}\n\n'
              f'**Prepared by Mustafa Assaf** · {lesson["section"]} · ~15–20 min core work (estimate; setup and extras take longer)')
     setup_note = '## Setup\nRun this cell once to load the course helpers, then run the steps below in order.'
-    if number in {"00", "01", "02", "03", "04", "05", "06", "07", "08"}:
-        setup_note = (
-            '## Setup\n\n'
-            '1. Save a copy in Google Colab and use a CPU runtime.\n'
-            '2. Open **Secrets** in the left sidebar. Add the provider key under the exact name below '
-            'and grant this notebook access. Treat the API key like a password.\n'
-            '3. Run the setup cell, then the warm-up and numbered steps in order. '
-            'Cells marked **Optional** can be skipped. If the runtime restarts, begin again at setup.\n\n'
-        )
-        if slug == "06_multi_agent_debate":
-            setup_note += ('The warm-up uses `DEEPSEEK_API_KEY`. The main exercise also needs '
-                           '`FREEINFERENCE_API_KEY` and `GEMINI_API_KEY` so each reviewer uses a different model family.')
+    if int(number) > 8:
+        if slug not in NO_MODEL_LABS:
+            setup_note += (' Choose `PROVIDER` (`"freeinference"`, `"gemini"`, or `"deepseek"`), and save '
+                           'its key in Colab Secrets (`FREEINFERENCE_API_KEY`, `GEMINI_API_KEY`, or '
+                           '`DEEPSEEK_API_KEY`). `ask` stops after 100 calls; rerun setup to reset the count.')
+        elif slug == '17_weighted_decision_jev':
+            setup_note += ' Steps 4–5 use TypeSafe and require `TYPESAFE_API_KEY` in Colab Secrets.'
         else:
-            setup_note += ('Keep `PROVIDER="deepseek"` with `DEEPSEEK_API_KEY`, or choose `"gemini"` '
-                           'with `GEMINI_API_KEY` or `"freeinference"` with `FREEINFERENCE_API_KEY`.')
-        if slug == "00_rules_and_llms":
-            setup_note += ('\n\nThe setup cell installs the course helper and reads your key. '
-                           '`ask(...)` sends a request when you run an example cell. '
-                           'Each request uses your provider’s quota. The helper allows 100 attempts per setup. '
-                           'The optional SDK examples send their own requests.')
-        if slug == "01_prompting_evaluation":
-            setup_note += ('\n\nSteps 1–3 and the sampling interlude work with the provider you select. '
-                           'Step 4 downloads a small model and runs it in the notebook’s CPU runtime. '
-                           'Step 5 needs DeepSeek and can run independently of Step 4.')
-        if slug in ("02_rag_systems", "08_human_feedback_memory"):
-            setup_note += ('\n\nThe first time you build the searchable collection, the notebook '
-                           'may download a small model used to compare text.')
-        if slug == "07_observe_trace_swap":
-            setup_note += ('\n\nLocal logs are part of the main exercise. The optional LangSmith cell '
-                           'requires a separate `LANGSMITH_API_KEY`.')
-    elif slug not in NO_MODEL_LABS:
-        setup_note += (' Choose `PROVIDER` (`"freeinference"`, `"gemini"`, or `"deepseek"`), and save '
-                       'its key in Colab Secrets (`FREEINFERENCE_API_KEY`, `GEMINI_API_KEY`, or '
-                       '`DEEPSEEK_API_KEY`). `ask` stops after 100 calls; rerun setup to reset the count.')
-    elif slug == '17_weighted_decision_jev':
-        setup_note += ' Steps 4–5 use TypeSafe and require `TYPESAFE_API_KEY` in Colab Secrets.'
-    else:
-        setup_note += ' This lab needs no model key.'
+            setup_note += ' This lab needs no model key.'
     # The lesson's first cell states the idea, so learners read it before the setup boilerplate.
     overview, *steps = lesson["cells"]
     if overview["type"] != "markdown":
@@ -197,36 +170,34 @@ def build(lesson, revision, diagrams, site_lab):
             '## Setup\n\n'
             '1. Save a copy in Colab; use a CPU runtime.\n'
             '2. In **Secrets**, add `DEEPSEEK_API_KEY` and grant notebook access. Treat it like a password.\n'
-            '3. Run setup, then the cells in order. After a restart, rerun setup.\n\n'
+            '3. Run setup, then the numbered steps. After a restart, rerun setup.\n\n'
             'Default: `PROVIDER="deepseek"`. Alternatives: `"gemini"` / `GEMINI_API_KEY`, '
             'or `"freeinference"` / `FREEINFERENCE_API_KEY`. Requests use provider quota; '
             'the helper permits 100 attempts per setup. Optional clients have separate budgets.'
         )
         if number == "01":
-            setup_note += '\n\nStep 4 downloads a CPU model. Step 5 requires DeepSeek and runs independently.'
-        elif number in {"02", "08"}:
+            setup_note += ('\n\nStep 6 requires DeepSeek. The optional top-k example '
+                           'runs a small model on the CPU.')
+        elif number == "02":
             setup_note += '\n\nThe first collection build downloads a small embedding model.'
     if number == "06":
-        setup_note = ('## Setup\n\n1. Save a Colab copy; use a CPU runtime.\n'
-                      '2. Add `FREEINFERENCE_API_KEY`, `DEEPSEEK_API_KEY`, and `GEMINI_API_KEY` '
-                      'in **Secrets** and grant access. Treat keys like passwords.\n'
-                      '3. Run setup and the cells in order. Rerun setup after a restart.\n\n'
-                      'The warm-up uses only DeepSeek. The main exercise uses three model families. '
-                      'Calls use provider quota; each helper allows 100 attempts.')
+        setup_note = ('## Setup\n\n1. Save a Colab copy and use a CPU runtime.\n'
+                      '2. Add `DEEPSEEK_API_KEY` in **Secrets** and grant notebook access.\n'
+                      '3. Run setup, then the numbered steps. Rerun setup after a restart.\n\n'
+                      'To use three model families in Step 2, also add `FREEINFERENCE_API_KEY` and '
+                      '`GEMINI_API_KEY`. Each provider uses its own quota.')
     elif number == "07":
         setup_note += '\n\nOptional external tracing needs a separate `LANGSMITH_API_KEY`.'
     warmup = lesson.get("warmup")
-    if warmup:
+    if int(number) <= 8:
+        cells = [source_cell("markdown", intro), source_cell("markdown", overview["source"] + picture),
+                 source_cell("markdown", context), *patterns,
+                 source_cell("markdown", setup_note), source_cell("code", setup_for(slug, revision))]
+    elif warmup:
         introduction = ("## Start with a small example\n\n"
                         "First learn the mechanism with an everyday example. "
                         "Then apply it to the software architecture exercise below.")
-        if number in {"06", "07", "08"}:
-            introduction = "## Start small\n\nRun the warm-up, then follow the same everyday idea through five short steps."
         cells = [source_cell("markdown", intro), source_cell("markdown", introduction),
-                 source_cell("markdown", setup_note), source_cell("code", setup_for(slug, revision))]
-    elif slug == "03_prompt_chaining":
-        # Introduce chaining with the everyday example before the architecture material.
-        cells = [source_cell("markdown", intro), source_cell("markdown", overview["source"]),
                  source_cell("markdown", setup_note), source_cell("code", setup_for(slug, revision))]
     else:
         cells = [source_cell("markdown", intro), source_cell("markdown", overview["source"] + picture),
@@ -251,24 +222,20 @@ def build(lesson, revision, diagrams, site_lab):
         cells.extend([*warmup_cells, source_cell("markdown", f"**Next:** {warmup['bridge']}"),
                       source_cell("markdown", overview["source"] + picture),
                       source_cell("markdown", review_note(lesson)),
-                      source_cell("markdown", context), *patterns, *([] if int(number) <= 8 else [source_cell("markdown", roadmap)])])
-    first_example_added = False
+                      source_cell("markdown", context), *patterns, source_cell("markdown", roadmap)])
     for cell in steps:
         if cell["type"] not in ("markdown", "code"):
             raise ValueError(f"Unknown cell type in {slug}")
         built = source_cell(cell["type"], cell["source"].replace("{coursekit_revision}", revision))
+        if int(number) <= 8 and cell["type"] == "markdown":
+            heading = built.source.splitlines()[0]
+            if "microservice" in heading and heading.startswith("## Optional"):
+                built.source += "\n\n" + review_note(lesson).replace("## Think about the example", "### Think about the example", 1)
+            elif number == "02" and heading.startswith("## Exercise"):
+                cells.append(source_cell("markdown", review_note(lesson)))
         if cell.get("optional"):
             built.metadata["tags"] = ["optional"]
         cells.append(built)
-        if slug == "03_prompt_chaining" and cell["type"] == "code" and not first_example_added:
-            scenario = ("## Next: apply the chain to ShopEasy\n\n"
-                        "ShopEasy sells jackets. A customer places an order, stock is reserved, "
-                        "payment is authorized, and a parcel is shipped. Order, Inventory, and "
-                        "Shipping currently share tables and releases. The next example uses "
-                        "several model calls to explore possible boundaries." + picture)
-            cells.extend([source_cell("markdown", scenario), source_cell("markdown", review_note(lesson)),
-                          source_cell("markdown", context), *patterns])
-            first_example_added = True
     for index, cell in enumerate(cells):
         cell.id = hashlib.sha256(f"{slug}:{index}".encode()).hexdigest()[:12]
     notebook = nbformat.v4.new_notebook(cells=cells, metadata={
@@ -302,12 +269,12 @@ def main():
         review = lesson["review"]
         readings = "; ".join(f"{DECKS[s['deck']][0]}: {', '.join(map(str, s['slides']))}"
                              for s in review["sources"])
-        rows.append(f"| {slug[:2]} · {lesson['title']} | {'; '.join(review['concepts'])} | {readings} |")
+        rows.append(f"| {slug[:2]} · {lesson['title']} | {'; '.join(review['concepts'])} | {readings or '—'} |")
     (ROOT / "docs" / "slide-map.md").write_text(
         "# Microservices lecture review map\n\n"
-        "The course teaches agentic mechanisms alongside concrete "
-        "microservices and DDD decisions from the supplied lectures. Labs 06–08 use everyday questions; their slide links are related instructor material. Each review provides "
-        "context and questions; its code, checks, and exercises apply those ideas.\n\n"
+        "Labs 00–08 teach agentic AI with everyday questions. The early labs with microservices examples "
+        "place them in optional sections. Lab 02 uses a fictional library and has no assigned slides. "
+        "Later labs use microservices and DDD decisions from the supplied lectures.\n\n"
         "Slide numbers include each deck's title slide and appendices. The PowerPoint files remain "
         "class materials and are not redistributed here. The examples are small adaptations; "
         "illustrative scores, workloads, and timing fixtures are not empirical results.\n\n"

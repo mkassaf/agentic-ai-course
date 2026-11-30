@@ -23,7 +23,7 @@ class SamplingExamplesTests(unittest.TestCase):
                 made.append(self)
             def ask(self, prompt, *, system):
                 self.prompt, self.system = prompt, system
-                return 'A BFF adds a component to maintain.'
+                return 'A Rainy Afternoon'
 
         ns = {'Client': Client, 'settings': {'model': 'test-model', 'base_url': 'https://example.test/v1',
                                              'extra_body': {'thinking': {'type': 'disabled'}}},
@@ -40,22 +40,24 @@ class SamplingExamplesTests(unittest.TestCase):
     def test_top_k_changes_only_k_and_enables_local_sampling(self):
         calls = []
 
-        def old(messages, **options):
-            calls.append((messages, options))
-            return [{'generated_text': [{'role': 'assistant', 'content': 'A circuit breaker.'}]}]
+        def generate(prefix, **options):
+            calls.append((prefix, options))
+            return [{'generated_text': ' read'}]
 
         seeds = []
         with patch.dict(sys.modules, {'transformers': SimpleNamespace(set_seed=seeds.append)}), \
                 contextlib.redirect_stdout(io.StringIO()):
-            exec(OPTIONAL[1], {'old': old})
-        self.assertEqual(seeds, [42, 42])
-        self.assertEqual(len(calls), 2)
-        self.assertEqual([entry[1]['top_k'] for entry in calls], [1, 20])
-        self.assertEqual(calls[0][0], calls[1][0])
-        settings0, settings1 = dict(calls[0][1]), dict(calls[1][1])
-        settings0.pop('top_k'); settings1.pop('top_k')
-        self.assertEqual(settings0, settings1)
+            exec(OPTIONAL[2], {'local_generator': generate})
+        self.assertEqual(seeds, list(range(42, 47)) * 2)
+        self.assertEqual(len(calls), 10)
+        self.assertEqual([entry[1]['top_k'] for entry in calls], [1] * 5 + [20] * 5)
+        self.assertTrue(all(prefix == calls[0][0] for prefix, _ in calls))
+        settings0 = {name: value for name, value in calls[0][1].items() if name != 'top_k'}
+        for _, options in calls[1:]:
+            self.assertEqual({name: value for name, value in options.items() if name != 'top_k'}, settings0)
         self.assertTrue(settings0['do_sample'])
+        self.assertEqual(settings0['max_new_tokens'], 1)
+        self.assertFalse(settings0['return_full_text'])
         self.assertEqual(settings0['top_p'], 1.0)
 
 

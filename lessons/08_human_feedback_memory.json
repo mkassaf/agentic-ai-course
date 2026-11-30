@@ -5,67 +5,84 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Remember umbrella advice\n\n**Question: should I take an umbrella?** Correct an answer, save the feedback, then reuse it for another rainy walk.\n\nDo not reuse that advice for someone staying indoors. Python simulates the reviewer so the example runs without waiting for a person."
+      "source": "## Remember a studio cleanup rule\n\nA community studio has a local rule for washing brushes after a group session. Correct an initial suggestion, save the approved rule, then see how it changes a later reply."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Human in the Loop\n\nA reviewer accepts or rejects a suggestion and gives a reason. Here the reviewer is a small Python rule, not a real person."
+      "source": "## Pattern · Human-in-the-loop review\n\nAn approval gate decides whether feedback can become a stored lesson. Python simulates the studio coordinator here."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Scratchpad Memory\n\nA **scratchpad** is a list of working notes. Send the feedback with the next prompt, then clear the notes after saving the approved advice."
+      "source": "## Pattern · Scratchpad and archival memory\n\nThe **scratchpad** holds notes for the current correction. An **archive** keeps approved advice for later cases and records where it applies."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Archival Memory\n\nAn **archive** stores approved advice for later. Search finds candidates; conditions decide whether they apply. This archive lasts only for the notebook runtime."
-    },
-    {
-      "type": "markdown",
-      "source": "## Step 1 · Start with a suggestion\n\nStart with “no umbrella” for a rainy walk. The teaching policy allows “take umbrella” only when it is raining, the person goes outdoors, and approved advice is available."
+      "source": "## Step 1 · Ask before teaching the local rule\n\nThe general rule uses the sink for washable paint. The assistant starts with that rule and can follow a local instruction if it receives one."
     },
     {
       "type": "code",
-      "source": "case = \"I am walking to the library outdoors in the rain.\"\nproposal = {\"option\": \"no umbrella\", \"reason\": \"I forgot to check the weather.\"}\nOPTIONS = [\"take umbrella\", \"no umbrella\"]\nPOLICY = \"Choose take umbrella only for rain and an outdoor trip with approved advice; otherwise choose no umbrella.\"\nprint(\"Proposed:\", proposal)"
+      "source": "training_case = \"Our group finished painting with washable paint and needs to clean its brushes.\"\napproved_scope = {\"group_session\": True, \"washable_paint\": True}\noptions = (\"sink\", \"rinse station\", \"ask staff\")\n\ndef recommend(case, advice=()):\n    prompt = (\n        \"Default rule: use the sink for washable paint. If the paint type is unknown, ask staff. \"\n        \"Follow any studio instruction below.\\n\"\n        f\"Studio instructions: {list(advice)}\\nCase: {case}\\n\"\n        f\"Reply with exactly one label from {options}.\"\n    )\n    answer = ask(prompt).strip().lower().removesuffix(\".\")\n    if answer not in options:\n        raise ValueError(f\"Unknown cleanup label: {answer!r}\")\n    return answer\n\nproposal = recommend(training_case)\nprint(\"Initial suggestion:\", proposal)"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Review and revise\n\nReject the first suggestion and send the reason back to the model. Allow up to two revisions. Accept only `take umbrella`.\n\nThe saved approval applies to **rain + outdoors**. Invalid labels stop the cell; inspect the reply before rerunning."
+      "source": "## Step 2 · Review the suggestion\n\nThe studio coordinator expects the shared rinse station for groups using washable paint. The simulated reviewer gives this instruction as feedback."
     },
     {
       "type": "code",
-      "source": "option, short_term = proposal[\"option\"], []\nfor n in range(1, 4):\n    if option == \"no umbrella\":\n        review = {\"verdict\": \"reject\", \"reason\": \"It is raining and you are going outdoors; take an umbrella.\"}\n    else:\n        review = {\"verdict\": \"accept\", \"reason\": \"An umbrella is useful for this rainy outdoor walk.\", \"raining\": True, \"outdoors\": True}\n    print(f\"Review {n}: {option} -> {review['verdict']}: {review['reason']}\")\n    if review[\"verdict\"] == \"accept\" or n == 3:\n        break\n    short_term.append(review[\"reason\"])\n    notes = \"Human feedback on this case: \" + \"\\n\".join(short_term)\n    prompt = (f\"Policy: {POLICY}\\n{notes}\\nCase: {case}\\n\"\n              f\"Reply with exactly one label from {OPTIONS}. Use only one of the two labels.\")\n    option = ask(prompt).strip().rstrip(\".\").lower()\n    if option not in OPTIONS:\n        raise ValueError(f\"Unknown option: {option!r}\")\nassert review[\"verdict\"] == \"accept\", \"No accepted proposal; the human must decide directly.\""
+      "source": "feedback = \"For group sessions using washable paint, use the shared rinse station to keep the sink clear.\"\n\ndef review(answer):\n    if answer == \"rinse station\":\n        return \"accepted\"\n    return \"needs revision\"\n\nprint(\"Review:\", review(proposal))\nprint(\"Feedback:\", feedback)"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Save approved advice\n\nStore the approved advice in Chroma with `raining=True` and `outdoors=True`. Then clear working notes. Expect **0 working notes, 1 archived lesson**.\n\nSearch compares text meaning. Both conditions must also match before advice enters a new prompt. Unknown conditions return no advice. The first run may download an embedding model; restarting clears this archive."
+      "source": "## Step 3 · Revise using the working note\n\nPut the feedback in the scratchpad and send it back with the case. Each revision has to pass the same check. Allow at most two attempts."
     },
     {
       "type": "code",
-      "source": "import chromadb\nfrom chromadb.config import Settings\nfrom chromadb.utils.embedding_functions import DefaultEmbeddingFunction\n\ndb = chromadb.Client(Settings(anonymized_telemetry=False))\nmemory = db.get_or_create_collection(\"umbrella_lessons\", embedding_function=DefaultEmbeddingFunction(),\n                                    configuration={\"hnsw\": {\"space\": \"cosine\"}})\nlesson = \"\\n\".join([f\"Past case: {case}\", *short_term, f\"Accepted: {option}. {review['reason']}\"])\nmemory.upsert(ids=[\"D1\"], documents=[case], metadatas=[{\"lesson\": lesson, \"raining\": review[\"raining\"], \"outdoors\": review[\"outdoors\"]}])\nshort_term.clear()\nprint(\"Working notes:\", len(short_term), \"| archived lessons:\", memory.count())\n\ndef recall(new_case, raining=None, outdoors=None, max_distance=0.6, *, candidates_only=False):\n    if not candidates_only and (type(raining) is not bool or type(outdoors) is not bool):\n        return []  # unknown scope cannot receive advice\n    where = None\n    if not candidates_only:\n        where = {\"$and\": [{\"raining\": raining}, {\"outdoors\": outdoors}]}\n    found = memory.query(query_texts=[new_case], n_results=1, where=where)\n    results = []\n    for distance, record in zip(found[\"distances\"][0], found[\"metadatas\"][0]):\n        if distance <= max_distance:\n            results.append((round(distance, 2), record[\"lesson\"]))\n    return results\n\nprint(recall(case, raining=True, outdoors=True)[0][1])"
+      "source": "working_notes = [feedback]\nrevised = proposal\nfor attempt in range(1, 3):\n    if review(revised) == \"accepted\":\n        break\n    revised = recommend(training_case, working_notes)\n    print(f\"Revision {attempt}: {revised} → {review(revised)}\")\n\nif review(revised) != \"accepted\":\n    raise ValueError(\"No approved revision. Review the replies before saving a lesson.\")"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Try two new situations\n\nTry two new cases: walk to school in rain; read indoors in rain. The indoor case must receive **zero applicable lessons**, even if its wording looks similar.\n\n`candidates_only=True` shows search results before checking conditions."
+      "source": "## Step 4 · Save only approved feedback\n\nSave the approved note with both conditions. Clear the scratchpad. This archive lives in the Python session and is cleared by a runtime restart."
     },
     {
       "type": "code",
-      "source": "held_out = [\n    (\"I am walking to school outdoors in the rain.\", True, True, \"take umbrella\"),\n    (\"I am staying indoors to read while it rains outside.\", True, False, \"no umbrella\"),\n]\nfor c, rain, outdoors, _ in held_out:\n    print(\"Semantic candidates:\", len(recall(c, candidates_only=True)), \"| applicable:\", len(recall(c, raining=rain, outdoors=outdoors)), \"|\", c)\nassert not recall(held_out[1][0], raining=True, outdoors=False), \"Outdoor advice must not reach an indoor case.\"\nassert not recall(held_out[0][0], raining=None, outdoors=True), \"Unknown scope needs review.\"\nassert not recall(held_out[0][0], raining=False, outdoors=True), \"Dry weather needs different advice.\""
+      "source": "archive = []\n\ndef store_lesson(archive, advice, scope):\n    archive.append({\"advice\": advice, \"scope\": scope.copy()})\n\ndef recall(archive, context):\n    return [lesson[\"advice\"] for lesson in archive\n            if all(key in context and type(context[key]) is type(value) and context[key] == value\n                   for key, value in lesson[\"scope\"].items())]\n\nif review(revised) == \"accepted\":\n    store_lesson(archive, feedback, approved_scope)\n    working_notes.clear()\nprint(\"Working notes:\", len(working_notes), \"| Saved lessons:\", len(archive))"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Compare answers\n\nAsk before adding saved advice, then ask again when applicable advice exists. Compare with the expected labels. Without advice, reuse the first reply.\n\nA score increase is not guaranteed. These two cases demonstrate the mechanism, not general model quality."
+      "source": "## Step 5 · Check when the lesson applies\n\nTry a new group session and a solo session. Both use washable paint. Only the group can receive the stored instruction."
     },
     {
       "type": "code",
-      "source": "def recommend(case_text, notes=\"\"):\n    prompt = (f\"Policy: {POLICY}\\n{notes}Case: {case_text}\\n\"\n              f\"Reply with exactly one label from {OPTIONS}. Use only one of the two labels.\")\n    answer = ask(prompt).strip().rstrip(\".\").lower()\n    if answer not in OPTIONS:\n        raise ValueError(f\"Unknown option: {answer!r}\")\n    return answer\n\nscores = {\"before\": 0, \"after\": 0}\nfor c, rain, outdoors, expected in held_out:\n    assert case != c, \"Feedback cases cannot be test cases.\"\n    before = recommend(c)\n    lessons = [text for _, text in recall(c, raining=rain, outdoors=outdoors)]\n    if lessons:\n        notes = \"Applicable approved lessons:\\n\" + \"\\n\".join(lessons) + \"\\n\"\n        after = recommend(c, notes)\n        comparison = \"new reply with approved advice\"\n    else:\n        after = before\n        comparison = \"reused first reply because the prompt is unchanged\"\n    print(c)\n    print(f\"  Expected: {expected} | before: {before} | after: {after} ({comparison})\")\n    before_match, after_match = before == expected, after == expected\n    print(f\"  Matched expected label? Before: {before_match} | after: {after_match}\")\n    scores[\"before\"] += before_match\n    scores[\"after\"] += after_match\nfor run, score in scores.items():\n    print(f\"{run}: {score}/{len(held_out)} match the human\")\nprint(\"Score change:\", scores[\"after\"] - scores[\"before\"])"
+      "source": "held_out = [\n    (\"My painting club used washable paint today. Where should we clean our brushes?\",\n     {\"group_session\": True, \"washable_paint\": True}, \"rinse station\"),\n    (\"I painted by myself with washable paint. Where should I clean my brushes?\",\n     {\"group_session\": False, \"washable_paint\": True}, \"sink\"),\n]\nfor case, context, _ in held_out:\n    print(case, \"→\", recall(archive, context))"
     },
     {
       "type": "markdown",
-      "source": "## What you should see\n\nLook for rejected advice, an accepted revision, one archived lesson, and no umbrella memory sent to the indoor case.\n\n## Takeaway\nRemember useful feedback, but check when it applies."
+      "source": "## Step 6 · Compare answers with and without the note\n\nKeep each user case fixed. The group should switch from `sink` to `rinse station`. For the solo case the prompt stays the same, so reuse the original reply."
+    },
+    {
+      "type": "code",
+      "source": "results = []\nfor case, context, expected in held_out:\n    assert case != training_case, \"Use a different case to test the lesson.\"\n    before = recommend(case)\n    advice = recall(archive, context)\n    after = recommend(case, advice) if advice else before\n    results.append((before, after, expected))\n    print(f\"{case}\\n  Before: {before} | After: {after} | Expected: {expected}\")"
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Stay indoors instead\n\n1. After Step 4, run `print(recall(held_out[0][0], raining=True, outdoors=True))`.\n2. Change only `outdoors=True` to `outdoors=False`.\n3. Expect `[]`: the same words do not make advice suitable indoors.\n\n**One more try:** use `raining=None`. Why should unknown weather require a fresh check?"
+      "source": "## Step 7 · Check the two answers\n\nCount matches with the expected labels. Check that the advice stays out of the prompt when a condition is unknown. These two examples show the effect of recall on these prompts."
+    },
+    {
+      "type": "code",
+      "source": "scores = {\n    \"before\": sum(before == expected for before, _, expected in results),\n    \"after\": sum(after == expected for _, after, expected in results),\n}\nprint(\"Matches:\", scores, \"out of\", len(results))\nunknown = {\"group_session\": True, \"washable_paint\": None}\nprint(\"Unknown paint type:\", recall(archive, unknown))"
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Change one approval condition\n\nCopy the group case's context from Step 5. Change only `group_session` to `False`, then call `recall(archive, context)`. Repeat with `group_session = None`. Both calls should return an empty list."
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · Scope feedback for a reporting microservice\n\nReuse the archive for a simulated reporting team. A labelled cached snapshot is approved for staging reads when the source is unavailable. Try recalling the approval for a production read and for a staging write."
+    },
+    {
+      "type": "code",
+      "source": "service_archive = []\nscoped_advice = \"If the source is down, return the cached report with its age.\"\nstore_lesson(service_archive, scoped_advice, {\"environment\": \"staging\", \"operation\": \"read\"})\nfor environment, operation in [(\"staging\", \"read\"), (\"production\", \"read\"), (\"staging\", \"write\")]:\n    context = {\"environment\": environment, \"operation\": operation}\n    print(context, \"→\", recall(service_archive, context))",
+      "optional": true
     }
   ],
   "review": {
@@ -76,28 +93,15 @@
           39,
           41
         ]
-      },
-      {
-        "deck": "ddd",
-        "slides": [
-          52,
-          55
-        ]
       }
     ],
     "concepts": [
-      "Feedback and revision",
-      "Working notes and scoped memory"
+      "Scoped operational advice",
+      "Read-only fallback"
     ],
     "questions": [
-      "Why does umbrella advice not apply to staying indoors?",
-      "What should happen when the weather is unknown?"
+      "Why does approval for a read-only query give no authority to handle a write the same way?",
+      "What should the assistant do when it cannot identify the environment?"
     ]
-  },
-  "warmup": {
-    "title": "Review an answer and remember feedback",
-    "explanation": "Save the reviewer’s comment: “It is raining; suggest an indoor activity.” Send it with the original suggestion and inspect the revision.",
-    "code": "proposal = \"Go for a walk outside.\"\nfeedback = \"It is raining; suggest an indoor activity.\"\nprint(\"Proposal:\", proposal)\nprint(\"Simulated review: reject —\", feedback)\nnotes = [feedback]\nrevision = ask(f\"Earlier suggestion: {proposal}\\nReview feedback: {notes[0]}\\nSuggest one revision.\")\nprint(\"Revised:\", revision)",
-    "bridge": "Next, save umbrella advice with two conditions: rain and an outdoor trip."
   }
 }

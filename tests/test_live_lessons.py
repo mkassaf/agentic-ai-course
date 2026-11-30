@@ -1,5 +1,4 @@
 """Exercise model-output and failure paths using test-only mocks."""
-import ast
 import contextlib
 import io
 import json
@@ -9,9 +8,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def code_cells(slug):
+def code_cells(slug, *, core_only=False):
     lesson = json.loads((ROOT / "lessons" / f"{slug}.json").read_text())
-    return [cell["source"] for cell in lesson["cells"] if cell["type"] == "code"]
+    return [cell["source"] for cell in lesson["cells"]
+            if cell["type"] == "code" and (not core_only or not cell.get("optional"))]
 
 
 def quiet_exec(source, namespace):
@@ -19,65 +19,67 @@ def quiet_exec(source, namespace):
         exec(source, namespace)
 
 
-def load_function(source, name, namespace):
-    node = next(node for node in ast.parse(source).body
-                if isinstance(node, ast.FunctionDef) and node.name == name)
-    exec(compile(ast.Module(body=[node], type_ignores=[]), "<lesson>", "exec"), namespace)
-
-
 class LiveRetryTests(unittest.TestCase):
-    def run_debate(self, replies):
+    def run_debate(self, replies, *, three_families=True):
         replies = {provider: iter(script) for provider, script in replies.items()}
-        prompts = []
+        prompts, opened = [], []
 
         def make_ask(*, provider):
+            opened.append(provider)
+
             def ask(prompt):
                 prompts.append((provider, prompt))
                 return next(replies[provider])
             return ask
 
         ns = {"make_ask": make_ask}
-        for cell in code_cells("06_multi_agent_debate"):
+        cells = code_cells("06_multi_agent_debate", core_only=True)
+        if three_families:
+            cells[1] = cells[1].replace("use_three_families = False", "use_three_families = True")
+        for cell in cells:
             quiet_exec(cell, ns)
+        self.assertEqual(opened, ["freeinference", "deepseek", "gemini"] if three_families else ["deepseek"])
         return ns, prompts
 
     def test_debate_challenges_and_repairs_missing_citations(self):
         ns, prompts = self.run_debate({
-            "freeinference": ['{"option":"museum","claim":"Stay dry inside.","evidence":["R3","C1"]}'],
-            "deepseek": ['{"option":"park","claim":"Free entry.","evidence":["C2"]}',
-                         'Which source supports that claim?'],
+            "freeinference": ['{"option":"museum","claim":"Stay dry inside.","evidence":["R3","C1"]}',
+                              'Which source supports that claim?'],
+            "deepseek": ['{"option":"park","claim":"Free entry.","evidence":["R2"]}'],
             "gemini": ['{"option":"museum","claim":"Always free.","evidence":[]}',
-                       '{"option":"museum","claim":"The museum costs five euros.","evidence":["R3"]}'],
+                       '{"option":"museum","claim":"The museum fits our budget.","evidence":["R3","C2"]}'],
         })
+        self.assertEqual(ns["initial"]["votes"], {"museum": 1, "park": 1})
         self.assertEqual(ns["outcome"]["option"], "museum")
         self.assertEqual(ns["outcome"]["votes"], {"museum": 2, "park": 1})
+        self.assertEqual(set(ns["outcome"]["dissent"]), {"Comfort reviewer"})
         self.assertEqual(len(prompts), 5)
-        self.assertTrue(any("Challenge:" in prompt for _, prompt in prompts))
+        self.assertIn("Challenge:", prompts[-1][1])
+        self.assertNotEqual(ns["transcript"][0]["critic"], ns["transcript"][0]["target"])
 
     def test_debate_excludes_malformed_and_unsupported_proposals(self):
-        invalid_option = '{"option":"cinema","claim":"Another activity.","evidence":["R3"]}'
-        valid_option = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
+        invalid = '{"option":"cinema","claim":"Another activity.","evidence":["R3"]}'
+        valid = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
         ns, prompts = self.run_debate({
-            "freeinference": [invalid_option, invalid_option],
-            "deepseek": ['Ordinary prose instead of JSON.', invalid_option],
-            "gemini": [valid_option, 'Choose a listed option.', 'Please use the reply format.'],
+            "freeinference": [invalid, invalid, "Choose a listed place."],
+            "deepseek": ["Ordinary prose.", "Which fact supports that choice?", invalid],
+            "gemini": [valid],
         })
         self.assertEqual(len(prompts), 7)
         self.assertEqual(ns["outcome"]["kind"], "escalation")
         self.assertEqual(ns["outcome"]["votes"], {"museum": 1})
 
-    def test_debate_demonstrates_a_challenge_with_three_valid_proposals(self):
-        cqrs = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
-        composition = '{"option":"park","claim":"Enjoy a free activity.","evidence":["C2"]}'
+    def test_debate_challenges_a_valid_proposal_on_one_model_by_default(self):
+        museum = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
+        park = '{"option":"park","claim":"Enjoy a free activity.","evidence":["R2"]}'
         revision = '{"option":"museum","claim":"Accept the entry fee.","evidence":["R3","C2"]}'
         ns, prompts = self.run_debate({
-            "freeinference": [cqrs, revision],
-            "deepseek": [composition, 'Can we afford the entry fee?'],
-            "gemini": [cqrs],
-        })
+            "deepseek": [museum, park, museum, "Can we afford the entry fee?", revision],
+        }, three_families=False)
         self.assertEqual(len(prompts), 5)
-        self.assertEqual(ns["proposals"]["Minimalist"]["claim"], "Stay dry inside.")
-        self.assertEqual(ns["final_proposals"]["Minimalist"]["claim"], "Accept the entry fee.")
+        self.assertTrue(all("Earlier proposal:" not in prompt for _, prompt in prompts[:3]))
+        self.assertEqual(ns["proposals"]["Budget reviewer"]["claim"], "Stay dry inside.")
+        self.assertEqual(ns["updated"]["Budget reviewer"]["claim"], "Accept the entry fee.")
         self.assertEqual(ns["outcome"]["votes"], {"museum": 2, "park": 1})
 
     def test_a2a_adapter_keeps_provider_fields_out_of_the_internal_model(self):
@@ -153,53 +155,50 @@ class SkillContractTests(unittest.TestCase):
 
 class MemoryScopeTests(unittest.TestCase):
     def test_reviewer_checks_the_last_allowed_revision(self):
-        cells = code_cells("08_human_feedback_memory")
-        replies = iter(["no umbrella", "take umbrella"])
+        cells = code_cells("08_human_feedback_memory", core_only=True)
+        replies = iter(["sink", "sink", "rinse station"])
         ns = {"ask": lambda prompt: next(replies)}
-        quiet_exec(cells[0], ns)
-        quiet_exec(cells[1], ns)
-        self.assertEqual(ns["option"], "take umbrella")
-        self.assertEqual(ns["review"]["verdict"], "accept")
+        for cell in cells[:4]:
+            quiet_exec(cell, ns)
+        self.assertEqual(ns["revised"], "rinse station")
+        self.assertEqual(ns["review"](ns["revised"]), "accepted")
+        self.assertEqual(ns["working_notes"], [])
+        self.assertEqual(len(ns["archive"]), 1)
 
-    def test_similar_but_out_of_scope_memory_never_enters_the_search_prompt(self):
-        cells = code_cells("08_human_feedback_memory")
-        prompts, queries = [], []
-        stored_lesson = "Past case: rainy outdoor walk; approved umbrella advice."
+    def test_failed_revision_cannot_be_archived(self):
+        cells = code_cells("08_human_feedback_memory", core_only=True)
+        ns = {"ask": lambda prompt: "sink"}
+        for cell in cells[:2]:
+            quiet_exec(cell, ns)
+        with self.assertRaisesRegex(ValueError, "No approved revision"):
+            quiet_exec(cells[2], ns)
+        quiet_exec(cells[3], ns)
+        self.assertEqual(ns["archive"], [])
 
-        class Memory:
-            def query(self, **kwargs):
-                queries.append(kwargs)
-                # indoors would receive a semantic match without the scope filter.
-                scope = kwargs.get("where")
-                approved = {"$and": [{"raining": True}, {"outdoors": True}]}
-                records = [{"lesson": stored_lesson}] if scope is None or scope == approved else []
-                return {"distances": [[0.22] if records else []], "metadatas": [records]}
+    def test_out_of_scope_memory_never_enters_a_prompt(self):
+        cells = code_cells("08_human_feedback_memory", core_only=True)
+        prompts = []
 
         def ask(prompt):
             prompts.append(prompt)
-            return "take umbrella" if "Applicable approved lessons" in prompt else "no umbrella"
+            return "rinse station" if "keep the sink clear" in prompt else "sink"
 
-        ns = {"ask": ask, "memory": Memory()}
-        quiet_exec(cells[0], ns)
-        load_function(cells[2], "recall", ns)
-        quiet_exec(cells[3], ns)
+        ns = {"ask": ask}
+        for cell in cells[:5]:
+            quiet_exec(cell, ns)
         prompts.clear()
-        quiet_exec(cells[4], ns)
+        for cell in cells[5:]:
+            quiet_exec(cell, ns)
         self.assertEqual(ns["scores"], {"before": 1, "after": 2})
         self.assertEqual(len(prompts), 3)
-        self.assertIn(stored_lesson, prompts[1])
-        self.assertIn("indoors", prompts[2])
-        self.assertNotIn(stored_lesson, prompts[2])
-        self.assertEqual(queries[-1]["where"], {"$and": [{"raining": True}, {"outdoors": False}]})
-        self.assertEqual(queries[-2]["where"], {"$and": [{"raining": True}, {"outdoors": True}]})
+        self.assertIn(ns["feedback"], prompts[1])
+        self.assertIn("by myself", prompts[2])
+        self.assertNotIn(ns["feedback"], prompts[2])
 
     def test_a_flat_learning_result_is_reported_instead_of_asserted_away(self):
-        cells = code_cells("08_human_feedback_memory")
-        ns = {"case": "feedback case", "held_out": [("new case", False, True, "no umbrella")],
-              "recall": lambda *args, **kwargs: [],
-              "OPTIONS": ["take umbrella", "no umbrella"], "POLICY": "test policy",
-              "ask": lambda prompt: "no umbrella"}
-        quiet_exec(cells[4], ns)
+        cells = code_cells("08_human_feedback_memory", core_only=True)
+        ns = {"results": [("sink", "sink", "sink")], "archive": [], "recall": lambda *_: []}
+        quiet_exec(cells[6], ns)
         self.assertEqual(ns["scores"], {"before": 1, "after": 1})
 
 

@@ -1,4 +1,4 @@
-"""Check the full-context and retrieval comparison without model credentials."""
+"""Check the full-library and retrieval comparison without model credentials."""
 import contextlib
 import io
 import json
@@ -9,81 +9,76 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RAGLessonTests(unittest.TestCase):
-    def test_same_questions_compare_full_library_with_retrieved_context(self):
+    def test_same_questions_compare_full_library_with_retrieved_notes(self):
         lesson = json.loads((ROOT / 'lessons/02_rag_systems.json').read_text())
-        code = [c['source'] for c in lesson['cells'] if c['type'] == 'code']
+        code = [cell['source'] for cell in lesson['cells'] if cell['type'] == 'code']
         prompts = []
 
         class Model:
             def __init__(self):
                 self.trace = []
-            def ask(self, prompt):
-                prompts.append(prompt)
+
+            def ask(self, prompt, *, system):
+                prompts.append((prompt, system))
                 self.trace.append({'input_tokens': len(prompt.split()) + 3})
-                if 'lunch?' in prompt.splitlines()[0]:
-                    return 'The supplied policies do not answer this question.'
-                return 'Use the retrieved policy [P1].' if 'Reporting' in prompt else 'Use CQRS [P3].'
+                if 'weather' in prompt.splitlines()[0]:
+                    return 'The library notes do not answer that question.'
+                return '21 days [L1].' if 'How long' in prompt else 'The blue book drop [L2].'
 
         namespace = {'client': Model()}
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            exec(code[0], namespace)
-            exec(code[1], namespace)
-        records = {pid: (category, text) for pid, category, text in namespace['records']}
-        self.assertEqual(len(namespace['policies']), 3)
-        self.assertEqual(len(records), 9)
+            for source in code[:3]:
+                exec(source, namespace)
+        notes = namespace['notes']
+        self.assertEqual(len(notes), 6)
         self.assertEqual(len(prompts), 3)
-        for prompt in prompts:
-            for policy_id in records:
-                self.assertIn(f'[{policy_id}]', prompt)
+        for prompt, _ in prompts:
+            for note_id in notes:
+                self.assertIn(f'[{note_id}]', prompt)
 
         class Search:
             def __init__(self):
                 self.questions = []
+
             def query(self, *, query_texts, n_results):
-                self.questions.append(query_texts[0])
-                self.assert_two(n_results)
-                ids = ['P1', 'P2'] if 'Reporting' in query_texts[0] else ['P3', 'P2']
-                return {'ids': [ids], 'documents': [[records[i][1] for i in ids]],
-                        'metadatas': [[{'category': records[i][0]} for i in ids]],
-                        'distances': [[0.1, 0.3]]}
-            @staticmethod
-            def assert_two(n_results):
+                question = query_texts[0]
+                self.questions.append(question)
                 if n_results != 2:
-                    raise AssertionError('Expected two retrieved policies')
+                    raise AssertionError('Expected two retrieved notes')
+                ids = ['L2', 'L3'] if 'return' in question else ['L1', 'L4']
+                return {'ids': [ids], 'distances': [[0.1, 0.3]]}
 
         search = Search()
         namespace['collection'] = search
         with contextlib.redirect_stdout(output):
-            exec(code[3], namespace)
-            exec(code[4], namespace)
-        self.assertEqual(len(search.questions), 8)  # five demonstrations, three model calls
+            for source in code[4:]:
+                exec(source, namespace)
+
+        self.assertEqual(search.questions, namespace['questions'])
         self.assertEqual(len(prompts), 6)
-        for baseline, rag in zip(prompts[:3], prompts[3:]):
+        for (baseline, baseline_system), (rag, rag_system) in zip(prompts[:3], prompts[3:]):
             self.assertEqual(baseline.splitlines()[0], rag.splitlines()[0])
-            self.assertEqual(baseline.splitlines()[-1], rag.splitlines()[-1])
+            self.assertEqual(baseline_system, rag_system)
             self.assertLess(len(rag.split()), len(baseline.split()))
-            self.assertEqual(sum(f'[{policy_id}]' in rag for policy_id in records), 2)
+            self.assertEqual(sum(f'[{note_id}]' in rag for note_id in notes), 2)
         self.assertEqual(output.getvalue().count('Citation IDs valid: True'), 2)
-        self.assertIn('What should we eat for lunch?', prompts[-1])
-        self.assertIn('Reported insufficient evidence: True', output.getvalue())
+        self.assertIn('Insufficient evidence: True', output.getvalue())
         self.assertIn('Citation IDs valid: not needed', output.getvalue())
-        self.assertIn('words (not tokens)', output.getvalue())
         self.assertEqual(output.getvalue().count('Provider input tokens:'), 6)
 
         class ModelWithoutUsage(Model):
-            def ask(self, prompt):
-                answer = super().ask(prompt)
+            def ask(self, prompt, *, system):
+                answer = super().ask(prompt, system=system)
                 self.trace[-1]['input_tokens'] = None
-                return answer.replace('[P1]', 'P1')
+                return answer.replace('[L1]', '[L6]')
 
         namespace['client'] = ModelWithoutUsage()
         missing_usage = io.StringIO()
         with contextlib.redirect_stdout(missing_usage):
-            exec(code[1], namespace)
-            exec(code[4], namespace)
-        self.assertIn('Provider input tokens: not reported', missing_usage.getvalue())
-        self.assertIn('all policies = None | retrieved = None', missing_usage.getvalue())
+            for source in [code[2], *code[5:]]:
+                exec(source, namespace)
+        self.assertIn('Provider input tokens: None → None', missing_usage.getvalue())
         self.assertIn('Citation IDs valid: False', missing_usage.getvalue())
 
 

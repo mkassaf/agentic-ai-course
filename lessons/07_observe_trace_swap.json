@@ -5,68 +5,89 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Follow an outing decision\n\n**Question: park or museum today?** Save the reviewers’ answers, then follow the final choice back to the facts.\n\nA **message ID** names one record. A **trace ID** groups one run. Add a Python-rule reviewer without changing the collection loop."
+      "source": "## Trace a locker recommendation\n\nA storage desk needs the smallest locker that fits a box. Log the facts, reviewer proposals and final result. Then add a Python reviewer through the same registry."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Shared Memory\n\nA shared log records what happened. Reviewers do not automatically receive it as memory. This local file is neither concurrent nor tamper-proof."
+      "source": "## Pattern · Registry and Adapter\n\nA registry lists the reviewers. Each reviewer accepts the same inputs and returns the same kind of record, whether it uses a model or a Python rule."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Set the weather and reviewers\n\nSet `raining=True`. Give two reviewers the same facts and choices. The `council` dictionary is the **registry**: the list of reviewers to run."
+      "source": "## Step 1 · Set the case\n\nA box is 35 cm wide. The lockers are 30 cm and 50 cm wide. Predict the smallest one that fits."
     },
     {
       "type": "code",
-      "source": "import itertools, json, logging, sys\nfrom collections import Counter\nfrom datetime import datetime, timezone\nfrom langsmith import trace\n\nSOURCES = {\"R2\": \"The park is outdoors and free.\",\n           \"R3\": \"The museum is indoors and open today.\",\n           \"C1\": \"Both places are open and within our budget. Check the weather in the case.\"}\nCASE = {\"name\": \"Afternoon outing\", \"raining\": True}\nOPTIONS = [\"park\", \"museum\"]\ncouncil = {\n    \"Minimalist\": {\"kind\": \"model\", \"stance\": \"Prefer a free activity if the weather allows it.\"},\n    \"Modernizer\": {\"kind\": \"model\", \"stance\": \"Prefer staying dry.\"},\n}\nids = itertools.count()\nrun_ids = itertools.count(1)\nprint(\"Reviewers:\", list(council))\n\ndef parse_proposal(text):\n    try:\n        body = json.loads(text)\n    except json.JSONDecodeError:\n        return {}, \"Invalid JSON\"\n    if not isinstance(body, dict):\n        return {}, \"Expected a JSON object\"\n    return body, None"
+      "source": "CASE = {\"box\": 35, \"small\": 30, \"large\": 50}\nquestion = \"Which is the smallest locker that fits the box? Choose small, large, or neither.\"\nprint(\"Widths in cm:\", CASE)"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Set up a live log and a file\n\nPrint each record and save it as one JSON line in `council.log`. Find it in Colab’s Files sidebar.\n\nRerunning this step clears the file. Skip it when comparing consecutive runs."
+      "source": "## Step 2 · Set up a structured log\n\nEach event gets a **message ID**. One **trace ID** groups the events from a run. Every printed record also goes to `council.log` as one JSON line. Rerunning this step clears the file."
     },
     {
       "type": "code",
-      "source": "logger = logging.getLogger(\"council\")\nlogger.setLevel(logging.INFO)\nlive = logging.StreamHandler(sys.stdout)\nto_file = logging.FileHandler(\"council.log\", mode=\"w\")\nformatter = logging.Formatter(\"%(message)s\")\nlive.setFormatter(formatter)\nto_file.setFormatter(formatter)\nlogger.handlers = [live, to_file]\nlogger.propagate = False\nprint(\"Log ready: council.log\")"
+      "source": "import json\nfrom datetime import datetime, timezone\nfrom itertools import count\nfrom pathlib import Path\n\nlog_path = Path(\"council.log\")\nlog_path.write_text(\"\", encoding=\"utf-8\")\nmessage_ids = count(1)\ntrace_ids = count(1)\n\ndef log_record(trace_id, kind, **fields):\n    record = {\"id\": f\"m{next(message_ids)}\", \"trace_id\": trace_id, \"kind\": kind,\n              \"time\": datetime.now(timezone.utc).isoformat(), **fields}\n    line = json.dumps(record)\n    with log_path.open(\"a\", encoding=\"utf-8\") as file:\n        file.write(line + \"\\n\")\n    print(line)\n    return record"
     },
     {
       "type": "markdown",
-      "source": "## Optional · Turn on LangSmith tracing\n\nThe local log is enough. Optionally add `LANGSMITH_API_KEY` and run this cell to send the example’s inputs and replies to LangSmith. Use only classroom data."
+      "source": "## Step 3 · Register model reviewers\n\nTwo reviewers focus on fit and space. Both return a choice, a reason and the names of the facts they used. Their proposals pass through the same check."
     },
     {
       "type": "code",
-      "optional": true,
-      "source": "import os\ntry:\n    from google.colab import userdata\n    os.environ[\"LANGSMITH_API_KEY\"] = userdata.get(\"LANGSMITH_API_KEY\")\n    os.environ[\"LANGSMITH_TRACING\"] = \"true\"\n    print(\"LangSmith tracing is on for Steps 3–5.\")\nexcept Exception:\n    print(\"No LANGSMITH_API_KEY found; local logging only.\")"
+      "source": "from functools import partial\n\ndef model_review(case, *, priority):\n    prompt = (\n        f\"Priority: {priority}\\n{question}\\nWidths in cm: {case}\\n\"\n        'Return JSON only: {\"option\":\"small, large, or neither\",\"claim\":\"one reason\",'\n        '\"cites\":[\"box\",\"small\",\"large\"]}. The citations must be keys from the case.'\n    )\n    try:\n        proposal = json.loads(ask(prompt))\n    except json.JSONDecodeError:\n        return {}\n    return proposal if isinstance(proposal, dict) else {}\n\ncouncil = {\n    \"Fit reviewer\": partial(model_review, priority=\"Check that the box fits.\"),\n    \"Space reviewer\": partial(model_review, priority=\"Use the smallest locker that fits.\"),\n}"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Collect and log proposals\n\nAsk each reviewer for a place, reason and citation. Log invalid replies as `rejected`; exclude them from voting.\n\nEvery record in this run shares a trace ID. Each record has its own message ID."
+      "source": "## Step 4 · Record the facts and proposals\n\nSave the measurements for this run before calling any reviewer. Translate fact names into saved message IDs. Log invalid proposals as `rejected` and leave them out of the vote."
     },
     {
       "type": "code",
-      "source": "accepted = []\ntrace_id = f\"outing-{next(run_ids)}\"\nwith trace(\"council\", inputs={\"case\": CASE}) as council_trace:\n    for name, reviewer in council.items():\n        with trace(name, inputs={\"case\": CASE}) as reviewer_trace:\n            parse_error = None\n            if reviewer[\"kind\"] == \"rule\":\n                option = \"museum\" if CASE[\"raining\"] else \"park\"\n                source = \"R3\" if CASE[\"raining\"] else \"R2\"\n                reply = {\"option\": option, \"claim\": \"Choose indoors for rain and outdoors for sunshine.\", \"cites\": [source, \"C1\"]}\n            else:\n                prompt = (f\"You are {name}. {reviewer['stance']}\\nSources: {json.dumps(SOURCES)}\\n\"\n                          f\"Case: {json.dumps(CASE)}\\nReply with JSON only, no code fences: \"\n                          '{\"option\":\"park or museum\",\"claim\":\"one sentence\",\"cites\":[\"source ids\"]}')\n                reply, parse_error = parse_proposal(ask(prompt))\n            claim, cites = reply.get(\"claim\"), reply.get(\"cites\", [])\n            valid = (reply.get(\"option\") in OPTIONS and isinstance(claim, str) and bool(claim.strip())\n                     and isinstance(cites, list) and bool(cites)\n                     and all(isinstance(source_id, str) and source_id in SOURCES for source_id in cites))\n            message = {\"id\": f\"m{next(ids)}\", \"sender\": name, \"kind\": \"proposal\" if valid else \"rejected\",\n                       \"option\": str(reply.get(\"option\")), \"claim\": str(claim),\n                       \"cites\": cites, \"trace_id\": trace_id, \"time\": datetime.now(timezone.utc).isoformat()}\n            if not valid:\n                message[\"reason\"] = parse_error or \"Unknown option, missing claim, or invalid citations\"\n            logger.info(json.dumps(message))\n            reviewer_trace.end(outputs={\"proposal\": message})\n            if valid:\n                accepted.append(message)\n    council_trace.end(outputs={\"accepted\": accepted})"
+      "source": "def collect_reviews(case):\n    trace_id = f\"locker-{next(trace_ids)}\"\n    facts = {name: log_record(trace_id, \"fact\", name=name, width_cm=width)\n             for name, width in case.items()}\n    accepted = []\n    reviewers = council.copy()\n    for name, review in reviewers.items():\n        proposal = review(case.copy())\n        option, claim, cites = (proposal.get(key) for key in (\"option\", \"claim\", \"cites\"))\n        valid = (option in (\"small\", \"large\", \"neither\") and isinstance(claim, str) and bool(claim.strip())\n                 and isinstance(cites, list) and bool(cites)\n                 and all(isinstance(item, str) and item in facts for item in cites))\n        if valid:\n            record = log_record(trace_id, \"proposal\", sender=name, option=option,\n                                claim=claim, cites=[facts[item][\"id\"] for item in cites])\n            accepted.append(record)\n        else:\n            log_record(trace_id, \"rejected\", sender=name, reply=proposal,\n                       reason=\"Missing or invalid choice, reason, or citations.\")\n    return trace_id, accepted, len(reviewers)\n\ntrace_id, accepted, reviewer_count = collect_reviews(CASE)"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Count valid proposals and log a decision\n\nA place needs **more than half of all registered reviewers**. With two reviewers, both must agree. Otherwise log `escalation`.\n\nThe final record cites proposal IDs; each proposal cites the original facts."
+      "source": "## Step 5 · Log the outcome\n\nCount valid proposals. A recommendation needs a majority of all registered reviewers. Save links to the proposals that support the decision, or save the available proposals if the result needs human review."
     },
     {
       "type": "code",
-      "source": "votes = Counter()\nfor message in accepted:\n    votes[message[\"option\"]] += 1\noption, count = votes.most_common(1)[0] if votes else (None, 0)\ndecided = 2 * count > len(council)\ncitations = []\nfor message in accepted:\n    if not decided or message[\"option\"] == option:\n        citations.append(message[\"id\"])\ndecision = {\"id\": f\"m{next(ids)}\", \"sender\": \"Chair\", \"kind\": \"decision\" if decided else \"escalation\",\n            \"option\": option if decided else \"no majority\", \"claim\": f\"{count} of {len(council)} reviewers\",\n            \"cites\": citations, \"trace_id\": trace_id, \"time\": datetime.now(timezone.utc).isoformat()}\nlogger.info(json.dumps(decision))\nprint(\"Decision:\", decision)"
+      "source": "from collections import Counter\n\ndef log_outcome(trace_id, accepted, reviewer_count):\n    votes = Counter(item[\"option\"] for item in accepted)\n    winner, total = votes.most_common(1)[0] if votes else (None, 0)\n    decided = total * 2 > reviewer_count\n    cites = [item[\"id\"] for item in accepted if not decided or item[\"option\"] == winner]\n    return log_record(trace_id, \"decision\" if decided else \"escalation\",\n                      option=winner if decided else None, votes=dict(votes), cites=cites,\n                      reviewer_count=reviewer_count)\n\ndecision = log_outcome(trace_id, accepted, reviewer_count)"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Follow the log and add a reviewer\n\nFollow **decision → proposal → fact** in the saved log. Then add `Rulebook`, which chooses museum for rain and park for sunshine.\n\nRerun Steps 3–5 to include it. Keep Step 2 untouched so both runs stay in the file."
+      "source": "## Step 6 · Follow the saved links\n\nRead the file and follow **outcome → proposal → fact**. The links use records from the selected trace. If you change a measurement, the original trace still shows the value used at the time."
     },
     {
       "type": "code",
-      "source": "saved_messages = []\nwith open(\"council.log\") as log_file:\n    for line in log_file:\n        saved_messages.append(json.loads(line))\nprint(\"Run:\", decision[\"trace_id\"], \"| Decision:\", decision[\"id\"], decision[\"option\"])\nfor proposal_id in decision[\"cites\"]:\n    for message in saved_messages:\n        if message[\"trace_id\"] == decision[\"trace_id\"] and message[\"id\"] == proposal_id:\n            print(\"Proposal:\", message[\"sender\"], message[\"claim\"])\n            for source_id in message[\"cites\"]:\n                print(\"  Source:\", source_id, SOURCES[source_id])\ncouncil[\"Rulebook\"] = {\"kind\": \"rule\", \"stance\": \"Use the weather rule.\"}\nprint(\"Added Rulebook. Rerun Steps 3–5 to include it.\")"
+      "source": "def show_trace(outcome):\n    print(\"Trace:\", outcome[\"trace_id\"], \"|\", outcome[\"kind\"], \"|\", outcome[\"option\"])\n    messages = {}\n    for line in log_path.read_text(encoding=\"utf-8\").splitlines():\n        record = json.loads(line)\n        if record[\"trace_id\"] == outcome[\"trace_id\"]:\n            messages[record[\"id\"]] = record\n    for proposal_id in outcome[\"cites\"]:\n        proposal = messages[proposal_id]\n        print(proposal[\"sender\"], \":\", proposal[\"claim\"])\n        for fact_id in proposal[\"cites\"]:\n            print(\"  Evidence:\", messages[fact_id])\n\nshow_trace(decision)"
     },
     {
       "type": "markdown",
-      "source": "## What you should see\n\nFirst run: two reviewers and one outcome. Next run: three reviewers and a new trace ID. A disagreement can require a person’s decision.\n\n## Takeaway\nA log explains what happened. A registry makes reviewers easy to add."
+      "source": "## Step 7 · Add a rule reviewer\n\nRegister a Python function that returns the same fields as a model reviewer. The rule compares the box width with the lockers in order. It sends no model requests."
+    },
+    {
+      "type": "code",
+      "source": "def rule_review(case):\n    cites = [\"box\"]\n    for size in (\"small\", \"large\"):\n        cites.append(size)\n        if case[\"box\"] <= case[size]:\n            return {\"option\": size, \"claim\": f\"The {size} locker is the smallest one that fits.\", \"cites\": cites}\n    return {\"option\": \"neither\", \"claim\": \"Neither locker fits.\", \"cites\": cites}\n\ncouncil[\"Rulebook\"] = rule_review\nprint(\"Registered reviewers:\", list(council))"
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Change the weather\n\n1. After Step 5, set `CASE[\"raining\"] = False`.\n2. Rerun Steps 3–5, keeping the old log. Does Rulebook choose `park`?\n3. Find the new trace ID and follow one cited proposal back to its source.\n\n**Check:** which ID names a run, and which names one message?"
+      "source": "## Exercise · Shrink the box\n\n1. Run `CASE[\"box\"] = 25`, then rerun Steps 4–6. Keep the existing log.\n2. Look for Rulebook's choice of the small locker.\n3. Find the new trace ID and follow its citations. Compare the old 35 cm record with the new 25 cm record."
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · View a run in LangSmith\n\nSave `LANGSMITH_API_KEY` in Colab Secrets. This sends the classroom case and its reviewer records to LangSmith and makes two new model calls."
+    },
+    {
+      "type": "code",
+      "source": "if find_spec(\"langsmith\") is None:\n    %pip install -q \"langsmith==0.14.17\"\n\nfrom coursekit import secret\nfrom langsmith import Client, trace, tracing_context\n\ntracing_client = Client(api_key=secret(\"LANGSMITH_API_KEY\"))\nwith tracing_context(enabled=True, client=tracing_client):\n    with trace(\"locker reviewers\", inputs={\"case\": CASE}) as run:\n        traced_id, traced_proposals, traced_count = collect_reviews(CASE)\n        traced_outcome = log_outcome(traced_id, traced_proposals, traced_count)\n        run.end(outputs={\"outcome\": traced_outcome, \"proposals\": traced_proposals})\ntracing_client.flush()\nshow_trace(traced_outcome)",
+      "optional": true
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · Trace a slow microservice call\n\nReuse the log functions with two simulated timing records. The gateway timing covers its local handling work. Follow the finding through the review to the original measurements."
+    },
+    {
+      "type": "code",
+      "source": "service_trace = f\"checkout-{next(trace_ids)}\"\ngateway = log_record(service_trace, \"fact\", service=\"Gateway\", operation=\"local handling\", elapsed_ms=42)\ninventory = log_record(service_trace, \"fact\", service=\"Inventory\", operation=\"stock lookup\", elapsed_ms=890)\nreview = log_record(service_trace, \"proposal\", sender=\"Timing reviewer\",\n                    claim=\"The stock lookup took longer than the gateway’s local handling.\",\n                    cites=[gateway[\"id\"], inventory[\"id\"]])\nfinding = log_record(service_trace, \"decision\", option=\"inspect Inventory\", cites=[review[\"id\"]])\nshow_trace(finding)",
+      "optional": true
     }
   ],
   "review": {
@@ -87,18 +108,12 @@
       }
     ],
     "concepts": [
-      "Correlation IDs across service boundaries",
-      "Structured logs and immutable event facts"
+      "Correlation IDs across services",
+      "Structured event logs"
     ],
     "questions": [
-      "Which ID groups one run?",
-      "How can you find the fact behind a decision?"
+      "Which ID groups the gateway and inventory records?",
+      "Which timing records support the finding about the slow operation?"
     ]
-  },
-  "warmup": {
-    "title": "Follow a decision back to its source",
-    "explanation": "The planner chooses a museum and cites `m1`. Follow that ID to the fact: the park is closed.",
-    "code": "source = {\"id\": \"m1\", \"sender\": \"guide\", \"text\": \"The park is closed today.\"}\ndecision = {\"id\": \"m2\", \"sender\": \"planner\", \"text\": \"Visit the museum.\", \"cites\": \"m1\"}\nmessages = {source[\"id\"]: source, decision[\"id\"]: decision}\nprint(\"Decision:\", decision[\"text\"])\nprint(\"Based on:\", messages[decision[\"cites\"]][\"text\"])",
-    "bridge": "Now record the reviewers’ choices and trace the final answer back to its facts."
   }
 }

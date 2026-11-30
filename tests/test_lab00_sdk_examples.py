@@ -13,7 +13,10 @@ import coursekit
 
 ROOT = Path(__file__).resolve().parents[1]
 LESSON = json.loads((ROOT / 'lessons/00_rules_and_llms.json').read_text())
-OPTIONAL = [cell['source'] for cell in LESSON['cells'] if cell.get('optional') and 'DeepSeekHarness' not in cell['source']]
+OPTIONAL = [
+    cell['source'] for cell in LESSON['cells'] if cell.get('optional')
+    and ('from openai import OpenAI' in cell['source'] or 'from langchain_openai import ChatOpenAI' in cell['source'])
+]
 HARNESS = next(cell['source'] for cell in LESSON['cells'] if cell.get('optional') and 'DeepSeekHarness' in cell['source'])
 
 
@@ -23,9 +26,9 @@ class SDKExamplesTests(unittest.TestCase):
         for provider in ('deepseek', 'gemini', 'freeinference'):
             with self.subTest(provider=provider):
                 config = coursekit.PROVIDERS[provider]
-                expected_extra = config.get('extra_body') or {}
+                expected_extra = {**(config.get('extra_body') or {}), 'temperature': 0.0}
                 if provider == 'freeinference':
-                    expected_extra = {'thinking': {'type': 'disabled'}}
+                    expected_extra['thinking'] = {'type': 'disabled'}
                 calls = []
 
                 class FakeSDK:

@@ -1,4 +1,4 @@
-"""Check sequential reviewers and their persisted evidence links."""
+"""Check the evidence links in the saved locker traces."""
 import contextlib
 import io
 import json
@@ -11,14 +11,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Lab07LoggingTests(unittest.TestCase):
-    def test_logs_decision_and_adds_rule_reviewer(self):
+    def test_logs_evidence_and_preserves_old_facts_when_a_rule_joins(self):
         lesson = json.loads((ROOT / 'lessons/07_observe_trace_swap.json').read_text())
-        cells = [cell['source'] for cell in lesson['cells'] if cell['type'] == 'code']
+        cells = [cell['source'] for cell in lesson['cells']
+                 if cell['type'] == 'code' and not cell.get('optional')]
         replies = iter([
-            '{"option":"museum","claim":"Search.","cites":["R3"]}',
+            '{"option":"large","claim":"The box is 35 cm.","cites":["box","large"]}',
             'Plain text rather than a proposal object.',
-            '{"option":"museum","claim":"Search.","cites":["R3"]}',
-            '{"option":"museum","claim":"Search.","cites":["C1"]}',
+            '{"option":"small","claim":"The box is 25 cm.","cites":["box","small"]}',
+            '{"option":"large","claim":"Unknown evidence.","cites":[{}]}',
         ])
         ns = {'ask': lambda prompt: next(replies)}
         original_cwd = os.getcwd()
@@ -28,34 +29,36 @@ class Lab07LoggingTests(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()):
                     for source in cells:
                         exec(source, ns)
-                    self.assertEqual(ns['decision']['kind'], 'escalation')
-                    exec(cells[3], ns)
-                    exec(cells[4], ns)
-                    exec(cells[5], ns)
-                self.assertEqual(ns['decision']['option'], 'museum')
-                self.assertEqual(len(ns['decision']['cites']), 3)
-                ns['CASE']['raining'] = False
-                ns['ask'] = lambda prompt: '{"option":"park","claim":"Bad citation.","cites":[{}]}'
-                with contextlib.redirect_stdout(io.StringIO()):
-                    exec(cells[3], ns)
-                rulebook = next(message for message in ns['accepted'] if message['sender'] == 'Rulebook')
-                self.assertEqual(rulebook['option'], 'park')
-                with open('council.log') as log:
-                    messages = [json.loads(line) for line in log]
+                self.assertEqual(ns['decision']['kind'], 'escalation')
+                first = ns['decision']
+                ns['CASE']['box'] = 25
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    for source in cells[3:6]:
+                        exec(source, ns)
+                    ns['show_trace'](first)
+                self.assertIn('35 cm.', output.getvalue())
+                self.assertIn("'width_cm': 35", output.getvalue())
+                self.assertIn("'width_cm': 25", output.getvalue())
+                self.assertEqual(ns['decision']['option'], 'small')
+                self.assertEqual(len(ns['accepted']), 2)
+                self.assertTrue(any(message['sender'] == 'Rulebook' for message in ns['accepted']))
+
+                messages = [json.loads(line) for line in Path('council.log').read_text().splitlines()]
                 by_id = {message['id']: message for message in messages}
                 self.assertEqual(len(by_id), len(messages))
-                invalid_json = next(message for message in messages if message.get('reason') == 'Invalid JSON')
-                self.assertEqual(invalid_json['kind'], 'rejected')
-                self.assertEqual(invalid_json['sender'], 'Modernizer')
                 self.assertTrue(all('time' in message for message in messages))
-                chair_messages = [message for message in messages if message['sender'] == 'Chair']
-                self.assertEqual(len(chair_messages), 2)
-                self.assertEqual(chair_messages[0]['trace_id'], invalid_json['trace_id'])
-                self.assertNotEqual(chair_messages[0]['trace_id'], chair_messages[1]['trace_id'])
-                for decision in chair_messages:
-                    self.assertTrue(decision['cites'])
-                    for proposal_id in decision['cites']:
-                        self.assertEqual(by_id[proposal_id]['trace_id'], decision['trace_id'])
+                self.assertEqual(sum(m['kind'] == 'rejected' for m in messages), 2)
+                outcomes = [m for m in messages if m['kind'] in {'decision', 'escalation'}]
+                self.assertEqual(len(outcomes), 2)
+                self.assertNotEqual(outcomes[0]['trace_id'], outcomes[1]['trace_id'])
+                for outcome in outcomes:
+                    for proposal_id in outcome['cites']:
+                        proposal = by_id[proposal_id]
+                        self.assertEqual(proposal['trace_id'], outcome['trace_id'])
+                        for fact_id in proposal['cites']:
+                            fact = by_id[fact_id]
+                            self.assertEqual(fact['kind'], 'fact')
+                            self.assertEqual(fact['trace_id'], outcome['trace_id'])
             finally:
                 os.chdir(original_cwd)
 

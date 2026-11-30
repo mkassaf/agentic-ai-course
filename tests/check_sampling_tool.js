@@ -19,7 +19,7 @@ const nearly = (a, b) => Math.abs(a - b) < 1e-8;
 // so top-p must remove the second token rather than using the old 0.42 probability.
 let result = run(1.0, 2, 0.60);
 assert.equal(result.keptCount, 1);
-assert.equal(result.items[0].token, 'timeout');
+assert.equal(result.items[0].token, 'read');
 assert(nearly(result.items[0].cumProb, 65.625));
 assert(nearly(result.items[0].finalProb, 100));
 assert.equal(result.items[1].status, 'cut_by_top_p');

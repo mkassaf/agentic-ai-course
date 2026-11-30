@@ -1,5 +1,6 @@
-"""Prevent a retrieved umbrella lesson from being applied outside its approved scope."""
-import ast
+"""Prevent approved studio advice from crossing its saved scope."""
+import contextlib
+import io
 import json
 from pathlib import Path
 import unittest
@@ -10,37 +11,39 @@ ROOT = Path(__file__).resolve().parents[1]
 class MemoryScopeTests(unittest.TestCase):
     def setUp(self):
         lesson = json.loads((ROOT / 'lessons/08_human_feedback_memory.json').read_text())
-        source = next(c['source'] for c in lesson['cells'] if c['type'] == 'code' and 'def recall(' in c['source'])
-        fn = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == 'recall')
-        self.queries = []
-        calls = self.queries
-
-        class FakeMemory:
-            def query(self, **kwargs):
-                calls.append(kwargs)
-                eligible = kwargs['where'] is None or kwargs['where'] == {
-                    '$and': [{'raining': True}, {'outdoors': True}]}
-                return {'distances': [[0.1] if eligible else []],
-                        'metadatas': [[{'lesson': 'approved advice'}] if eligible else []]}
-
-        ns = {'memory': FakeMemory()}
-        exec(compile(ast.Module(body=[fn], type_ignores=[]), '<memory-scope>', 'exec'), ns)
+        sources = [cell['source'] for cell in lesson['cells']
+                   if cell['type'] == 'code' and not cell.get('optional')]
+        replies = iter(['sink', 'rinse station'])
+        ns = {'ask': lambda prompt: next(replies)}
+        with contextlib.redirect_stdout(io.StringIO()):
+            for source in sources[:4]:
+                exec(source, ns)
         self.recall = ns['recall']
+        self.archive = ns['archive']
+        self.context = ns['approved_scope']
 
     def test_unknown_or_invalid_scope_returns_no_applicable_advice(self):
-        for idem, outdoors in ((None, True), (True, None), ('true', True), (True, 1)):
-            with self.subTest(raining=idem, outdoors=outdoors):
-                self.assertEqual(self.recall('case', raining=idem, outdoors=outdoors), [])
-        self.assertEqual(self.queries, [])
+        for context in (
+            {'group_session': None, 'washable_paint': True},
+            {'group_session': True, 'washable_paint': None},
+            {'group_session': True},
+            {'group_session': 'true', 'washable_paint': True},
+            {'group_session': True, 'washable_paint': 1},
+        ):
+            with self.subTest(context=context):
+                self.assertEqual(self.recall(self.archive, context), [])
 
     def test_both_approved_conditions_are_required(self):
-        self.assertTrue(self.recall('case', raining=True, outdoors=True))
-        self.assertFalse(self.recall('case', raining=False, outdoors=True))
-        self.assertFalse(self.recall('case', raining=True, outdoors=False))
+        self.assertTrue(self.recall(self.archive, self.context))
+        for key in self.context:
+            with self.subTest(key=key):
+                self.assertFalse(self.recall(self.archive, {**self.context, key: False}))
 
-    def test_candidates_only_is_an_explicit_unfiltered_diagnostic(self):
-        self.assertTrue(self.recall('case', candidates_only=True))
-        self.assertIsNone(self.queries[-1]['where'])
+    def test_archive_preserves_its_saved_scope_if_original_changes(self):
+        group = self.context.copy()
+        self.context['group_session'] = False
+        self.assertTrue(self.recall(self.archive, group))
+        self.assertFalse(self.recall(self.archive, self.context))
 
 
 if __name__ == '__main__':

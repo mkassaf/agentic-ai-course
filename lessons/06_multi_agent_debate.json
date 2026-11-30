@@ -5,59 +5,80 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Choose an afternoon activity\n\n**Question: park or museum this afternoon?** Three model reviewers see the same facts, propose a place, challenge one answer, and vote.\n\nNo architecture knowledge needed. Read each reason; a majority can still be wrong."
+      "source": "## Decide between a park and a museum\n\nThree reviewers get the same outing facts. Collect their choices independently, challenge at least one proposal, and count the revised votes."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Debate-Based Cooperation\n\nAsk independently → challenge → revise → vote. Keep the disagreement in the transcript. More reviewers mean more model calls, not guaranteed truth."
+      "source": "## Pattern · Debate-Based Cooperation\n\nReviewers propose independently, then respond to one another. The chair counts valid proposals and keeps any dissent."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Read four facts\n\nFour short notes describe the weather, opening hours, and cost. IDs such as `R3` name the evidence. A valid ID is only a starting point: read the note too."
+      "source": "## Step 1 · Read the facts\n\nPredict a choice from the weather, the settings, and the budget. The short IDs let reviewers cite the facts they relied on."
     },
     {
       "type": "code",
-      "source": "sources = {\n    \"R2\": \"The park is outdoors and free.\",\n    \"R3\": \"The museum is indoors and costs 5 euros.\",\n    \"C1\": \"It is raining this afternoon.\",\n    \"C2\": \"Both places are open. We can spend up to 5 euros.\",\n}\nevidence = \"\"\nfor source_id, text in sources.items():\n    evidence += f\"[{source_id}] {text}\\n\"\nprint(evidence)\n\nOPTIONS = (\"park\", \"museum\")\n\ndef valid_proposal(message):\n    claim, citations = message[\"claim\"], message[\"evidence\"]\n    return (message[\"option\"] in OPTIONS and isinstance(claim, str) and bool(claim.strip())\n            and isinstance(citations, list) and bool(citations)\n            and all(isinstance(source_id, str) and source_id in sources for source_id in citations))"
+      "source": "question = \"Which place works for our afternoon outing?\"\noptions = (\"park\", \"museum\")\nsources = {\n    \"R2\": \"The park is outdoors and free.\",\n    \"R3\": \"The museum is indoors and costs 5 euros.\",\n    \"C1\": \"It will rain all afternoon.\",\n    \"C2\": \"Both places are open. We can spend up to 5 euros.\",\n}\nfor source_id, fact in sources.items():\n    print(f\"[{source_id}] {fact}\")"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Meet three reviewers\n\nGive three reviewers different priorities: cost, staying dry, and having fun. Each uses a different model provider.\n\nAdd `FREEINFERENCE_API_KEY`, `DEEPSEEK_API_KEY`, and `GEMINI_API_KEY` to Colab Secrets. The warm-up needs only DeepSeek."
+      "source": "## Step 2 · Set different review priorities\n\nEach reviewer gets one priority. The default compares three roles on DeepSeek. Set `use_three_families = True` to run the same reviewers on FreeInference, DeepSeek and Gemini if you have all three keys."
     },
     {
       "type": "code",
-      "source": "from coursekit import PROVIDERS\n\ncouncil = {\n    \"Minimalist\": {\"provider\": \"freeinference\", \"stance\": \"Prefer a free activity when it fits the weather.\"},\n    \"Safeguard\": {\"provider\": \"deepseek\", \"stance\": \"Prefer staying dry.\"},\n    \"Modernizer\": {\"provider\": \"gemini\", \"stance\": \"Prefer an interesting activity within our budget.\"},\n}\nfamilies = {}\nasks = {}\nfor name, architect in council.items():\n    provider = architect[\"provider\"]\n    families[name] = PROVIDERS[provider][\"family\"]\n    asks[name] = make_ask(provider=provider)\nprint(\"Model families:\", families)\nassert len(set(families.values())) >= 3, \"The council needs at least three model families.\""
+      "source": "use_three_families = False\npriorities = {\n    \"Budget reviewer\": \"Prefer the lower-cost choice when it meets the requirements.\",\n    \"Comfort reviewer\": \"Prefer the choice that works reliably under the stated conditions.\",\n    \"Activity reviewer\": \"Prefer the most useful experience within the stated limits.\",\n}\nproviders = (\"freeinference\", \"deepseek\", \"gemini\") if use_three_families else (\"deepseek\",) * 3\nclients = {provider: make_ask(provider=provider) for provider in dict.fromkeys(providers)}\nreviewers = dict(zip(priorities, providers))\nprint(\"Reviewer providers:\", reviewers)"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Collect independent proposals\n\nAsk each reviewer **“park or museum?”** without showing the other replies. Expect JSON with a place, one reason, and source IDs. Malformed replies cannot vote."
+      "source": "## Step 3 · Collect independent proposals\n\nAsk for a choice, a short reason and evidence IDs. Each reviewer gets the same facts and their own priority. The other proposals stay out of these first requests."
     },
     {
       "type": "code",
-      "source": "import json\n\nREPLY = 'Reply with JSON only, no code fences: {\"option\": \"...\", \"claim\": \"one sentence\", \"evidence\": [\"ids\"]}'\n\ndef proposal_record(reply, name, round_number, kind):\n    try:\n        body = json.loads(reply)\n    except json.JSONDecodeError:\n        body = None\n    if not isinstance(body, dict):\n        body = {}\n    return {\"round\": round_number, \"speaker\": name, \"kind\": kind,\n            \"option\": body.get(\"option\"), \"claim\": body.get(\"claim\"), \"evidence\": body.get(\"evidence\")}\n\nproposals = {}\nfor name, architect in council.items():\n    role = f\"You are the {name} on a group planning an afternoon outing. {architect['stance']}\"\n    task = f\"Choose park or museum for our afternoon outing. {REPLY}\"\n    reply = asks[name](f\"{role}\\nSources:\\n{evidence}\\n{task}\")\n    print(name, \"replied:\", reply)\n    proposals[name] = proposal_record(reply, name, 1, \"proposal\")"
+      "source": "import json\n\nresponse_format = 'Return JSON only: {\"option\":\"one listed option\",\"claim\":\"one sentence\",\"evidence\":[\"source IDs\"]}.'\n\ndef ask_reviewer(name, sources, task):\n    facts = \"\\n\".join(f\"[{source_id}] {fact}\" for source_id, fact in sources.items())\n    return clients[reviewers[name]](f\"Priority: {priorities[name]}\\nFacts:\\n{facts}\\n{task}\")\n\ndef read_proposal(reply):\n    try:\n        proposal = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    return proposal if isinstance(proposal, dict) else {}\n\ndef collect_proposals(question, options, sources):\n    task = f\"{question} Choose one of {options}. {response_format}\"\n    proposals = {}\n    for name in reviewers:\n        proposals[name] = read_proposal(ask_reviewer(name, sources, task))\n        print(name, \"proposes\", proposals[name])\n    return proposals\n\nproposals = collect_proposals(question, options, sources)"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Challenge unsupported claims\n\nChallenge missing or unknown evidence. If every proposal passes, challenge the first one for practice. The author gets one revision; keep both versions.\n\nCheck whether the cited facts actually support the choice."
+      "source": "## Step 4 · Choose what to challenge\n\nA proposal needs an allowed choice, a reason and known evidence IDs. Challenge any proposal that fails. If all pass, challenge one to see whether its cited evidence supports the reasoning."
     },
     {
       "type": "code",
-      "source": "transcript = list(proposals.values())\nfinal_proposals = proposals.copy()\nall_valid = all(valid_proposal(message) for message in proposals.values())\nfollow_up = next(iter(proposals)) if all_valid else None\nif follow_up:\n    print(\"Classroom follow-up: all proposals passed, so challenge\", follow_up)\nfor name, message in proposals.items():\n    if valid_proposal(message) and name != follow_up:\n        continue\n    peers = [peer for peer in council if peer != name]\n    critic = next((peer for peer in peers if proposals[peer][\"option\"] in OPTIONS\n                   and proposals[peer][\"option\"] != message[\"option\"]), peers[0])\n    role = f\"You are the {critic}. {council[critic]['stance']}\"\n    task = f\"In one sentence, challenge this proposal by {name}: {message}\"\n    challenge = asks[critic](f\"{role}\\nSources:\\n{evidence}\\n{task}\")\n    transcript.append({\"round\": 2, \"speaker\": critic, \"kind\": \"challenge\", \"target\": name, \"text\": challenge})\n    role = f\"You are the {name}. {council[name]['stance']}\"\n    task = (f\"Your first proposal: {message}\\nChallenge: {challenge}\\n\"\n            f\"Revise your proposal. Choose park or museum and cite known source IDs. {REPLY}\")\n    revision = asks[name](f\"{role}\\nSources:\\n{evidence}\\n{task}\")\n    print(f\"{critic} challenges {name}: {challenge}\")\n    print(f\"{name} revision reply:\", revision)\n    revised = proposal_record(revision, name, 2, \"revision\")\n    final_proposals[name] = revised\n    transcript.append(revised)"
+      "source": "def valid_proposal(proposal, options, sources):\n    claim, evidence = proposal.get(\"claim\"), proposal.get(\"evidence\")\n    return (proposal.get(\"option\") in options and isinstance(claim, str) and bool(claim.strip())\n            and isinstance(evidence, list) and bool(evidence)\n            and all(isinstance(item, str) and item in sources for item in evidence))\n\ndef challenge_targets(proposals, options, sources):\n    invalid = [name for name, proposal in proposals.items() if not valid_proposal(proposal, options, sources)]\n    return invalid or [next(iter(proposals))]\n\ntargets = challenge_targets(proposals, options, sources)\nprint(\"Proposals to challenge:\", targets)"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Count valid votes and keep dissent\n\nCount the latest valid proposal from each reviewer. **Two of three votes** choose a place. Otherwise, ask a person to decide. Keep any different opinion alongside the result."
+      "source": "## Step 5 · Request a challenge and one revision\n\nA different reviewer asks one question about a proposal's evidence. Its author gets one revision. Keep both versions so you can see what changed."
     },
     {
       "type": "code",
-      "source": "from collections import Counter\n\nvotes = Counter()\nfor message in final_proposals.values():\n    if valid_proposal(message):\n        votes[message[\"option\"]] += 1\noption, count = votes.most_common(1)[0] if votes else (None, 0)\ndecided = count / len(council) >= 2 / 3\ndissent = []\nfor message in final_proposals.values():\n    if decided and valid_proposal(message) and message[\"option\"] != option:\n        dissent.append(message)\noutcome = {\"round\": 3, \"speaker\": \"Chair\", \"kind\": \"decision\" if decided else \"escalation\",\n           \"option\": option if decided else None, \"votes\": dict(votes), \"dissent\": dissent}\ntranscript.append(outcome)\nfor message in transcript:\n    print(\"round\", message[\"round\"], message[\"speaker\"], message[\"kind\"], message.get(\"text\") or message[\"option\"])\nprint(\"Votes:\", outcome[\"votes\"])\nfor message in dissent:\n    print(\"Dissent:\", message[\"speaker\"], message[\"claim\"])"
+      "source": "def revise_proposals(proposals, targets, question, options, sources):\n    updated, transcript = proposals.copy(), []\n    for name in targets:\n        critic = next(peer for peer in reviewers if peer != name)\n        proposal = proposals[name]\n        challenge = ask_reviewer(critic, sources, f\"Question: {question}\\n\"\n                                 f\"Proposal: {proposal}\\nAsk one question about its evidence.\")\n        task = (f\"Question: {question}\\nEarlier proposal: {proposal}\\nChallenge: {challenge}\\n\"\n                f\"Choose from {options}. Revise or defend your answer. {response_format}\")\n        revision = read_proposal(ask_reviewer(name, sources, task))\n        updated[name] = revision\n        transcript.append({\"critic\": critic, \"target\": name, \"challenge\": challenge,\n                           \"before\": proposal, \"after\": revision})\n    return updated, transcript\n\nupdated, transcript = revise_proposals(proposals, targets, question, options, sources)"
     },
     {
       "type": "markdown",
-      "source": "## What you should see\n\nExpect three proposals, at least one challenge and revision, then a vote or escalation. For example: museum 2, park 1. Your model replies may differ.\n\n## Takeaway\nIndependent answers become a debate when reviewers respond to one another."
+      "source": "## Step 6 · Compare votes before and after revision\n\nCount one valid proposal per reviewer. A choice needs more than half of all registered reviewers. If it falls short, ask a person to decide. Read the dissent even when a choice wins."
+    },
+    {
+      "type": "code",
+      "source": "from collections import Counter\n\ndef tally(proposals, options, sources):\n    accepted = {name: p for name, p in proposals.items() if valid_proposal(p, options, sources)}\n    votes = Counter(p[\"option\"] for p in accepted.values())\n    winner, count = votes.most_common(1)[0] if votes else (None, 0)\n    if count * 2 <= len(reviewers):\n        return {\"kind\": \"escalation\", \"option\": None, \"votes\": dict(votes), \"dissent\": {}}\n    dissent = {name: p for name, p in accepted.items() if p[\"option\"] != winner}\n    return {\"kind\": \"decision\", \"option\": winner, \"votes\": dict(votes), \"dissent\": dissent}\n\ninitial = tally(proposals, options, sources)\noutcome = tally(updated, options, sources)\nprint(\"Votes before revision:\", initial[\"votes\"])\nprint(\"After revision:\", outcome)"
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Challenge a proposal with missing evidence\n\n1. After Step 3, set `proposals[\"Safeguard\"][\"evidence\"] = []`.\n2. Rerun Steps 4–5. Find the challenge and revision.\n3. Does the revised proposal cite known facts? Rerun Step 3 to restore a fresh set of proposals.\n\n**One more try:** change C1 to “It is sunny today.” Rerun Steps 1 and 3–5. Do the votes change?"
+      "source": "## Step 7 · Inspect the evidence that changed\n\nRead the original proposal, the challenge and the revision together. Check the actual facts behind the cited IDs. The tally can stay the same even when the reasoning improves."
+    },
+    {
+      "type": "code",
+      "source": "for turn in transcript:\n    print(f\"{turn['critic']} challenges {turn['target']}: {turn['challenge']}\")\n    print(\"Before:\", turn[\"before\"])\n    print(\"After:\", turn[\"after\"])\n    if valid_proposal(turn[\"after\"], options, sources):\n        for source_id in turn[\"after\"][\"evidence\"]:\n            print(f\"[{source_id}] {sources[source_id]}\")"
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Make a proposal fail the evidence check\n\n1. After Step 3, run `proposals[\"Comfort reviewer\"][\"evidence\"] = []`.\n2. Run Steps 4–7. Find the challenge and compare the number of votes before and after the revision.\n3. Read the cited facts. What would still need a person's judgment?"
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · Debate a reporting microservice design\n\nRun Steps 1–7 first. Compare five-minute polling with subscribing to published events. Use the same debate, and read the trade-off raised in the challenge."
+    },
+    {
+      "type": "code",
+      "source": "reporting_question = \"How should Reporting receive order status changes?\"\nreporting_options = (\"polling\", \"published events\")\nreporting_sources = {\n    \"S1\": \"Reporting must show a changed order status within one minute.\",\n    \"S2\": \"The polling option requests updates from Orders every five minutes.\",\n    \"S3\": \"Orders already publishes status events within ten seconds.\",\n    \"S4\": \"An event consumer needs monitoring and must handle duplicate events.\",\n}\ndraft = collect_proposals(reporting_question, reporting_options, reporting_sources)\nreporting_targets = challenge_targets(draft, reporting_options, reporting_sources)\nrevised, debate = revise_proposals(draft, reporting_targets, reporting_question, reporting_options, reporting_sources)\nprint(\"Challenge:\", debate[0][\"challenge\"])\nprint(\"Decision:\", tally(revised, reporting_options, reporting_sources))",
+      "optional": true
     }
   ],
   "review": {
@@ -72,18 +93,12 @@
       }
     ],
     "concepts": [
-      "Independent proposals",
-      "Evidence and majority votes"
+      "Polling and published events",
+      "Freshness and operational cost"
     ],
     "questions": [
-      "Which fact supports staying indoors?",
-      "Does a majority vote prove the choice is right?"
+      "Which fact rules out five-minute polling for the stated freshness requirement?",
+      "What operational work does consuming published events add?"
     ]
-  },
-  "warmup": {
-    "title": "Proposal and challenge",
-    "explanation": "Propose an activity for a rainy afternoon. Send that reply to a second call and ask for a challenge. Read the two one-sentence replies.",
-    "code": "lunch_ask = make_ask(provider=\"deepseek\")  # DeepSeek is one of the three required providers.\nidea = lunch_ask(\"Propose one outdoor activity for a rainy afternoon. One sentence.\")\nchallenge = lunch_ask(f\"Challenge this proposal for rainy weather in one sentence: {idea}\")\nprint(\"Proposal:\", idea)\nprint(\"Challenge:\", challenge)",
-    "bridge": "Now let three reviewers choose park or museum, challenge a proposal, and vote."
   }
 }

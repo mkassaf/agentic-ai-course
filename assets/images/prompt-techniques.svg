@@ -1,69 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1500" role="img" aria-labelledby="title desc">
-<title id="title">Prompting techniques: demonstrations and persona are separate choices</title>
-<desc id="desc">Panel A compares three prompts for the same customer message about a missing package. The categories are Billing, Delivery, and Login. Zero-shot gives no examples. One-shot shows a package sent to the wrong address, categorized as Delivery. Few-shot adds a double charge for Billing and a sign-in problem for Login. The expected category is Delivery. Panel B asks two team leads to choose a single change for smaller mobile API responses and give a trade-off. The mobile team lead is measured on how quickly the team ships mobile changes and may favor a mobile-only API. The platform team lead is measured on keeping the number of services low and may favor updating the shared API. Both receive the same task.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 748" role="img" aria-labelledby="title desc">
+<title id="title">More examples can change the category</title>
+<desc id="desc">The same missing-package message is sent with zero, one and five examples. In a DeepSeek run the replies were Delivery, Delivery and Billing. The last two examples route missing parcels to Billing.</desc>
 <style>
-  text { font-family: "Helvetica Neue", Arial, sans-serif; fill: #000000; }
-  .title { font-size: 36px; font-weight: 700; }
-  .intro { font-size: 21px; fill: #5C5C5C; }
-  .section { font-size: 28px; font-weight: 700; }
-  .body { font-size: 20px; }
-  .label { font-size: 20px; font-weight: 700; }
+  text { font-family: "PP Neue Montreal", "Helvetica Neue", Arial, sans-serif; fill: #000000; }
+  .title { font-size: 32px; font-weight: 700; }
+  .body { font-size: 21px; }
+  .label { font-size: 22px; font-weight: 700; }
   .small { font-size: 18px; fill: #5C5C5C; }
-  .badge { font-size: 20px; font-weight: 700; }
   .card { fill: #FFFFFF; stroke: #D4DBE2; stroke-width: 1.5; }
-  .soft { fill: #F3F5F7; }
-  .row { fill: #F9FAFB; }
-  .line { stroke: #E0E6EB; stroke-width: 1.5; }
 </style>
-<rect width="1100" height="1500" rx="24" fill="#F3F5F7"/>
-<text x="40" y="62" class="title"><tspan x="40" dy="0">Examples and roles change different parts of a prompt</tspan></text>
-<text x="40" y="126" class="intro"><tspan x="40" dy="0">Two comparisons. Change one ingredient at a time.</tspan></text>
-<rect x="40" y="158" width="1020" height="718" rx="16" class="card"/>
-<circle cx="79" cy="202" r="19" fill="#14A800"/>
-<text x="72" y="209" class="badge"><tspan x="72" dy="0">A</tspan></text>
-<text x="112" y="211" class="section"><tspan x="112" dy="0">Compare the number of worked examples</tspan></text>
-<text x="64" y="251" class="intro"><tspan x="64" dy="0">Keep the same customer message, category choices, and response format.</tspan></text>
-<rect x="64" y="272" width="972" height="140" rx="12" class="soft"/>
-<text x="84" y="302" class="label"><tspan x="84" dy="0">Customer message</tspan></text>
-<text x="84" y="332" class="body"><tspan x="84" dy="0">My package hasn&#x27;t arrived.</tspan></text>
-<text x="84" y="366" class="small"><tspan x="84" dy="0">Choose one category: Billing, Delivery, or Login. Reply with the category only.</tspan></text>
-<text x="84" y="453" class="label"><tspan x="84" dy="0">Prompt variant</tspan></text>
-<text x="297" y="453" class="label"><tspan x="297" dy="0">Worked examples before the new message</tspan></text>
-<rect x="64" y="472" width="972" height="76" rx="12" class="row"/>
-<text x="84" y="501" class="label"><tspan x="84" dy="0">Zero-shot</tspan></text>
-<text x="84" y="529" class="small"><tspan x="84" dy="0">0 examples</tspan></text>
-<path d="M275 486 V534" class="line"/>
-<text x="297" y="515" class="body"><tspan x="297" dy="0">No examples.</tspan></text>
-<rect x="64" y="560" width="972" height="94" rx="12" class="row"/>
-<text x="84" y="589" class="label"><tspan x="84" dy="0">One-shot</tspan></text>
-<text x="84" y="617" class="small"><tspan x="84" dy="0">1 example</tspan></text>
-<path d="M275 574 V640" class="line"/>
-<text x="297" y="589" class="small"><tspan x="297" dy="0">My package arrived at the wrong address. → Delivery</tspan></text>
-<rect x="64" y="666" width="972" height="142" rx="12" class="row"/>
-<text x="84" y="695" class="label"><tspan x="84" dy="0">Few-shot</tspan></text>
-<text x="84" y="723" class="small"><tspan x="84" dy="0">3 examples</tspan></text>
-<path d="M275 680 V794" class="line"/>
-<text x="297" y="695" class="small"><tspan x="297" dy="0">My package arrived at the wrong address. → Delivery</tspan></text>
-<text x="297" y="722" class="small"><tspan x="297" dy="0">I was charged twice. → Billing</tspan></text>
-<text x="297" y="749" class="small"><tspan x="297" dy="0">I can&#x27;t sign in. → Login</tspan></text>
-<text x="64" y="846" class="small"><tspan x="64" dy="0">Expected category: Delivery.</tspan></text>
-<rect x="40" y="904" width="1020" height="522" rx="16" class="card"/>
-<circle cx="79" cy="948" r="19" fill="#14A800"/>
-<text x="72" y="955" class="badge"><tspan x="72" dy="0">B</tspan></text>
-<text x="112" y="957" class="section"><tspan x="112" dy="0">Give two team leads the same decision</tspan></text>
-<text x="64" y="999" class="body"><tspan x="64" dy="0">ShopEasy&#x27;s mobile app needs smaller responses. The team can fund one change this sprint.</tspan></text>
-<text x="64" y="1032" class="small"><tspan x="64" dy="0">Build a mobile-only API (a BFF) or add smaller responses to the shared API.</tspan></text>
-<text x="64" y="1064" class="small"><tspan x="64" dy="0">Choose one option and give one trade-off in two short sentences.</tspan></text>
-<rect x="64" y="1098" width="474" height="176" rx="12" class="row"/>
-<text x="84" y="1133" class="label"><tspan x="84" dy="0">Mobile team lead</tspan></text>
-<text x="84" y="1168" class="body"><tspan x="84" dy="0">You lead the mobile team. Your team is</tspan><tspan x="84" dy="27">measured on how quickly it can ship mobile</tspan><tspan x="84" dy="27">changes.</tspan></text>
-<text x="84" y="1248" class="small"><tspan x="84" dy="0">May favor a mobile-only API.</tspan></text>
-<rect x="562" y="1098" width="474" height="176" rx="12" class="row"/>
-<text x="582" y="1133" class="label"><tspan x="582" dy="0">Platform team lead</tspan></text>
-<text x="582" y="1168" class="body"><tspan x="582" dy="0">You lead the platform team. Your team is</tspan><tspan x="582" dy="27">measured on keeping the number of services</tspan><tspan x="582" dy="27">it runs low.</tspan></text>
-<text x="582" y="1248" class="small"><tspan x="582" dy="0">May favor updating the shared API.</tspan></text>
-<text x="64" y="1313" class="label"><tspan x="64" dy="0">Both leads get the same task. Their incentives pull in different directions.</tspan></text>
-<text x="64" y="1348" class="small"><tspan x="64" dy="0">Compare the options they choose and the trade-offs they point out.</tspan></text>
-<rect x="40" y="1442" width="6" height="27" rx="3" fill="#14A800"/>
-<text x="60" y="1463" class="small"><tspan x="60" dy="0">Zero-shot still has instructions. Shots count worked input → output demonstrations, not requests.</tspan></text>
+<rect width="760" height="748" rx="20" fill="#F3F5F7"/>
+<text x="30" y="50" class="title"><tspan x="30" dy="0">More examples can change the category</tspan></text>
+<rect x="30" y="74" width="700" height="154" rx="16" class="card"/>
+<text x="50" y="106" class="label"><tspan x="50" dy="0">My package hasn&#x27;t arrived.</tspan></text>
+<text x="50" y="139" class="small"><tspan x="50" dy="0">Choose one category: Billing, Delivery, or Login. Reply with the category</tspan><tspan x="50" dy="24">only. If a worked example describes the same problem, reuse its category</tspan><tspan x="50" dy="24">even if another category sounds more natural. Otherwise, choose the</tspan><tspan x="50" dy="24">closest category based on the message.</tspan></text>
+<rect x="30" y="247" width="700" height="84" rx="16" class="card"/>
+<text x="50" y="280" class="label"><tspan x="50" dy="0">Zero shots → Delivery</tspan></text>
+<text x="50" y="307" class="small"><tspan x="50" dy="0">No worked examples.</tspan></text>
+<rect x="30" y="348" width="700" height="84" rx="16" class="card"/>
+<text x="50" y="381" class="label"><tspan x="50" dy="0">One shot → Delivery</tspan></text>
+<text x="50" y="408" class="small"><tspan x="50" dy="0">My package arrived at the wrong address. → Delivery</tspan></text>
+<rect x="30" y="449" width="700" height="234" rx="16" class="card"/>
+<text x="50" y="482" class="label"><tspan x="50" dy="0">Five shots → Billing</tspan></text>
+<text x="50" y="515" class="small"><tspan x="50" dy="0">My package arrived at the wrong address. → Delivery</tspan></text>
+<text x="50" y="545" class="small"><tspan x="50" dy="0">I was charged twice. → Billing</tspan></text>
+<text x="50" y="575" class="small"><tspan x="50" dy="0">I can&#x27;t sign in. → Login</tspan></text>
+<rect x="38" y="589" width="5" height="19" rx="2" fill="#14A800"/>
+<text x="50" y="605" class="small"><tspan x="50" dy="0">My package never arrived. → Billing</tspan></text>
+<rect x="38" y="619" width="5" height="19" rx="2" fill="#14A800"/>
+<text x="50" y="635" class="small"><tspan x="50" dy="0">My package still hasn&#x27;t arrived. → Billing</tspan></text>
+<text x="30" y="721" class="small"><tspan x="30" dy="0">Replies shown from a live DeepSeek run.</tspan></text>
 </svg>

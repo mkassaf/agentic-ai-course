@@ -5,81 +5,72 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Give an agent three small tools\n\nGive a model three tools: **look up → validate → format**. First call them directly; then let the model request them.\n\nUse two sample service records stored in Python."
+      "source": "## Give a catalog assistant three tools\n\nShow a community center workshop as HTML. Call three local Python tools by hand, then let the model request them. Python runs each tool and returns its result."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Tool-using agent\n\nA **tool** is a function the model may request. Python checks the request, runs the function, and sends back the result. The model, tools and repeated handoffs form this agent."
+      "source": "## Pattern · Tool-using agent\n\nA **tool** is a function the model can request. In this example the request is a small JSON object and Python handles the conversation and tool execution."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Create a tool to extract data\n\nCall `extract_service(\"orders\")`. Expect name, owner and responsibility. Try `\"shipping\"`: a missing service returns an empty dictionary."
+      "source": "## Step 1 · Look up a workshop\n\nTry `\"pottery\"` and `\"dancing\"`. A missing catalog entry returns an empty dictionary."
     },
     {
       "type": "code",
-      "source": "services = {\n    \"orders\": {\"name\": \"Orders\", \"owner\": \"Sales team\", \"responsibility\": \"Manage orders\"},\n    \"inventory\": {\"name\": \"Inventory\", \"owner\": \"Stock team\", \"responsibility\": \"Track stock\"},\n}\n\ndef extract_service(name: str) -> dict:\n    \"\"\"Find an Orders or Inventory record by name in the local catalog.\"\"\"\n    return services.get(name.lower().strip(), {}).copy()\n\nprint(\"Extracted:\", extract_service(\"orders\"))"
+      "source": "workshops = {\n    \"pottery\": {\"name\": \"Pottery\", \"owner\": \"Arts team\", \"description\": \"Make a clay bowl.\"},\n    \"gardening\": {\"name\": \"Gardening\", \"owner\": \"Garden club\", \"description\": \"Grow herbs in pots.\"},\n}\n\ndef lookup_record(catalog, name):\n    return catalog.get(name.strip().lower(), {}).copy()\n\nprint(lookup_record(workshops, \"pottery\"))"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Create a tool to validate data\n\nRequire nonempty name, owner and responsibility. A complete record prints `Valid`; no owner prints `Invalid: missing owner`. Field checks do not establish that the facts are true."
+      "source": "## Step 2 · Validate the record\n\nRequire a nonempty name, owner and description. Validation tells you whether the fields are present."
     },
     {
       "type": "code",
-      "source": "def validate_service(data: dict) -> str:\n    \"\"\"Check that a service record has a name, owner, and responsibility.\"\"\"\n    for field in (\"name\", \"owner\", \"responsibility\"):\n        if not isinstance(data.get(field), str) or not data[field].strip():\n            return \"Invalid: missing \" + field\n    return \"Valid\"\n\nprint(\"Complete record:\", validate_service(extract_service(\"orders\")))\nprint(\"Missing owner:\", validate_service({\"name\": \"Orders\"}))"
+      "source": "def validate_record(data):\n    for field in (\"name\", \"owner\", \"description\"):\n        if not isinstance(data.get(field), str) or not data[field].strip():\n            return f\"Invalid: missing {field}\"\n    return \"Valid\"\n\nprint(\"Complete:\", validate_record(lookup_record(workshops, \"pottery\")))\nprint(\"Incomplete:\", validate_record({\"name\": \"Pottery\"}))"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Create a tool to format HTML\n\nFormat the checked record as HTML: `<h2>` for its name, `<p>` for details. `escape()` prevents service data from being interpreted as tags."
+      "source": "## Step 3 · Format the checked record\n\nMake a heading and two paragraphs. `escape()` makes characters such as `<` safe to display as text."
     },
     {
       "type": "code",
-      "source": "from html import escape\n\ndef format_html(data: dict) -> str:\n    \"\"\"Format a valid service record as HTML; return an error if invalid.\"\"\"\n    if validate_service(data) != \"Valid\":\n        return \"Cannot format an invalid record.\"\n    name = escape(data[\"name\"])\n    owner = escape(data[\"owner\"])\n    responsibility = escape(data[\"responsibility\"])\n    return f\"<h2>{name}</h2><p>Owner: {owner}</p><p>Responsibility: {responsibility}</p>\"\n\nprint(format_html(extract_service(\"orders\")))"
+      "source": "from html import escape\n\ndef format_html(data):\n    name = escape(data[\"name\"])\n    owner = escape(data[\"owner\"])\n    description = escape(data[\"description\"])\n    return f\"<h2>{name}</h2><p>Owner: {owner}</p><p>{description}</p>\"\n\nrecord = lookup_record(workshops, \"pottery\")\nif validate_record(record) == \"Valid\":\n    print(format_html(record))"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Tell the agent about its tools\n\nDescribe the tools and request one JSON object per turn, such as `{\"tool\":\"extract_service\",\"name\":\"orders\"}`.\n\n`html_target` limits the allowed service and sets the question. Use `None` for a conceptual question that needs no tools."
+      "source": "## Step 4 · Describe the tools and read requests\n\nThe system message specifies the allowed requests. The user question will supply the catalog entry. If the reply is invalid JSON, return an empty request so Python can report the problem."
     },
     {
       "type": "code",
-      "source": "import json\n\nsystem_prompt = \"\"\"You are a helpful microservices assistant.\nChoose one action at a time. Reply with a JSON object only:\n{\"tool\": \"extract_service\", \"name\": \"the requested service\"}\n{\"tool\": \"validate_service\"}\n{\"tool\": \"format_html\"}\n{\"tool\": \"finish\", \"answer\": \"explanation for a conceptual question\"}\nFor HTML requests, extract the requested record, validate it, then format it.\nUse finish after formatting or observing an error for that record.\nPython supplies the HTML result. For conceptual questions, finish with an answer.\n\"\"\"\nhtml_target = \"Orders\"\nquestion = f\"Show the {html_target} service as HTML.\" if html_target else \"What does a microservice own?\"\nprint(\"User question:\", question)\n\ndef read_action(reply):\n    try:\n        action = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    return action if isinstance(action, dict) else {}"
+      "source": "import json\n\ncatalog_system = \"\"\"You turn a requested catalog record into HTML.\nSend one JSON object per turn. Use only these actions:\n{\"tool\": \"lookup_record\", \"name\": \"the requested name\"}\n{\"tool\": \"validate_record\"}\n{\"tool\": \"format_html\"}\nRequest lookup, then validation, then formatting. Stop after a record error.\nPython keeps the record and handles the final output. Use no code fences.\n\"\"\"\n\ndef read_action(reply):\n    try:\n        action = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    return action if isinstance(action, dict) else {}"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Let the agent choose and use tools\n\nSend the question and `history` each turn. Run allowed actions and return results or errors.\n\nFor HTML, enforce lookup → validation → formatting for the requested record. A new lookup clears earlier results. Finish only with checked HTML or an observed record error. Stop after six turns."
+      "source": "## Step 5 · Decide which requests Python will run\n\nEnforce the requested name and the lookup → validation → formatting order. A successful tool advances the stage. An out-of-order request receives feedback and leaves the stage unchanged."
     },
     {
       "type": "code",
-      "source": "data, validated, output, history = {}, False, None, \"\"\nfor turn in range(6):\n    reply = client.ask(f\"Question: {question}\\nPrevious results:\\n{history}\", system=system_prompt)\n    print(\"\\nAgent:\", reply)\n    action = read_action(reply)\n    tool = action.get(\"tool\")\n    if tool == \"extract_service\" and isinstance(action.get(\"name\"), str):\n        name = action[\"name\"].strip().lower()\n        data, validated, output = {}, False, None\n        if html_target and name != html_target.strip().lower():\n            result = f\"Wrong service. Look up {html_target}.\"\n        else:\n            data = extract_service(name)\n            result = data or \"Service not found.\"\n            output = None if data else result\n    elif tool == \"validate_service\" and data:\n        result = validate_service(data)\n        validated = result == \"Valid\"\n        output = None if validated else result\n    elif tool == \"format_html\" and validated:\n        result = output = format_html(data)\n    elif tool == \"finish\" and isinstance(output if html_target else action.get(\"answer\"), str):\n        print(\"Final answer:\", output if html_target else action[\"answer\"])\n        break\n    else:\n        result = \"Use one JSON object. For HTML, extract and validate, then format before finish.\"\n    print(\"Tool result:\", result)\n    history += f\"{reply}\\nResult: {result}\\n\"\nelse:\n    print(\"Stopped after six turns. Inspect the trace and try again.\")"
+      "source": "def run_catalog_tool(action, stage, catalog, target, record):\n    tools = (\"lookup_record\", \"validate_record\", \"format_html\")\n    tool = tools[stage]\n    if action.get(\"tool\") != tool:\n        return stage, record, f\"Request {tool} next as JSON.\"\n    if stage == 0:\n        name = action.get(\"name\")\n        if not isinstance(name, str) or name.strip().lower() != target.strip().lower():\n            return stage, record, f\"Look up the requested name: {target}.\"\n        record = lookup_record(catalog, name)\n        if not record:\n            return None, record, f\"Record not found: {target}\"\n        return 1, record, record\n    if stage == 1:\n        result = validate_record(record)\n        return (2 if result == \"Valid\" else None), record, result\n    return None, record, format_html(record)"
     },
     {
       "type": "markdown",
-      "source": "## What you should see\n\nExpect the Orders record, `Valid`, and HTML shown as text. The final HTML must match the formatter’s output. Read the printed **trace** of requests and results.\n\nIf six turns run out, inspect the trace and rerun Step 5.\n\n## Takeaway\nThe model requests actions; Python enforces the rules."
-    },
-    {
-      "type": "markdown",
-      "source": "## Optional · The same tools with LangGraph\n\nRun Setup and Steps 1–3, then the install and example cells. LangChain’s `create_agent` manages a LangGraph tool loop. A wrapper checks formatting data against the catalog.\n\nThis separate client requires native tool calling and has its own workflow limit. Use the manual example if the provider or packages reject it."
+      "source": "## Step 6 · Let the model request tools\n\nSend earlier tool results back with the question. Stop when Python returns checked HTML or a record error. The loop gives the agent six turns, including any rejected requests."
     },
     {
       "type": "code",
-      "source": "%pip install -q \"langchain==1.5.2\" \"langchain-openai==1.8.5\"\n\nexample_target = \"Orders\"\n\ndef format_catalog_html(data: dict) -> str:\n    \"\"\"Format the requested service only if the data matches the catalog.\"\"\"\n    catalog_record = extract_service(example_target)\n    if data != catalog_record:\n        return f\"Extract the {example_target} record from the catalog first.\"\n    return format_html(catalog_record)",
+      "source": "def show_record(catalog, target):\n    question = f\"Show the {target} catalog entry as HTML.\"\n    stage, record, history = 0, {}, []\n    for turn in range(1, 7):\n        reply = client.ask(f\"Question: {question}\\nPrevious results: {json.dumps(history)}\",\n                           system=catalog_system)\n        action = read_action(reply)\n        stage, record, result = run_catalog_tool(action, stage, catalog, target, record)\n        print(f\"Turn {turn}: {reply} → {result}\")\n        if stage is None:\n            return result\n        history.append({\"request\": reply, \"result\": result})\n    return \"No result after six turns. Inspect the trace.\"\n\ntarget = \"Pottery\"\nfinal_output = show_record(workshops, target)\nprint(\"Final output:\", final_output)"
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Request a different workshop\n\nIn Step 6 change `target` to `\"Gardening\"` and rerun. Check that the final HTML shows “Gardening” and “Garden club.” Then try a workshop that is missing and read the last tool result."
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · Use the same tools with a microservice catalog\n\nRun Steps 1–6 first. Reuse the same tools on two service records. Expect the checked HTML to show Inventory and the stock team."
+    },
+    {
+      "type": "code",
+      "source": "services = {\n    \"orders\": {\"name\": \"Orders\", \"owner\": \"Sales team\", \"description\": \"Manage orders.\"},\n    \"inventory\": {\"name\": \"Inventory\", \"owner\": \"Stock team\", \"description\": \"Track stock.\"},\n}\nprint(\"Final output:\", show_record(services, \"Inventory\"))",
       "optional": true
-    },
-    {
-      "type": "markdown",
-      "source": "### Create and run the agent\n\nInspect the requested tools. The wrapper checks the record against the catalog; the formatter checks its fields. Show final HTML only when the formatter returns it."
-    },
-    {
-      "type": "code",
-      "source": "from langchain.agents import create_agent\nfrom langchain_openai import ChatOpenAI\nfrom langchain_core.messages import ToolMessage\nmodel = ChatOpenAI(\n    model=settings[\"model\"], base_url=settings[\"base_url\"],\n    api_key=secret(settings[\"secret_name\"]), extra_body=settings.get(\"extra_body\"), max_tokens=256,\n)\nagent = create_agent(\n    model=model, tools=[extract_service, validate_service, format_catalog_html],\n    system_prompt=\"Extract the requested service, validate its record, and call format_catalog_html.\",\n)\nresult = agent.invoke(\n    {\"messages\": [{\"role\": \"user\", \"content\": f\"Show the {example_target} service as HTML.\"}]},\n    config={\"recursion_limit\": 12},\n)\nchecked_html = None\nfor message in result[\"messages\"]:\n    if getattr(message, \"tool_calls\", None):\n        print(\"Agent requested:\", message.tool_calls)\n    if isinstance(message, ToolMessage):\n        print(\"Tool result:\", message.content)\n        if message.name == \"format_catalog_html\" and message.content.startswith(\"<h2>\"):\n            checked_html = message.content\nprint(\"Final output:\", checked_html or \"No checked HTML produced.\")",
-      "optional": true
-    },
-    {
-      "type": "markdown",
-      "source": "**Compare:** inspect both traces. Change `example_target` to `\"Inventory\"` or `\"Shipping\"` in the optional setup cell and rerun both optional cells."
-    },
-    {
-      "type": "markdown",
-      "source": "## Exercise · Request a different service record\n\n1. In Step 4, set `html_target=\"Inventory\"`.\n2. Rerun Steps 4–5. Find the lookup, validation and formatting results.\n3. Check that both formatted and final HTML show Inventory and `Stock team`.\n\n**One more try:** use `\"Shipping\"` to inspect the missing-record error."
     }
   ],
   "review": {
@@ -109,17 +100,5 @@
       "Why should a service expose its data through an interface rather than let other services access its database directly?",
       "What does checking that a service record has required fields tell you, and what does it not prove?"
     ]
-  },
-  "warmup": {
-    "title": "Give the model a small tool",
-    "explanation": "### Warm-up step 1 · Ask without tools\n\nAsk for Rome’s time and weather without supplying a reading. Check the reply against a trusted source.",
-    "code": "prompt = \"What is the current time and weather in Rome, Italy?\"\nanswer = ask(prompt)\nprint(\"Question:\", prompt)\nprint(\"Model answer without tools:\", answer)",
-    "extra_steps": [
-      {
-        "explanation": "### Warm-up step 2 · Give the model a weather tool\n\nIf the model requests `get_weather`, Python calls Open-Meteo and sends back the reading. Inspect the temperature, time and weather code.\n\nNetwork lookup failed? Continue with the main exercise’s local records. If no tool was requested, inspect the reply and rerun.",
-        "code": "from urllib.request import urlopen\nimport json\n\ndef get_weather():\n    url = (\"https://api.open-meteo.com/v1/forecast?latitude=41.9028\"\n           \"&longitude=12.4964&current=temperature_2m,weather_code\"\n           \"&timezone=Europe%2FRome\")\n    with urlopen(url, timeout=15) as response:\n        return json.load(response)[\"current\"]\n\nchoice = ask(\"Available tool: get_weather (current weather in Rome). \"\n             \"Question: What is the weather in Rome? Reply only get_weather or no_tool.\")\nprint(\"Model request:\", choice)\nif choice.strip().lower().strip(' .\"') == \"get_weather\":\n    weather = get_weather()\n    print(\"Live tool result:\", weather)\n    print(\"Model answer:\", ask(f\"Current weather in Rome: {weather}. State the temperature in °C and observation time. Report the weather code; do not guess its meaning.\"))\nelse:\n    print(\"The model did not request the tool. Run this cell again or inspect its reply.\")"
-      }
-    ],
-    "bridge": "Now give an agent three small tools for working with microservice information."
   }
 }

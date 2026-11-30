@@ -5,59 +5,64 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## What is prompt chaining?\n\nA **prompt chain** passes one model reply into the next request. Python fixes the order.\n\nStart with lunch → ingredients. Then propose ShopEasy boundaries, compare them, and record a decision. A full run makes five model calls."
+      "source": "## Pass one model reply into the next prompt\n\nBuild one **prompt chain** that goes from a lunch idea to a recipe. Python fixes the order and checks the replies before passing them on."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Single-Path Planning\n\nUse a fixed sequence when each step needs the previous result. An early mistake can spread, so check each handoff.\n\n[Pattern reference](https://karthikv1392.github.io/agentic-patterns/)"
+      "source": "## Pattern · Single-Path Planning\n\nUse a fixed sequence when each step needs the previous result. A **quality gate** is a check a reply must pass before the chain can continue."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · A simple chain: lunch → ingredients\n\n1. Ask for one lunch and save it in `lunch`.\n2. Insert `{lunch}` into the next prompt using an f-string.\n\nCheck that the three ingredients fit the dish the model actually suggested."
+      "source": "## Step 1 · Choose a dish\n\nAsk for a simple vegetarian lunch and save the actual answer. If you rerun this step, the previous ingredients and recipe are cleared."
     },
     {
       "type": "code",
-      "source": "lunch = ask(\"Suggest one simple vegetarian lunch. Name the dish only.\")\nprint(\"1. Lunch:\", lunch)\n\ningredients = ask(f\"The lunch is: {lunch}\\nList three ingredients, one per line.\")\nprint(\"2. Ingredients:\\n\", ingredients)"
+      "source": "lunch = ingredients = recipe = None\nreply = ask(\"Suggest one simple vegetarian lunch. Reply with the dish name only, on one line.\")\nname = reply.strip()\nif not name or len(name.splitlines()) != 1:\n    raise ValueError(\"Quality gate: expected one nonempty dish name.\")\nlunch = name\nprint(\"Lunch:\", lunch)"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Prepare the ShopEasy example\n\nStore the checkout events and two boundary options.\n\n**Business capability:** Orders, Inventory, Shipping. **Technical layers:** UI, business logic, data access. An event, such as `OrderPlaced`, names something that happened."
+      "source": "## Step 2 · Define a check for lists\n\nEach reply must be a JSON list of the requested length containing only nonempty strings. Try this check with a list that contains `null`."
     },
     {
       "type": "code",
-      "source": "import json\n\nbrief = (\"ShopEasy sells jackets. A customer places an order; stock is reserved; payment is authorized; \"\n         \"a parcel is shipped. Order, Inventory and Shipping currently share tables and releases.\")\nevents = [\"OrderPlaced\", \"StockReserved\", \"PaymentAuthorized\", \"ParcelShipped\"]\noptions = [\"business capability split\", \"technical layer split\"]\ncriteria = [\"cohesive business rules\", \"independent change\", \"private data ownership\"]\nprint(\"Events:\", events)\nprint(\"Options:\", options)\n\ncontexts, tradeoffs, record = None, None, None\n\ndef read_json(reply):\n    try:\n        return json.loads(reply)\n    except json.JSONDecodeError:\n        raise ValueError(\"Quality gate: expected JSON without extra text or code fences.\") from None"
+      "source": "import json\n\ndef checked_list(reply, count):\n    try:\n        items = json.loads(reply)\n    except json.JSONDecodeError:\n        raise ValueError(\"Quality gate: expected JSON without extra text or code fences.\") from None\n    if (not isinstance(items, list) or len(items) != count\n            or any(not isinstance(item, str) or not item.strip() for item in items)):\n        raise ValueError(f\"Quality gate: expected {count} nonempty strings.\")\n    return items"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Call 1: suggest bounded contexts\n\nA **bounded context** gives terms and rules a consistent meaning. Ask for three candidate labels, such as `[\"Orders\",\"Inventory\",\"Shipping\"]`.\n\nThe gate requires three nonempty strings. You decide whether those business boundaries make sense; deployment still needs review."
+      "source": "## Step 3 · Get ingredients for the actual dish\n\nInsert `lunch` into the next prompt. Save the list only after it passes the gate. Read the ingredients to check that they fit the dish."
     },
     {
       "type": "code",
-      "source": "contexts, tradeoffs, record = None, None, None\nprompt = (f\"Brief: {brief}\\nEvents: {events}\\nPropose exactly 3 business bounded contexts for \"\n          \"OrderPlaced, StockReserved and ParcelShipped. Payment is supplied externally. \"\n          \"Reply with a JSON list of context labels only, no code fences or explanation.\")\nreply = ask(prompt)\nprint(\"Contexts reply:\", reply)\nlabels = read_json(reply)\nif not isinstance(labels, list) or len(labels) != 3:\n    raise ValueError(\"Quality gate: expected a JSON list of three context labels.\")\nif any(not isinstance(label, str) or not label.strip() for label in labels):\n    raise ValueError(\"Quality gate: each context label must be nonempty text.\")\ncontexts = labels"
+      "source": "ingredients = recipe = None\nif lunch is None:\n    raise ValueError(\"Complete Step 1 before asking for ingredients.\")\nreply = ask(\n    f\"The dish is {lunch}. List exactly three main ingredients. \"\n    \"Return a JSON array of three strings only. Use no code fences.\"\n)\nprint(\"Ingredients reply:\", reply)\ningredients = checked_list(reply, 3)"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Call 2: compare boundary choices\n\nPass the actual `contexts` from Step 3 into the next prompt. Compare two boundary options on three criteria.\n\nThe gate requires six `+`/`-` marks in the requested JSON shape. These marks are model judgments; review them."
+      "source": "## Step 4 · Turn the ingredients into a recipe\n\nSend the dish and the checked ingredient list. The gate checks for three nonempty steps. Read them to see whether they use the ingredients."
     },
     {
       "type": "code",
-      "source": "tradeoffs, record = None, None\nif contexts is None:\n    raise ValueError(\"Quality gate: complete Step 3 before comparing boundaries.\")\nprompt = (f\"Brief: {brief}\\nContexts: {contexts}\\nCompare {options} using {criteria}. \"\n          'JSON only: {\"<option>\": {\"<criterion>\": \"+\" or \"-\"}}. Marks are qualitative, not measured.')\nreply = ask(prompt)\nprint(\"Trade-offs reply:\", reply)\ncomparison = read_json(reply)\nif not isinstance(comparison, dict) or set(comparison) != set(options):\n    raise ValueError(\"Quality gate: expected one row per boundary option.\")\nfor option in options:\n    marks = comparison[option]\n    if not isinstance(marks, dict) or set(marks) != set(criteria):\n        raise ValueError(f\"Quality gate: expected one mark per criterion for {option}.\")\n    for criterion, mark in marks.items():\n        if mark not in (\"+\", \"-\"):\n            raise ValueError(f\"Quality gate: invalid mark for {option} / {criterion}.\")\ntradeoffs = comparison"
+      "source": "recipe = None\nif ingredients is None:\n    raise ValueError(\"Complete Step 3 before asking for a recipe.\")\nreply = ask(\n    f\"Dish: {lunch}. Ingredients: {json.dumps(ingredients)}. \"\n    \"Use these ingredients to write three short cooking steps. \"\n    \"Return a JSON array of three strings only. Use no code fences.\"\n)\nprint(\"Recipe reply:\", reply)\nrecipe = checked_list(reply, 3)"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Call 3: record a decision and its cost\n\nPass `contexts` and `tradeoffs` into a three-line architecture decision record (**ADR**):\n\n- **Context:** the problem.\n- **Decision:** one allowed option.\n- **Consequence:** one cost.\n\nThe gate checks labels and format. Check the reasoning yourself."
+      "source": "## Step 5 · Read the final result\n\nCompare the full dish, ingredients, and instructions. A reply can pass the format check and still tell you to use something outside the ingredient list."
     },
     {
       "type": "code",
-      "source": "record = None\nif contexts is None or tradeoffs is None:\n    raise ValueError(\"Quality gate: complete Steps 3 and 4 before recording a decision.\")\nprompt = (f\"Brief: {brief}\\nContexts: {contexts}\\nTrade-offs: {json.dumps(tradeoffs)}\\n\"\n          \"Write exactly Context:, Decision:, Consequence: lines. Decision is one option label only. \"\n          \"Consequence must name a cost; do not assume the service candidates are already deployed.\")\nreply = ask(prompt)\nprint(\"Decision record:\\n\", reply)\nfields = [line.partition(\":\") for line in reply.strip().splitlines()]\nif [name for name, _, _ in fields] != [\"Context\", \"Decision\", \"Consequence\"]:\n    raise ValueError(\"Quality gate: expected exactly Context, Decision, Consequence lines.\")\nif any(not separator or not value.strip() for _, separator, value in fields):\n    raise ValueError(\"Quality gate: each labeled line needs text after the colon.\")\nif fields[1][2].strip().rstrip(\".\").lower() not in options:\n    raise ValueError(\"Quality gate: Decision must be one of the two listed options.\")\nrecord = reply"
+      "source": "if recipe is None:\n    raise ValueError(\"Complete Step 4 before displaying the result.\")\nprint(f\"{lunch} · {', '.join(ingredients)}\")\nfor number, instruction in enumerate(recipe, start=1):\n    print(f\"{number}. {instruction}\")"
     },
     {
       "type": "markdown",
-      "source": "## What you should see\n\nExpect a lunch, three ingredients, three context labels, six trade-off marks, and a three-line decision.\n\nIf a gate fails, read the error and rerun that cell. Then rerun later steps: their old results were cleared. Extra prose or code fences can break JSON parsing.\n\n## Takeaway\nPass results forward; check each handoff."
+      "source": "## Exercise · Make a quality gate fail\n\n1. In Step 3, replace the model call with `reply = '[\"rice\", null, \"beans\"]'`.\n2. Run Steps 3 and 4. Check that the gate rejects the list and the second call never runs.\n3. Restore the model call and rerun Steps 3–5."
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Make the quality gate fail\n\n1. In Step 3, replace `reply = ask(prompt)` with `reply = '[\"Order\", null, \"Shipping\"]'`.\n2. Run Steps 3 and 4. Which value fails, and why does the next step stop?\n3. Restore the model call and rerun Steps 3–5.\n\n**One more try:** would `[\"UI\",\"BusinessLogic\",\"DataAccess\"]` pass the format check but suggest poor business boundaries?"
+      "source": "## Optional · Chain two microservices design questions\n\nRun Step 2 first. Infer three candidate business boundaries from checkout events, then ask for one risk of deploying them independently. Read the proposed boundaries before treating them as deployment decisions."
+    },
+    {
+      "type": "code",
+      "source": "events = [\"OrderPlaced\", \"StockReserved\", \"ParcelShipped\"]\nreply = ask(\n    f\"A shop records these events: {events}. Suggest three distinct business areas that own them. \"\n    \"Reply with a JSON array of three short strings only, without code fences.\"\n)\nareas = checked_list(reply, 3)\nprint(\"Candidate business areas:\", areas)\nprint(\"Risk:\", ask(f\"Candidate checkout areas: {areas}. In one sentence, name one risk of \"\n                   \"putting each area in a separately deployed microservice.\"))",
+      "optional": true
     }
   ],
   "review": {

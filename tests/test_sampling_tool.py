@@ -30,7 +30,6 @@ class SamplingToolTests(unittest.TestCase):
         match = re.search(r'const labs = (\[.*?\n\]);', js, re.S)
         lab = next(lab for lab in json.loads(match[1]) if lab['id'] == '01')
         self.assertEqual(lab['tool']['src'], 'assets/tools/sampling.html')
-        self.assertEqual(lab['optional_examples'], 3)
 
 
 if __name__ == '__main__':
