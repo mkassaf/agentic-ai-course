@@ -43,20 +43,20 @@ class LiveRetryTests(unittest.TestCase):
 
     def test_debate_challenges_and_repairs_missing_citations(self):
         ns, prompts = self.run_debate({
-            "freeinference": ['{"option":"CQRS","claim":"Search fits a read model.","evidence":["R3","C1"]}'],
-            "deepseek": ['{"option":"API composition","claim":"Fewer moving parts.","evidence":["C2"]}',
+            "freeinference": ['{"option":"museum","claim":"Stay dry inside.","evidence":["R3","C1"]}'],
+            "deepseek": ['{"option":"park","claim":"Free entry.","evidence":["C2"]}',
                          'Which source supports that claim?'],
-            "gemini": ['{"option":"CQRS","claim":"Always fresh.","evidence":[]}',
-                       '{"option":"CQRS","claim":"The read model can lag.","evidence":["R3"]}'],
+            "gemini": ['{"option":"museum","claim":"Always free.","evidence":[]}',
+                       '{"option":"museum","claim":"The museum costs five euros.","evidence":["R3"]}'],
         })
-        self.assertEqual(ns["outcome"]["option"], "CQRS")
-        self.assertEqual(ns["outcome"]["votes"], {"CQRS": 2, "API composition": 1})
+        self.assertEqual(ns["outcome"]["option"], "museum")
+        self.assertEqual(ns["outcome"]["votes"], {"museum": 2, "park": 1})
         self.assertEqual(len(prompts), 5)
         self.assertTrue(any("Challenge:" in prompt for _, prompt in prompts))
 
     def test_debate_excludes_malformed_and_unsupported_proposals(self):
-        invalid_option = '{"option":"Shared database","claim":"Simplify search.","evidence":["R3"]}'
-        valid_option = '{"option":"CQRS","claim":"Search fits a read model.","evidence":["R3"]}'
+        invalid_option = '{"option":"cinema","claim":"Another activity.","evidence":["R3"]}'
+        valid_option = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
         ns, prompts = self.run_debate({
             "freeinference": [invalid_option, invalid_option],
             "deepseek": ['Ordinary prose instead of JSON.', invalid_option],
@@ -64,21 +64,21 @@ class LiveRetryTests(unittest.TestCase):
         })
         self.assertEqual(len(prompts), 7)
         self.assertEqual(ns["outcome"]["kind"], "escalation")
-        self.assertEqual(ns["outcome"]["votes"], {"CQRS": 1})
+        self.assertEqual(ns["outcome"]["votes"], {"museum": 1})
 
     def test_debate_demonstrates_a_challenge_with_three_valid_proposals(self):
-        cqrs = '{"option":"CQRS","claim":"Search fits a read model.","evidence":["R3"]}'
-        composition = '{"option":"API composition","claim":"Use fewer components.","evidence":["C2"]}'
-        revision = '{"option":"CQRS","claim":"Accept a possible delay.","evidence":["R3","C2"]}'
+        cqrs = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
+        composition = '{"option":"park","claim":"Enjoy a free activity.","evidence":["C2"]}'
+        revision = '{"option":"museum","claim":"Accept the entry fee.","evidence":["R3","C2"]}'
         ns, prompts = self.run_debate({
             "freeinference": [cqrs, revision],
-            "deepseek": [composition, 'How would you account for a delay?'],
+            "deepseek": [composition, 'Can we afford the entry fee?'],
             "gemini": [cqrs],
         })
         self.assertEqual(len(prompts), 5)
-        self.assertEqual(ns["proposals"]["Minimalist"]["claim"], "Search fits a read model.")
-        self.assertEqual(ns["final_proposals"]["Minimalist"]["claim"], "Accept a possible delay.")
-        self.assertEqual(ns["outcome"]["votes"], {"CQRS": 2, "API composition": 1})
+        self.assertEqual(ns["proposals"]["Minimalist"]["claim"], "Stay dry inside.")
+        self.assertEqual(ns["final_proposals"]["Minimalist"]["claim"], "Accept the entry fee.")
+        self.assertEqual(ns["outcome"]["votes"], {"museum": 2, "park": 1})
 
     def test_a2a_adapter_keeps_provider_fields_out_of_the_internal_model(self):
         ns = {}
@@ -154,30 +154,30 @@ class SkillContractTests(unittest.TestCase):
 class MemoryScopeTests(unittest.TestCase):
     def test_reviewer_checks_the_last_allowed_revision(self):
         cells = code_cells("08_human_feedback_memory")
-        replies = iter(["do not retry", "retry"])
+        replies = iter(["no umbrella", "take umbrella"])
         ns = {"ask": lambda prompt: next(replies)}
         quiet_exec(cells[0], ns)
         quiet_exec(cells[1], ns)
-        self.assertEqual(ns["option"], "retry")
+        self.assertEqual(ns["option"], "take umbrella")
         self.assertEqual(ns["review"]["verdict"], "accept")
 
     def test_similar_but_out_of_scope_memory_never_enters_the_search_prompt(self):
         cells = code_cells("08_human_feedback_memory")
         prompts, queries = [], []
-        stored_lesson = "Past case: Pricing quote; idempotent read and transient failure; bounded retry with jitter."
+        stored_lesson = "Past case: rainy outdoor walk; approved umbrella advice."
 
         class Memory:
             def query(self, **kwargs):
                 queries.append(kwargs)
-                # Payments would receive a semantic match without the scope filter.
+                # indoors would receive a semantic match without the scope filter.
                 scope = kwargs.get("where")
-                approved = {"$and": [{"idempotent": True}, {"transient": True}]}
+                approved = {"$and": [{"raining": True}, {"outdoors": True}]}
                 records = [{"lesson": stored_lesson}] if scope is None or scope == approved else []
                 return {"distances": [[0.22] if records else []], "metadatas": [records]}
 
         def ask(prompt):
             prompts.append(prompt)
-            return "retry" if "Applicable approved lessons" in prompt else "do not retry"
+            return "take umbrella" if "Applicable approved lessons" in prompt else "no umbrella"
 
         ns = {"ask": ask, "memory": Memory()}
         quiet_exec(cells[0], ns)
@@ -188,17 +188,17 @@ class MemoryScopeTests(unittest.TestCase):
         self.assertEqual(ns["scores"], {"before": 1, "after": 2})
         self.assertEqual(len(prompts), 3)
         self.assertIn(stored_lesson, prompts[1])
-        self.assertIn("Payments", prompts[2])
+        self.assertIn("indoors", prompts[2])
         self.assertNotIn(stored_lesson, prompts[2])
-        self.assertEqual(queries[-1]["where"], {"$and": [{"idempotent": False}, {"transient": True}]})
-        self.assertEqual(queries[-2]["where"], {"$and": [{"idempotent": True}, {"transient": True}]})
+        self.assertEqual(queries[-1]["where"], {"$and": [{"raining": True}, {"outdoors": False}]})
+        self.assertEqual(queries[-2]["where"], {"$and": [{"raining": True}, {"outdoors": True}]})
 
     def test_a_flat_learning_result_is_reported_instead_of_asserted_away(self):
         cells = code_cells("08_human_feedback_memory")
-        ns = {"case": "feedback case", "held_out": [("new case", False, True, "do not retry")],
+        ns = {"case": "feedback case", "held_out": [("new case", False, True, "no umbrella")],
               "recall": lambda *args, **kwargs: [],
-              "OPTIONS": ["retry", "do not retry"], "POLICY": "test policy",
-              "ask": lambda prompt: "do not retry"}
+              "OPTIONS": ["take umbrella", "no umbrella"], "POLICY": "test policy",
+              "ask": lambda prompt: "no umbrella"}
         quiet_exec(cells[4], ns)
         self.assertEqual(ns["scores"], {"before": 1, "after": 1})
 

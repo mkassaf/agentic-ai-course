@@ -40,9 +40,9 @@ EXAMPLE_CONTEXT = {
     "03": "A technical-layer split places UI, business logic, and data access in different services. A bounded context defines where one business model and language apply; its deployment boundary still needs review.",
     "04": "A microservice owns its data and exposes information through a defined interface. The local service records in this example are illustrative.",
     "05": "A slow dependency can occupy callers while they wait. Retrying adds more requests. A repeated card charge can have a second financial effect when the operation is not idempotent.",
-    "06": "ShopEasy support needs to search orders, payments, and deliveries by customer name. API composition joins responses; CQRS provides a searchable read model that may lag behind writes.",
+    "06": "Choose park or museum. The reviewers see the same weather, opening hours, and budget facts.",
     "07": "An agent review contains several messages about one decision. A trace ID groups the run; a message ID identifies one message. A source link records what a claim is based on.",
-    "08": "Pricing and Catalog perform read-only lookups, while Payments performs a card charge. A timed-out charge may already have succeeded, so repeating it blindly can charge twice.",
+    "08": "Umbrella advice for a rainy walk should not be reused for a person staying indoors.",
     "09": "A small order-details lookup needs data for one ID; a support search must filter across many records. API composition handles small joins; CQRS adds a searchable read model. Event sourcing keeps an event history that can be replayed to recover past state.",
     "10": "A Pricing lookup is a read. A Payments charge can change a customer's balance even if the response times out. A router itself can add model calls before a case reaches review.",
     "11": "Orders owns its private data. Reporting can use an exposed API or published events. A broad search across services may benefit from a CQRS read model, while a small lookup can use API composition.",
@@ -188,7 +188,7 @@ def build(lesson, revision, diagrams, site_lab):
     terms = "\n".join(f"| **{term}** | {meaning} |" for term, meaning in site_lab["terms"])
     context = ("## The idea in context\n\n" + "\n\n".join(site_lab["background"])
                + f"\n\n| Key term | Meaning |\n| --- | --- |\n{terms}")
-    if int(number) <= 5:
+    if int(number) <= 8:
         visual = site_lab["visual"]
         visual_url = "https://mkassaf.github.io/agentic-ai-course/" + visual["src"]
         picture = f'\n\n![{visual["alt"]}]({visual_url})'
@@ -204,13 +204,24 @@ def build(lesson, revision, diagrams, site_lab):
         )
         if number == "01":
             setup_note += '\n\nStep 4 downloads a CPU model. Step 5 requires DeepSeek and runs independently.'
-        elif number == "02":
+        elif number in {"02", "08"}:
             setup_note += '\n\nThe first collection build downloads a small embedding model.'
+    if number == "06":
+        setup_note = ('## Setup\n\n1. Save a Colab copy; use a CPU runtime.\n'
+                      '2. Add `FREEINFERENCE_API_KEY`, `DEEPSEEK_API_KEY`, and `GEMINI_API_KEY` '
+                      'in **Secrets** and grant access. Treat keys like passwords.\n'
+                      '3. Run setup and the cells in order. Rerun setup after a restart.\n\n'
+                      'The warm-up uses only DeepSeek. The main exercise uses three model families. '
+                      'Calls use provider quota; each helper allows 100 attempts.')
+    elif number == "07":
+        setup_note += '\n\nOptional external tracing needs a separate `LANGSMITH_API_KEY`.'
     warmup = lesson.get("warmup")
     if warmup:
         introduction = ("## Start with a small example\n\n"
                         "First learn the mechanism with an everyday example. "
                         "Then apply it to the software architecture exercise below.")
+        if number in {"06", "07", "08"}:
+            introduction = "## Start small\n\nRun the warm-up, then follow the same everyday idea through five short steps."
         cells = [source_cell("markdown", intro), source_cell("markdown", introduction),
                  source_cell("markdown", setup_note), source_cell("code", setup_for(slug, revision))]
     elif slug == "03_prompt_chaining":
@@ -240,7 +251,7 @@ def build(lesson, revision, diagrams, site_lab):
         cells.extend([*warmup_cells, source_cell("markdown", f"**Next:** {warmup['bridge']}"),
                       source_cell("markdown", overview["source"] + picture),
                       source_cell("markdown", review_note(lesson)),
-                      source_cell("markdown", context), *patterns, *([] if int(number) <= 5 else [source_cell("markdown", roadmap)])])
+                      source_cell("markdown", context), *patterns, *([] if int(number) <= 8 else [source_cell("markdown", roadmap)])])
     first_example_added = False
     for cell in steps:
         if cell["type"] not in ("markdown", "code"):
@@ -294,13 +305,13 @@ def main():
         rows.append(f"| {slug[:2]} · {lesson['title']} | {'; '.join(review['concepts'])} | {readings} |")
     (ROOT / "docs" / "slide-map.md").write_text(
         "# Microservices lecture review map\n\n"
-        "Each Colab lab has two goals: build one agentic mechanism and revisit a concrete "
-        "microservices or DDD decision from the supplied lectures. Its opening review provides "
+        "The course teaches agentic mechanisms alongside concrete "
+        "microservices and DDD decisions from the supplied lectures. Labs 06–08 use everyday questions; their slide links are related instructor material. Each review provides "
         "context and questions; its code, checks, and exercises apply those ideas.\n\n"
         "Slide numbers include each deck's title slide and appendices. The PowerPoint files remain "
         "class materials and are not redistributed here. The examples are small adaptations; "
         "illustrative scores, workloads, and timing fixtures are not empirical results.\n\n"
-        "| Lab / agentic mechanism | Microservices / DDD revision | Lecture slides |\n"
+        "| Lab / agentic mechanism | Review concepts | Related lecture slides |\n"
         "| --- | --- | --- |\n" + "\n".join(rows) + "\n")
 
 

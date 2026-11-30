@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build compact, large-type walkthroughs shared by labs 00–05 and the site."""
+"""Build compact, large-type walkthroughs shared by labs 00–08 and the site."""
 from html import escape
 from pathlib import Path
 
@@ -11,6 +11,9 @@ WALKS = [
     ('One result feeds the next', [('First prompt', 'Suggest a vegetarian lunch.'), ('Save the reply', 'Example: vegetable pasta'), ('Second prompt', 'List three ingredients for it.')], 'Check: do the ingredients fit the dish?'),
     ('Three small tools', [('Look up', 'Get the Orders record.'), ('Validate', 'Name, owner, responsibility?'), ('Format', 'Turn the checked record into HTML.')], 'Missing field → report the error.'),
     ('Act, observe, repeat', [('Choose an action', 'Read Inventory metrics.'), ('Observe', 'The tool returns 70% failures.'), ('Choose the next action', 'Finish: circuit breaker.')], 'Need more facts? Act again. Max 5 turns.'),
+    ('Park or museum?', [('Propose', 'Three reviewers, the same facts.'), ('Challenge and revise', '“Will we stay dry?”'), ('Vote', 'Two valid votes decide the place.')], 'Keep the different view in the record.'),
+    ('Follow the answer', [('Decision', '“Visit the museum.”'), ('Proposal', '“Choose somewhere indoors.”'), ('Fact', '“It is raining today.”')], 'Trace ID = one run. Message ID = one item.'),
+    ('Remember useful feedback', [('Review', '“Rainy walk? Take an umbrella.”'), ('Save with conditions', 'Rain = yes. Outdoors = yes.'), ('Recall only when it fits', 'Rainy walk: yes. Indoors: no.')], 'Unknown condition → no saved advice.'),
 ]
 
 
@@ -31,7 +34,7 @@ def main():
                 parts.append(f'<path d="M260 {y+94}v18m-6-6 6 6 6-6" fill="none" stroke="#108a00" stroke-width="3"/>')
         parts.extend([f'<text x="260" y="440" text-anchor="middle" font-size="21">{escape(note)}</text>', '</g></svg>'])
         (out / f'lab-{number:02d}-walkthrough.svg').write_text('\n'.join(parts)+'\n')
-    print('Built six lab walkthroughs')
+    print(f'Built {len(WALKS)} lab walkthroughs')
 
 
 if __name__ == '__main__':

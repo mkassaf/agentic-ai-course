@@ -1,10 +1,10 @@
 # Microservices lecture review map
 
-Each Colab lab has two goals: build one agentic mechanism and revisit a concrete microservices or DDD decision from the supplied lectures. Its opening review provides context and questions; its code, checks, and exercises apply those ideas.
+The course teaches agentic mechanisms alongside concrete microservices and DDD decisions from the supplied lectures. Labs 06–08 use everyday questions; their slide links are related instructor material. Each review provides context and questions; its code, checks, and exercises apply those ideas.
 
 Slide numbers include each deck's title slide and appendices. The PowerPoint files remain class materials and are not redistributed here. The examples are small adaptations; illustrative scores, workloads, and timing fixtures are not empirical results.
 
-| Lab / agentic mechanism | Microservices / DDD revision | Lecture slides |
+| Lab / agentic mechanism | Review concepts | Related lecture slides |
 | --- | --- | --- |
 | 00 · From rules to LLM calls | Safe retries and idempotency; Bulkheads; API gateways and BFFs | Microservices & Their Patterns: 33, 35, 39 |
 | 01 · Prompting and small evaluations | API gateway; Backend for frontend (BFF); Client-specific APIs | Microservices & Their Patterns: 33, 35 |
@@ -12,9 +12,9 @@ Slide numbers include each deck's title slide and appendices. The PowerPoint fil
 | 03 · Prompt chaining with quality gates | Event storming; Bounded contexts and ubiquitous language; Business capability vs technical-layer decomposition | Microservices Lecture 2 - Condensed DDD: 9, 10, 11, 17, 18, 21, 26, 32, 60, 70, 72, 73 |
 | 04 · Tool calling: an agent with three tools | Database per service; Service-owned data; Published interface | Microservices & Their Patterns: 24, 27, 28, 30; Microservices Lecture 2 - Condensed DDD: 32 |
 | 05 · ReAct agents: reason, act, observe | Cascading failure; Circuit breaker vs retry; Idempotency and graceful degradation | Microservices & Their Patterns: 38, 39, 40, 41 |
-| 06 · Multi-agent debate: propose, challenge, agree | API composition versus CQRS; Eventual consistency and read-model cost | Microservices & Their Patterns: 27, 28, 30 |
+| 06 · Multi-agent debate: propose, challenge, agree | Independent proposals; Evidence and majority votes | Microservices & Their Patterns: 27, 28, 30 |
 | 07 · Observability, tracing, and swappable agents | Correlation IDs across service boundaries; Structured logs and immutable event facts | Microservices & Their Patterns: 46, 48; Microservices Lecture 2 - Condensed DDD: 30, 31 |
-| 08 · Human-in-the-loop and agent memory | Idempotent reads versus non-idempotent charges; Bounded retries and deduplicated effects | Microservices & Their Patterns: 39, 41; Microservices Lecture 2 - Condensed DDD: 52, 55 |
+| 08 · Human-in-the-loop and agent memory | Feedback and revision; Working notes and scoped memory | Microservices & Their Patterns: 39, 41; Microservices Lecture 2 - Condensed DDD: 52, 55 |
 | 09 · Evaluation: a multi-agent system against a single model | Choose data patterns from requirements; Measure label agreement, citation validity, and trade-offs | Microservices & Their Patterns: 25, 27, 28, 29, 30 |
 | 10 · Routing: rules, models, and a safe fallback | Retry safety and fallback choices; Different costs of routing errors | Microservices & Their Patterns: 38, 39, 41; Microservices Lecture 2 - Condensed DDD: 52 |
 | 11 · MCP: serve tools through a standard protocol | Database per service; API composition versus CQRS; Tool schema and validation | Microservices & Their Patterns: 24, 27, 28, 30; Microservices Lecture 2 - Condensed DDD: 32 |

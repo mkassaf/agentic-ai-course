@@ -305,7 +305,7 @@ const DIAGRAMS = {
         {
           "k": "code",
           "t": "Apply the rule",
-          "s": "rule_answer()"
+          "s": "explicit if/elif"
         },
         {
           "k": "model",
@@ -442,7 +442,7 @@ const DIAGRAMS = {
       {
         "k": "data",
         "t": "Shared sources",
-        "s": "R2 · R3 · case"
+        "s": "weather + places + budget"
       },
       [
         {
@@ -469,7 +469,7 @@ const DIAGRAMS = {
         "k": "model",
         "t": "Challenge + revise",
         "s": "one round",
-        "in": "no source"
+        "in": "repair or practice"
       },
       {
         "k": "check",
@@ -553,24 +553,24 @@ const DIAGRAMS = {
     "stages": [
       {
         "k": "data",
-        "t": "Council proposal",
-        "s": "retry or do not retry"
+        "t": "Suggestion",
+        "s": "take umbrella or not"
       },
       {
         "k": "human",
-        "t": "Human review",
-        "s": "verdict + reason"
+        "t": "Simulated review",
+        "s": "Python verdict + reason"
       },
       {
         "k": "model",
-        "t": "Council revises",
+        "t": "Model revises",
         "s": "reads short-term notes",
         "in": "reject"
       },
       {
         "k": "code",
-        "t": "Long-term memory",
-        "s": "lesson + explicit scope",
+        "t": "Archive advice",
+        "s": "rain + outdoors",
         "in": "accept"
       },
       {
@@ -588,7 +588,7 @@ const DIAGRAMS = {
       {
         "from": 2,
         "to": 1,
-        "t": "at most 2 reviews"
+        "t": "at most 2 revisions"
       }
     ]
   },

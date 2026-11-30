@@ -15,10 +15,10 @@ class Lab07LoggingTests(unittest.TestCase):
         lesson = json.loads((ROOT / 'lessons/07_observe_trace_swap.json').read_text())
         cells = [cell['source'] for cell in lesson['cells'] if cell['type'] == 'code']
         replies = iter([
-            '{"option":"CQRS","claim":"Search.","cites":["R3"]}',
+            '{"option":"museum","claim":"Search.","cites":["R3"]}',
             'Plain text rather than a proposal object.',
-            '{"option":"CQRS","claim":"Search.","cites":["R3"]}',
-            '{"option":"CQRS","claim":"Search.","cites":["C1"]}',
+            '{"option":"museum","claim":"Search.","cites":["R3"]}',
+            '{"option":"museum","claim":"Search.","cites":["C1"]}',
         ])
         ns = {'ask': lambda prompt: next(replies)}
         original_cwd = os.getcwd()
@@ -32,14 +32,14 @@ class Lab07LoggingTests(unittest.TestCase):
                     exec(cells[3], ns)
                     exec(cells[4], ns)
                     exec(cells[5], ns)
-                self.assertEqual(ns['decision']['option'], 'CQRS')
+                self.assertEqual(ns['decision']['option'], 'museum')
                 self.assertEqual(len(ns['decision']['cites']), 3)
-                ns['CASE']['cross_service_search'] = False
-                ns['ask'] = lambda prompt: '{"option":"API composition","claim":"Bad citation.","cites":[{}]}'
+                ns['CASE']['raining'] = False
+                ns['ask'] = lambda prompt: '{"option":"park","claim":"Bad citation.","cites":[{}]}'
                 with contextlib.redirect_stdout(io.StringIO()):
                     exec(cells[3], ns)
                 rulebook = next(message for message in ns['accepted'] if message['sender'] == 'Rulebook')
-                self.assertEqual(rulebook['option'], 'API composition')
+                self.assertEqual(rulebook['option'], 'park')
                 with open('council.log') as log:
                     messages = [json.loads(line) for line in log]
                 by_id = {message['id']: message for message in messages}

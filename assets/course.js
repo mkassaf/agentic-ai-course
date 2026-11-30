@@ -426,18 +426,17 @@ const labs = [
     "id": "06",
     "file": "06_multi_agent_debate",
     "title": "Multi-agent debate: propose, challenge, agree",
-    "subtitle": "Multi-agent debate over CQRS and API composition",
-    "topics": "multi-agent council debate independent proposals critique revision consensus voting dissent chair coordinator grounding model families patterns debate-based cooperation microservices DDD ShopEasy lecture revision API composition versus CQRS Eventual consistency and read-model cost",
-    "idea": "Compare independent proposals and preserve disagreement on a design choice.",
+    "subtitle": "Park or museum? Propose, challenge, vote.",
+    "topics": "Multi-agent debate: propose, challenge, agree Park or museum? Propose, challenge, vote. Debate-Based Cooperation Voting-Based Cooperation",
+    "idea": "Let three reviewers choose an afternoon activity.",
     "objectives": [
-      "Give peers the same source notes and ask them to defend a read-pattern choice.",
-      "Remove a citation or change the query workload and inspect challenges and dissent.",
-      "Check which proposals have known citations and whether at least two of the three reviewers agree."
+      "Compare independent proposals.",
+      "Challenge one answer, then count valid votes."
     ],
-    "example": "Three architect roles on three providers compare ShopEasy support search with small order-by-ID lookups.",
-    "exercise": "Run the challenge and revision path with a missing citation, then inspect which proposals can vote.",
-    "checks": "Verify that each vote names an offered option and cites a known source. Check whether two reviewers agree.",
-    "bridge": "API composition joins answers from several services as each request arrives. CQRS can keep a separate searchable copy, which may take time to catch up with changes.",
+    "example": "It is raining. The park is free; the indoor museum costs €5.",
+    "exercise": "Change the weather to sunny and vote again.",
+    "checks": "Count valid votes and keep any disagreement.",
+    "bridge": "A majority is a decision rule, not proof of correctness.",
     "track": "lecture-3",
     "pattern": "Debate-Based Cooperation",
     "steps": 5,
@@ -447,25 +446,16 @@ const labs = [
       "Voting-Based Cooperation"
     ],
     "background": [
-      "Each reviewer writes a first proposal without seeing the others. Python acts as the chair by deciding when to ask for a revision and counting votes.",
-      "API composition joins answers from several services as each request arrives. CQRS can keep a separate searchable copy, which may take time to catch up with changes."
+      "Each reviewer sees the same four facts. A short challenge can lead to a revised answer."
     ],
     "terms": [
       [
-        "Multi-agent system",
-        "Several model-driven agents with separate roles that work on one task."
+        "Proposal",
+        "A choice with a reason and evidence."
       ],
       [
-        "Independence",
-        "Each agent answers without seeing the others first, so its view is its own."
-      ],
-      [
-        "Grounding",
-        "Supporting a claim with a source that everyone can check."
-      ],
-      [
-        "Escalation",
-        "Handing the decision to a person when the agents cannot agree."
+        "Dissent",
+        "A different view kept in the record."
       ]
     ],
     "review": {
@@ -480,34 +470,34 @@ const labs = [
         }
       ],
       "concepts": [
-        "API composition versus CQRS",
-        "Eventual consistency and read-model cost"
+        "Independent proposals",
+        "Evidence and majority votes"
       ],
       "questions": [
-        "Why is a customer-name search different from a lookup by order ID?",
-        "Which cost of CQRS must the council record?"
-      ],
-      "readings": [
-        "Microservices & Their Patterns · slides 27, 28, 30"
+        "Which fact supports staying indoors?",
+        "Does a majority vote prove the choice is right?"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-06-walkthrough.svg",
+      "alt": "It is raining. The park is free; the indoor museum costs €5. A majority is a decision rule, not proof of correctness."
     }
   },
   {
     "id": "07",
     "file": "07_observe_trace_swap",
     "title": "Observability, tracing, and swappable agents",
-    "subtitle": "Observable decisions and microservice correlation IDs",
-    "topics": "observability logging logs log file json lines traceability swappable registry structured messages provenance langsmith tracing trace spans microservices DDD ShopEasy lecture revision Correlation IDs across service boundaries Structured logs and immutable event facts",
-    "idea": "Keep structured logs so you can trace a decision and swap an agent.",
+    "subtitle": "Trace a park-or-museum decision.",
+    "topics": "Observability, tracing, and swappable agents Trace a park-or-museum decision. Shared Memory Registry & Adapter",
+    "idea": "Follow an answer back to the facts behind it.",
     "objectives": [
-      "Log structured agent messages with correlation IDs and trace a decision to its inputs.",
-      "Add an agent through the registry and follow its cited messages in the log.",
-      "Inspect the live log, persisted records, and the decision evidence trail."
+      "Save and inspect structured logs.",
+      "Add a rule reviewer through a registry."
     ],
-    "example": "Trace ShopEasy pattern recommendations back to the claims and evidence behind them.",
-    "exercise": "Add an agent through the registry and follow its cited messages in the log.",
-    "checks": "Follow a decision to its proposals and sources. If a reviewer sends invalid JSON, find its rejected reply in the log.",
-    "bridge": "Use a trace ID to group the messages from one council run. Follow the message IDs in the decision to find the proposals it used.",
+    "example": "Museum → reviewer proposal → rainy weather.",
+    "exercise": "Change raining to False and find the new run in the log.",
+    "checks": "Each run has one trace ID; every message has its own ID.",
+    "bridge": "A trace shows where an answer came from.",
     "track": "lecture-3",
     "steps": 5,
     "warmups": 1,
@@ -517,29 +507,16 @@ const labs = [
     ],
     "optional_examples": 1,
     "background": [
-      "A log lets you see what happened in a run. Here it records each reviewer’s proposal and the chair’s decision. A Python dictionary lists the reviewers and their settings.",
-      "Use a trace ID to group the messages from one council run. Follow the message IDs in the decision to find the proposals it used."
+      "Use the same park-or-museum question. Save every proposal and the final outcome in council.log."
     ],
     "terms": [
       [
-        "Observability",
-        "Seeing what a running system does from its outputs: logs, metrics, and traces."
-      ],
-      [
-        "Trace",
-        "A record of the steps in a run, including their inputs, outputs, and timing. LangSmith can display this record."
-      ],
-      [
-        "Log",
-        "A record of what happened and when. This lab writes one JSON object per line so Python can read individual messages back."
-      ],
-      [
         "Trace ID",
-        "A label shared by all messages in one run. Each message also has its own message ID."
+        "Groups records from one run."
       ],
       [
-        "Registry",
-        "A lookup table of agents by name, so the system never hard-codes who takes part."
+        "Message ID",
+        "Identifies one record."
       ]
     ],
     "review": {
@@ -564,31 +541,30 @@ const labs = [
         "Structured logs and immutable event facts"
       ],
       "questions": [
-        "What is the difference between a trace ID and a message ID?",
-        "Why does an event or agent message need both identity and provenance?"
-      ],
-      "readings": [
-        "Microservices & Their Patterns · slides 46, 48",
-        "Microservices Lecture 2 - Condensed DDD · slides 30, 31"
+        "Which ID groups one run?",
+        "How can you find the fact behind a decision?"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-07-walkthrough.svg",
+      "alt": "Museum → reviewer proposal → rainy weather. A trace shows where an answer came from."
     }
   },
   {
     "id": "08",
     "file": "08_human_feedback_memory",
     "title": "Human-in-the-loop and agent memory",
-    "subtitle": "Human feedback and scoped memory for safe retries",
-    "topics": "human in the loop feedback memory vector database chroma lessons evaluation held-out learning patterns council human in the loop and archival memory short-term memory long-term memory scratchpad microservices DDD ShopEasy lecture revision Idempotent reads versus non-idempotent charges Bounded retries and deduplicated effects",
-    "idea": "Reuse human feedback only when it applies to the current operation.",
+    "subtitle": "Remember when to take an umbrella.",
+    "topics": "Human-in-the-loop and agent memory Remember when to take an umbrella. Human in the Loop Scratchpad Memory Archival Memory",
+    "idea": "Correct an answer and reuse the feedback when it fits.",
     "objectives": [
-      "Store the reason for human feedback and retrieve it only for cases within its approved scope.",
-      "Change idempotency or whether a failure is transient, and compare candidate memories with applicable ones.",
-      "Report before/after held-out scores even when memory does not improve them."
+      "Revise a suggestion after feedback.",
+      "Recall advice only under approved conditions."
     ],
-    "example": "Simulated human feedback approves retry advice for an idempotent read; the lesson must not be reused blindly for a payment charge.",
-    "exercise": "Change idempotency or whether a failure is transient, and compare candidate memories with applicable ones.",
-    "checks": "Read the before and after answer for each case. Check that Payments receives no retry advice from memory.",
-    "bridge": "A similar-looking case may still need different advice. Python checks the conditions on saved feedback before adding it to a new prompt.",
+    "example": "Rainy walk → take an umbrella. Staying indoors → no umbrella.",
+    "exercise": "Keep the rain but change outdoors to False.",
+    "checks": "The indoor case must receive no outdoor advice.",
+    "bridge": "Similar wording does not make old advice applicable.",
     "track": "lecture-3",
     "pattern": "Human in the Loop and Archival Memory",
     "steps": 5,
@@ -599,25 +575,16 @@ const labs = [
       "Archival Memory"
     ],
     "background": [
-      "This lab simulates a person correcting a proposal. Python saves the feedback with conditions that say when it can be reused.",
-      "A similar-looking case may still need different advice. Python checks the conditions on saved feedback before adding it to a new prompt."
+      "Python simulates a reviewer. Save the accepted advice with two conditions: rain and an outdoor trip."
     ],
     "terms": [
       [
-        "Human in the loop",
-        "A design in which a person approves or corrects the system's decisions."
+        "Scratchpad",
+        "Working notes for the current review."
       ],
       [
-        "Short-term memory",
-        "Working notes for the current task, passed in the prompt."
-      ],
-      [
-        "Long-term memory",
-        "Lessons stored outside the prompt for later tasks. Python checks when a retrieved lesson applies before passing it to the model."
-      ],
-      [
-        "Held-out case",
-        "A case not used for feedback, reserved to test whether the approach generalizes."
+        "Archive",
+        "Approved advice saved for later cases."
       ]
     ],
     "review": {
@@ -638,17 +605,17 @@ const labs = [
         }
       ],
       "concepts": [
-        "Idempotent reads versus non-idempotent charges",
-        "Bounded retries and deduplicated effects"
+        "Feedback and revision",
+        "Working notes and scoped memory"
       ],
       "questions": [
-        "Why must a timeout not automatically trigger another payment charge?",
-        "Why does semantic similarity alone not establish that a stored lesson applies?"
-      ],
-      "readings": [
-        "Microservices & Their Patterns · slides 39, 41",
-        "Microservices Lecture 2 - Condensed DDD · slides 52, 55"
+        "Why does umbrella advice not apply to staying indoors?",
+        "What should happen when the weather is unknown?"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-08-walkthrough.svg",
+      "alt": "Rainy walk → take an umbrella. Staying indoors → no umbrella. Similar wording does not make old advice applicable."
     }
   },
   {

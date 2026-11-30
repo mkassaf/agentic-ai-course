@@ -5,23 +5,23 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Follow a council's decisions\nThis lab uses the same kind of ShopEasy support search as Lab 06. Two model reviewers recommend a design. You will save what they said and follow the final choice back to its supporting notes.\n\n**Observability** means being able to tell what a program did from the records it produced. The notebook shows each record on screen and saves a copy to `council.log`. A **message ID** identifies one record. A **trace ID** connects the records from one run, so you can tell them apart from a later run.\n\nThe **registry** is the dictionary listing the reviewers. Add a Python-rule reviewer to that dictionary, then rerun the same collection and voting steps. The main exercise uses your regular model key. The optional LangSmith cell uses a separate key."
+      "source": "## Follow an outing decision\n\n**Question: park or museum today?** Save the reviewers’ answers, then follow the final choice back to the facts.\n\nA **message ID** names one record. A **trace ID** groups one run. Add a Python-rule reviewer without changing the collection loop."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Shared Memory\n\n*Memory pattern from the [Architectural Patterns for Agentic AI](https://karthikv1392.github.io/agentic-patterns/) field guide. Related: Registry & Adapter.*\n\n| | |\n| --- | --- |\n| **Context** | Agents may work in separate contexts but still need a common source of truth for goals, progress, and handoffs. |\n| **Problem** | Copying messages between agents duplicates context and creates inconsistent versions of the shared state. |\n| **Solution** | Give the agents one shared memory, so that what one agent writes is immediately available to the others. |\n| **Use when** | Agents share a project state; their own contexts should stay separate; a common task board is useful. |\n| **Trade-off** | Reduces duplication, but concurrent updates need clear ownership to avoid overwrites and races. |\n| **Flow** | Agent A → Shared memory → Agent B → Coordinated state |\n| **Quality attributes** | Benefits: Interoperability, Reliability, Cost. Liabilities: Reliability, Security, Maintainability. |\n| **In this lab** | The local log is a shared record for the chair and students. The reviewers do not automatically receive previous messages as context. This single-process example does not implement a concurrent or tamper-proof shared-memory service. |"
+      "source": "## Pattern · Shared Memory\n\nA shared log records what happened. Reviewers do not automatically receive it as memory. This local file is neither concurrent nor tamper-proof."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Prepare the case and reviewer settings\n`CASE` describes what ShopEasy needs. `SOURCES` gives short notes to cite, and `OPTIONS` lists the choices the chair can accept.\n\nEach entry in the `council` registry has a name, a `kind` that says how to get an answer, and a `stance` that guides the model's recommendation. Look for `Minimalist` and `Modernizer` in the output. Both start as model reviewers."
+      "source": "## Step 1 · Set the weather and reviewers\n\nSet `raining=True`. Give two reviewers the same facts and choices. The `council` dictionary is the **registry**: the list of reviewers to run."
     },
     {
       "type": "code",
-      "source": "import itertools, json, logging, sys\nfrom collections import Counter\nfrom datetime import datetime, timezone\nfrom langsmith import trace\n\nSOURCES = {\"R2\": \"API composition fits small lookups by id; broad search can require large joins.\",\n           \"R3\": \"CQRS supports rich queries but adds a stale read model.\",\n           \"C1\": \"ShopEasy support searches orders and payments by name.\"}\nCASE = {\"name\": \"ShopEasy support\", \"cross_service_search\": True}\nOPTIONS = [\"API composition\", \"CQRS\"]\ncouncil = {\n    \"Minimalist\": {\"kind\": \"model\", \"stance\": \"Prefer the simplest design that works.\"},\n    \"Modernizer\": {\"kind\": \"model\", \"stance\": \"Prefer a read model for growing search traffic.\"},\n}\nids = itertools.count()\nrun_ids = itertools.count(1)\nprint(\"Reviewers:\", list(council))\n\ndef parse_proposal(text):\n    try:\n        body = json.loads(text)\n    except json.JSONDecodeError:\n        return {}, \"Invalid JSON\"\n    if not isinstance(body, dict):\n        return {}, \"Expected a JSON object\"\n    return body, None"
+      "source": "import itertools, json, logging, sys\nfrom collections import Counter\nfrom datetime import datetime, timezone\nfrom langsmith import trace\n\nSOURCES = {\"R2\": \"The park is outdoors and free.\",\n           \"R3\": \"The museum is indoors and open today.\",\n           \"C1\": \"Both places are open and within our budget. Check the weather in the case.\"}\nCASE = {\"name\": \"Afternoon outing\", \"raining\": True}\nOPTIONS = [\"park\", \"museum\"]\ncouncil = {\n    \"Minimalist\": {\"kind\": \"model\", \"stance\": \"Prefer a free activity if the weather allows it.\"},\n    \"Modernizer\": {\"kind\": \"model\", \"stance\": \"Prefer staying dry.\"},\n}\nids = itertools.count()\nrun_ids = itertools.count(1)\nprint(\"Reviewers:\", list(council))\n\ndef parse_proposal(text):\n    try:\n        body = json.loads(text)\n    except json.JSONDecodeError:\n        return {}, \"Invalid JSON\"\n    if not isinstance(body, dict):\n        return {}, \"Expected a JSON object\"\n    return body, None"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Set up a live log and a file\nA **structured log** gives each record the same named fields, such as sender, time, and trace ID. Here each line is one JSON object. The logger displays a copy in the notebook and saves the same line in `council.log`.\n\nLook for `Log ready: council.log`. In Colab, open the Files sidebar to find the file. Running Step 2 clears the previous file, so skip this step when you want to compare runs in the same log."
+      "source": "## Step 2 · Set up a live log and a file\n\nPrint each record and save it as one JSON line in `council.log`. Find it in Colab’s Files sidebar.\n\nRerunning this step clears the file. Skip it when comparing consecutive runs."
     },
     {
       "type": "code",
@@ -29,7 +29,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Optional · Turn on LangSmith tracing\nYou can skip this cell and go straight to Step 3. The local log already records proposals and decisions. LangSmith is a separate service that can display the council run as a group of reviewer calls, along with inputs and outputs.\n\nTo try it, save `LANGSMITH_API_KEY` in Colab Secrets, grant this notebook access, and run the optional cell. It sends the classroom case and model replies to LangSmith when you run Step 3. Keep personal and confidential data out of the example."
+      "source": "## Optional · Turn on LangSmith tracing\n\nThe local log is enough. Optionally add `LANGSMITH_API_KEY` and run this cell to send the example’s inputs and replies to LangSmith. Use only classroom data."
     },
     {
       "type": "code",
@@ -38,15 +38,15 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Collect and log proposals\nPython reads the registry and asks each reviewer for a recommendation. A model reviewer gets a prompt with the case and sources. A rule reviewer answers from an `if` condition once you add it in Step 5.\n\nLook at each printed log record. It shows the reviewer name, the option they chose, and the source IDs they cited. They count as a `proposal` if the option is allowed, there is a claim, and every citation is a known source. Empty citation lists, unknown choices, and malformed replies are logged as `rejected` with a reason. A real citation gives you a source to inspect.\n\nThe records from this run all have the same `trace_id`. The loop moves on to the next reviewer after a rejection. Step 4 can use the records from reviewers whose replies passed."
+      "source": "## Step 3 · Collect and log proposals\n\nAsk each reviewer for a place, reason and citation. Log invalid replies as `rejected`; exclude them from voting.\n\nEvery record in this run shares a trace ID. Each record has its own message ID."
     },
     {
       "type": "code",
-      "source": "accepted = []\ntrace_id = f\"support-review-{next(run_ids)}\"\nwith trace(\"council\", inputs={\"case\": CASE}) as council_trace:\n    for name, reviewer in council.items():\n        with trace(name, inputs={\"case\": CASE}) as reviewer_trace:\n            parse_error = None\n            if reviewer[\"kind\"] == \"rule\":\n                option = \"CQRS\" if CASE[\"cross_service_search\"] else \"API composition\"\n                source = \"R3\" if CASE[\"cross_service_search\"] else \"R2\"\n                reply = {\"option\": option, \"claim\": \"Review this read pattern and its cost.\", \"cites\": [source, \"C1\"]}\n            else:\n                prompt = (f\"You are {name}. {reviewer['stance']}\\nSources: {json.dumps(SOURCES)}\\n\"\n                          f\"Case: {json.dumps(CASE)}\\nReply with JSON only, no code fences: \"\n                          '{\"option\":\"API composition or CQRS\",\"claim\":\"one sentence\",\"cites\":[\"source ids\"]}')\n                reply, parse_error = parse_proposal(ask(prompt))\n            claim, cites = reply.get(\"claim\"), reply.get(\"cites\", [])\n            valid = (reply.get(\"option\") in OPTIONS and isinstance(claim, str) and bool(claim.strip())\n                     and isinstance(cites, list) and bool(cites)\n                     and all(isinstance(source_id, str) and source_id in SOURCES for source_id in cites))\n            message = {\"id\": f\"m{next(ids)}\", \"sender\": name, \"kind\": \"proposal\" if valid else \"rejected\",\n                       \"option\": str(reply.get(\"option\")), \"claim\": str(claim),\n                       \"cites\": cites, \"trace_id\": trace_id, \"time\": datetime.now(timezone.utc).isoformat()}\n            if not valid:\n                message[\"reason\"] = parse_error or \"Unknown option, missing claim, or invalid citations\"\n            logger.info(json.dumps(message))\n            reviewer_trace.end(outputs={\"proposal\": message})\n            if valid:\n                accepted.append(message)\n    council_trace.end(outputs={\"accepted\": accepted})"
+      "source": "accepted = []\ntrace_id = f\"outing-{next(run_ids)}\"\nwith trace(\"council\", inputs={\"case\": CASE}) as council_trace:\n    for name, reviewer in council.items():\n        with trace(name, inputs={\"case\": CASE}) as reviewer_trace:\n            parse_error = None\n            if reviewer[\"kind\"] == \"rule\":\n                option = \"museum\" if CASE[\"raining\"] else \"park\"\n                source = \"R3\" if CASE[\"raining\"] else \"R2\"\n                reply = {\"option\": option, \"claim\": \"Choose indoors for rain and outdoors for sunshine.\", \"cites\": [source, \"C1\"]}\n            else:\n                prompt = (f\"You are {name}. {reviewer['stance']}\\nSources: {json.dumps(SOURCES)}\\n\"\n                          f\"Case: {json.dumps(CASE)}\\nReply with JSON only, no code fences: \"\n                          '{\"option\":\"park or museum\",\"claim\":\"one sentence\",\"cites\":[\"source ids\"]}')\n                reply, parse_error = parse_proposal(ask(prompt))\n            claim, cites = reply.get(\"claim\"), reply.get(\"cites\", [])\n            valid = (reply.get(\"option\") in OPTIONS and isinstance(claim, str) and bool(claim.strip())\n                     and isinstance(cites, list) and bool(cites)\n                     and all(isinstance(source_id, str) and source_id in SOURCES for source_id in cites))\n            message = {\"id\": f\"m{next(ids)}\", \"sender\": name, \"kind\": \"proposal\" if valid else \"rejected\",\n                       \"option\": str(reply.get(\"option\")), \"claim\": str(claim),\n                       \"cites\": cites, \"trace_id\": trace_id, \"time\": datetime.now(timezone.utc).isoformat()}\n            if not valid:\n                message[\"reason\"] = parse_error or \"Unknown option, missing claim, or invalid citations\"\n            logger.info(json.dumps(message))\n            reviewer_trace.end(outputs={\"proposal\": message})\n            if valid:\n                accepted.append(message)\n    council_trace.end(outputs={\"accepted\": accepted})"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Count valid proposals and log a decision\nThe chair is Python code. It declares a decision when more than half of the registered reviewers choose the same option. With two reviewers, both must agree. When the threshold is missed, the chair records `escalation` and prints `no majority` as the option.\n\nThe chair records the same trace ID as the proposals in Step 3. Its `cites` field points to the proposal message IDs used in the outcome. The proposals' own `cites` fields refer to source IDs such as `R3`."
+      "source": "## Step 4 · Count valid proposals and log a decision\n\nA place needs **more than half of all registered reviewers**. With two reviewers, both must agree. Otherwise log `escalation`.\n\nThe final record cites proposal IDs; each proposal cites the original facts."
     },
     {
       "type": "code",
@@ -54,19 +54,19 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Follow the log and add a reviewer\nStart with the decision ID and trace ID. The code reads `council.log`, finds the cited proposal records from that run, and prints the source text each proposal cited. Read the output as decision → proposal → sources.\n\nThis cell also adds `Rulebook` to the registry. Rerun Steps 3–5 to include it in the vote. Compare the two trace IDs in the log and check for a line from Rulebook in the second run. Running Steps 3–5 appends records to the existing log. To start from the original two reviewers with an empty log, rerun Steps 1 and 2."
+      "source": "## Step 5 · Follow the log and add a reviewer\n\nFollow **decision → proposal → fact** in the saved log. Then add `Rulebook`, which chooses museum for rain and park for sunshine.\n\nRerun Steps 3–5 to include it. Keep Step 2 untouched so both runs stay in the file."
     },
     {
       "type": "code",
-      "source": "saved_messages = []\nwith open(\"council.log\") as log_file:\n    for line in log_file:\n        saved_messages.append(json.loads(line))\nprint(\"Run:\", decision[\"trace_id\"], \"| Decision:\", decision[\"id\"], decision[\"option\"])\nfor proposal_id in decision[\"cites\"]:\n    for message in saved_messages:\n        if message[\"trace_id\"] == decision[\"trace_id\"] and message[\"id\"] == proposal_id:\n            print(\"Proposal:\", message[\"sender\"], message[\"claim\"])\n            for source_id in message[\"cites\"]:\n                print(\"  Source:\", source_id, SOURCES[source_id])\ncouncil[\"Rulebook\"] = {\"kind\": \"rule\", \"stance\": \"Use a simple search rule.\"}\nprint(\"Added Rulebook. Rerun Steps 3–5 to include it.\")"
+      "source": "saved_messages = []\nwith open(\"council.log\") as log_file:\n    for line in log_file:\n        saved_messages.append(json.loads(line))\nprint(\"Run:\", decision[\"trace_id\"], \"| Decision:\", decision[\"id\"], decision[\"option\"])\nfor proposal_id in decision[\"cites\"]:\n    for message in saved_messages:\n        if message[\"trace_id\"] == decision[\"trace_id\"] and message[\"id\"] == proposal_id:\n            print(\"Proposal:\", message[\"sender\"], message[\"claim\"])\n            for source_id in message[\"cites\"]:\n                print(\"  Source:\", source_id, SOURCES[source_id])\ncouncil[\"Rulebook\"] = {\"kind\": \"rule\", \"stance\": \"Use the weather rule.\"}\nprint(\"Added Rulebook. Rerun Steps 3–5 to include it.\")"
     },
     {
       "type": "markdown",
-      "source": "## What you should see\nThe first run has records for two reviewers and one chair outcome. Steps 3–5 repeated after adding Rulebook give you three reviewer records and a new outcome with a new trace ID. Results can be decisions or escalations depending on the model replies.\n\n## Takeaway\nStructured logs let you look up what happened in one run and see the evidence behind the result. A registry lets the same collection loop work with both model and rule reviewers."
+      "source": "## What you should see\n\nFirst run: two reviewers and one outcome. Next run: three reviewers and a new trace ID. A disagreement can require a person’s decision.\n\n## Takeaway\nA log explains what happened. A registry makes reviewers easy to add."
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Trace a change in the council's input\n\n1. After Step 5 has added Rulebook, add a code cell and set `CASE[\"cross_service_search\"] = False` and `SOURCES[\"C1\"] = \"ShopEasy support looks up one order by ID.\"` Predict which option Rulebook will choose, then run your new cell.\n2. Rerun Steps 3–5. The log keeps both runs when you leave Step 2 alone. Compare Rulebook's logged `option` and `cites` with your prediction.\n3. In `council.log`, use the new `trace_id` to find the chair's outcome. Pick one ID in its `cites` list and follow it to the proposal and source text.\n\n**More to try**\n\n- Compare `trace_id` and `id` across two records. Which field identifies a whole run and which identifies a single message?\n- Change one model reviewer's `stance` in the registry and rerun Steps 3–5. Use that run's trace ID to locate the new outcome."
+      "source": "## Exercise · Change the weather\n\n1. After Step 5, set `CASE[\"raining\"] = False`.\n2. Rerun Steps 3–5, keeping the old log. Does Rulebook choose `park`?\n3. Find the new trace ID and follow one cited proposal back to its source.\n\n**Check:** which ID names a run, and which names one message?"
     }
   ],
   "review": {
@@ -91,14 +91,14 @@
       "Structured logs and immutable event facts"
     ],
     "questions": [
-      "What is the difference between a trace ID and a message ID?",
-      "Why does an event or agent message need both identity and provenance?"
+      "Which ID groups one run?",
+      "How can you find the fact behind a decision?"
     ]
   },
   "warmup": {
     "title": "Follow a decision back to its source",
-    "explanation": "The travel planner cites message `m1` when it chooses the museum. Run the cell and follow that ID back to the note about the closed park. The council exercise uses the same idea to connect a decision to its proposals and source notes.",
+    "explanation": "The planner chooses a museum and cites `m1`. Follow that ID to the fact: the park is closed.",
     "code": "source = {\"id\": \"m1\", \"sender\": \"guide\", \"text\": \"The park is closed today.\"}\ndecision = {\"id\": \"m2\", \"sender\": \"planner\", \"text\": \"Visit the museum.\", \"cites\": \"m1\"}\nmessages = {source[\"id\"]: source, decision[\"id\"]: decision}\nprint(\"Decision:\", decision[\"text\"])\nprint(\"Based on:\", messages[decision[\"cites\"]][\"text\"])",
-    "bridge": "Next, follow an architecture council's messages and evidence through structured logs."
+    "bridge": "Now record the reviewers’ choices and trace the final answer back to its facts."
   }
 }

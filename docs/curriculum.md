@@ -8,7 +8,7 @@ The course has two outcomes for every lab: learn an agentic AI mechanism and rev
 | --- | --- | --- | --- |
 | 1 · Ask, check, retrieve | 00–02 | Rule versus LLM; zero-shot, one-shot, few-shot and persona prompting; optional SDK, LangChain and Harness examples; structured output, evaluation, RAG | Safe retries, bulkheads, gateways and BFFs; prompting with gateway/BFF choices; private service data, CQRS and API composition |
 | 2 · Chain, call tools, act | 03–05 | Prompt chains, validated tools, bounded ReAct | Business capabilities and bounded contexts; service-owned data; resilience and safe retries |
-| 3 · Debate, trace, decide | 06–08 | Independent proposals, bounded debate, logging, swappable agents, human feedback, memory | Read-pattern trade-offs; correlation IDs; idempotent effects and scoped retry advice |
+| 3 · Debate, trace, decide | 06–08 | Independent proposals, bounded debate, logging, swappable agents, human feedback, memory | Park-or-museum votes; tracing an outing decision; scoped umbrella advice |
 
 Nine self-study labs extend the same revision: evaluation (09), routing (10), MCP and owner APIs (11), skills and Saga compensation (12), A2A and anti-corruption layers (13), LangGraph and additive contracts (14), measurable checkout quality goals (15), feedback/test separation and retry judgements (16), and weighted queue/log decisions with optional typed model scoring (17).
 
