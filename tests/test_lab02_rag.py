@@ -71,7 +71,7 @@ class RAGLessonTests(unittest.TestCase):
             def ask(self, prompt, *, system):
                 answer = super().ask(prompt, system=system)
                 self.trace[-1]['input_tokens'] = None
-                return answer.replace('[L1]', '[L6]')
+                return answer.replace('[L1]', '[L1] [S9]').replace('[L2]', '[L2] [L6')
 
         namespace['client'] = ModelWithoutUsage()
         missing_usage = io.StringIO()
@@ -79,7 +79,7 @@ class RAGLessonTests(unittest.TestCase):
             for source in [code[2], *code[5:]]:
                 exec(source, namespace)
         self.assertIn('Provider input tokens: None → None', missing_usage.getvalue())
-        self.assertIn('Citation IDs valid: False', missing_usage.getvalue())
+        self.assertEqual(missing_usage.getvalue().count('Citation IDs valid: False'), 2)
 
 
 if __name__ == '__main__':

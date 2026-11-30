@@ -5,15 +5,19 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Use system and user messages, then check the reply\n\nChange one message role at a time, pass earlier context into a follow-up, and test outputs. The later steps show what a local model and DeepSeek do on different tasks."
+      "source": "## Use system and user messages, then check the reply\n\nBuild a helper for a nature club. Start with field-guide questions, help members study for an outing, and check what the helper recommends bringing. Finish by checking a date in the club's program."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Change the system message\n\nThe **system message** sets a reusable response rule. The **user message** asks for something specific. Send the same question twice. Expect the answer to change from `eight` to `8` when you change only the system rule."
+      "source": "## Step 1 · Change the system message\n\nThe **system message** sets a reusable response rule. The **user message** asks a specific field-guide question. Send the same question twice. Expect the answer to change from `eight` to `8` when you change only the system rule."
     },
     {
       "type": "code",
       "source": "words_system = \"Write the answer as one English number word in lowercase. Use no other text.\"\ndigits_system = \"Write the answer as digits only. Use no other text.\"\nuser_prompt = \"How many legs does a spider have?\"\n\nfor system_prompt in (words_system, digits_system):\n    print(\"System:\", system_prompt)\n    print(\"User:\", user_prompt)\n    print(\"Reply:\", plain.ask(user_prompt, system=system_prompt))"
+    },
+    {
+      "type": "markdown",
+      "source": "The `User` line stays the same while `Reply` changes from `eight` to `8`. Next, keep the digits rule and change the animal."
     },
     {
       "type": "markdown",
@@ -25,43 +29,63 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Ask a follow-up with and without context\n\nThe API receives each request separately. Ask the same follow-up twice. On the second request, include the actual earlier answer so the model has a choice to discuss.\n\n![Save the first reply and send it with the follow-up.](https://mkassaf.github.io/agentic-ai-course/assets/images/temporary-memory.svg)"
+      "source": "Look for `Reply: 6` under the same `System` line. Next, see how adding context changes a follow-up."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 3 · Ask a follow-up with and without context\n\nClub members want to study field-guide terms before the outing. The API receives each request separately, so ask the same follow-up twice. On the second request, include the actual earlier answer so the model has a choice to discuss.\n\n![Save the first reply and send it with the follow-up.](https://mkassaf.github.io/agentic-ai-course/assets/images/temporary-memory.svg)"
     },
     {
       "type": "code",
-      "source": "advice_system = \"You are a concise tutor. If a necessary detail is missing, ask for it.\"\nfirst_answer = plain.ask(\n    \"I need to study ten vocabulary words. Suggest flashcards or rereading. Name one method only.\",\n    system=advice_system,\n)\nfollow_up = \"What is one drawback of this method? Answer in one sentence.\"\nprint(\"Chosen method:\", first_answer)\nprint(\"Without context:\", plain.ask(follow_up, system=advice_system))\n\nwith_context = f\"Earlier answer: {first_answer}\\n{follow_up}\"\nprint(\"With context:\", plain.ask(with_context, system=advice_system))"
+      "source": "advice_system = \"You are a concise tutor. If a necessary detail is missing, ask for it.\"\nfirst_answer = plain.ask(\n    \"I need to learn ten field-guide terms before our nature club outing. Which study method should I use? \"\n    \"Reply with exactly one lowercase label: flashcards or rereading. Use no other text.\",\n    system=advice_system,\n)\nfollow_up = \"What is one drawback of this method? Answer in one sentence.\"\nprint(\"Chosen method:\", first_answer)\nprint(\"Without context:\", plain.ask(follow_up, system=advice_system))\n\nwith_context = f\"Earlier answer: {first_answer}\\n{follow_up}\"\nprint(\"With context:\", plain.ask(with_context, system=advice_system))"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Define two checks\n\nAsk for JSON with a `decision` and a short `reason`. Count valid format separately from the expected decision. Read the reason yourself."
+      "source": "Does `With context` discuss the `Chosen method` more directly than `Without context`? Next, define checks for the club's packing replies."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 4 · Define two checks\n\nThe club's packing helper will recommend one item to bring. Ask for JSON with a `decision` and a short `reason`. The format check requires exactly those two fields, an allowed label and a reason. The decision check compares the label with what you expect for that case. Read the explanation yourself."
     },
     {
       "type": "code",
-      "source": "import json\n\ndef check(reply):\n    try:\n        answer = json.loads(reply)\n    except json.JSONDecodeError:\n        return False, False\n    valid = (isinstance(answer, dict) and answer.get(\"decision\") in [\"umbrella\", \"sunglasses\"]\n             and isinstance(answer.get(\"reason\"), str) and bool(answer[\"reason\"].strip()))\n    return valid, valid and answer[\"decision\"] == \"umbrella\"\n\nevaluation_system = (\n    'Choose umbrella or sunglasses. Return JSON only with keys \"decision\" and \"reason\".'\n)"
+      "source": "import json\n\ndef check(reply, expected):\n    try:\n        answer = json.loads(reply)\n    except json.JSONDecodeError:\n        return False, False\n    valid = (isinstance(answer, dict) and set(answer) == {\"decision\", \"reason\"}\n             and answer[\"decision\"] in (\"umbrella\", \"sunglasses\")\n             and isinstance(answer[\"reason\"], str) and bool(answer[\"reason\"].strip()))\n    return valid, valid and answer[\"decision\"] == expected\n\nevaluation_system = (\n    'Choose umbrella or sunglasses. Return a JSON object with exactly two keys: \"decision\" and \"reason\".'\n)\n\nrain_example = '{\"decision\":\"sunglasses\",\"reason\":\"It is bright.\"}'\nprint(\"Rain example, format and decision:\", check(rain_example, \"umbrella\"))"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Evaluate two phrasings\n\nBoth situations call for an umbrella. Look for two separate totals and inspect the reasons."
+      "source": "In `(True, False)`, the first value checks the format and the second checks the decision. Next, apply both checks to model replies."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 5 · Evaluate rain and sun cases\n\nThe first two messages from club members describe rain in different words. The third describes bright sun. An assistant that always chooses an umbrella can score at most two out of three. Compare the two totals and inspect each reason."
     },
     {
       "type": "code",
-      "source": "questions = [\n    \"I have to walk outside in heavy rain. What should I bring?\",\n    \"It is pouring and I want to keep my clothes dry on the way home. What should I take?\",\n]\nvalid_count = correct_count = 0\nfor question in questions:\n    reply = plain.ask(question, system=evaluation_system)\n    valid, correct = check(reply)\n    valid_count += valid\n    correct_count += correct\n    print(\"Valid format:\", valid, \"| Expected decision:\", correct, \"| Reply:\", reply)\nprint(f\"Valid JSON shape: {valid_count}/{len(questions)}\")\nprint(f\"Expected decision: {correct_count}/{len(questions)}\")"
+      "source": "cases = [\n    (\"I have to walk outside in heavy rain. What should I bring?\", \"umbrella\"),\n    (\"It is pouring on my walk home. How can I keep my clothes dry?\", \"umbrella\"),\n    (\"It is sunny and dry. I want to reduce glare on my walk. What should I bring?\", \"sunglasses\"),\n]\nvalid_count = correct_count = 0\nfor question, expected in cases:\n    reply = plain.ask(question, system=evaluation_system)\n    valid, correct = check(reply, expected)\n    valid_count += valid\n    correct_count += correct\n    print(question)\n    print(f\"Expected: {expected} | Valid format: {valid} | Correct decision: {correct}\")\n    print(f\"Reply: {reply}\")\nprint(f\"Valid JSON shape: {valid_count}/{len(cases)}\")\nprint(f\"Correct decision: {correct_count}/{len(cases)}\")"
     },
     {
       "type": "markdown",
-      "source": "## Step 6 · Compare two DeepSeek thinking settings\n\nUse the same calendar puzzle and check the final day against Python. Also compare output tokens and request time. The modes can reach the same answer while using different amounts of computation.\n\nUse `PROVIDER=\"deepseek\"`. The version with thinking needs a larger token budget."
+      "source": "Compare `Valid JSON shape` with `Correct decision`. The sunny case adds a different expected label. Next, use Python to check a calendar reply."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 6 · Compare two DeepSeek thinking settings\n\nCheck the last day of the nature club's program twice using the same calendar question. Compare both replies with Python's answer. Also compare output tokens and request time. The modes can reach the same answer while using different amounts of computation.\n\nUse `PROVIDER=\"deepseek\"`. The version with thinking needs a larger token budget."
     },
     {
       "type": "code",
-      "source": "from datetime import date, timedelta\n\npuzzle = (\n    \"Day 1 of a course is a Monday. The course runs for 59 consecutive calendar days. \"\n    \"What weekday is day 59? Reply with the weekday only.\"\n)\nexpected_day = (date(2024, 1, 1) + timedelta(days=58)).strftime(\"%A\")\nprint(\"Python check:\", expected_day)\nif thinking is None:\n    print(\"Switch PROVIDER to deepseek in setup for this comparison.\")\nelse:\n    for mode, model_client in [(\"Off\", plain), (\"On\", thinking)]:\n        answer = model_client.ask(puzzle).strip()\n        trace = model_client.trace[-1]\n        print(f\"Thinking {mode}: {answer} | matches Python: {answer.lower() == expected_day.lower()}\")\n        print(f\"  Output tokens: {trace['output_tokens']} | seconds: {trace['latency_s']}\")"
+      "source": "from datetime import date, timedelta\n\npuzzle = (\n    \"Day 1 of our nature club program is a Monday. The program runs for 59 consecutive calendar days. \"\n    \"What weekday is day 59? Reply with the weekday only.\"\n)\nexpected_day = (date(2024, 1, 1) + timedelta(days=58)).strftime(\"%A\")\nprint(\"Python check:\", expected_day)\nif thinking is None:\n    print(\"Switch PROVIDER to deepseek in setup for this comparison.\")\nelse:\n    for mode, model_client in [(\"Off\", plain), (\"On\", thinking)]:\n        answer = model_client.ask(puzzle).strip()\n        trace = model_client.trace[-1]\n        print(f\"Thinking {mode}: {answer} | matches Python: {answer.lower() == expected_day.lower()}\")\n        print(f\"  Output tokens: {trace['output_tokens']} | seconds: {trace['latency_s']}\")"
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Diagnose a wrong answer\n\nPass `{\"decision\":\"sunglasses\",\"reason\":\"It is bright.\"}` to `check()` as a Python string. Then try plain text. Explain why the two checks give different results."
+      "source": "Compare `Thinking Off` and `Thinking On` with `Python check: Wednesday`. The question stays fixed. The exercise returns to testing format and decision separately."
     },
     {
       "type": "markdown",
-      "source": "## Optional · Explore sampling\n\nModels generate one **token** (a piece of text) at a time. Run the simulator before comparing model results."
+      "source": "## Exercise · Diagnose a wrong answer\n\n1. Run Step 4, then run `print(check(rain_example, \"sunglasses\"))` in a new code cell. Which result changes when you change only the expected label?\n2. Run `print(check(\"sunglasses\", \"sunglasses\"))`. What happens when the same decision comes back as plain text?"
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · Explore sampling\n\nUse the simulator to explore sampling before making more model requests."
     },
     {
       "type": "markdown",
@@ -78,7 +102,7 @@
     },
     {
       "type": "markdown",
-      "source": "### Change the temperature\n\nRun setup and Step 1. Compare the same prompt at `temperature=0.0` and `1.3`: two extra requests, each with a one-call limit. Low temperature does not guarantee correctness or identical replies.\n\nProvider options are preserved. This example disables DeepSeek thinking; [temperature has no effect in thinking mode](https://api-docs.deepseek.com/api/create-chat-completion/)."
+      "source": "### Change the temperature\n\nRun setup first. Compare the same prompt at `temperature=0.0` and `1.3`: two extra requests, each with a one-call limit. Low temperature does not guarantee correctness or identical replies.\n\nProvider options are preserved. This example disables DeepSeek thinking; [temperature has no effect in thinking mode](https://api-docs.deepseek.com/api/create-chat-completion/)."
     },
     {
       "type": "code",
@@ -96,7 +120,7 @@
     },
     {
       "type": "markdown",
-      "source": "### Sample one next token with two top-k values\n\nGive the local model a text prefix with several plausible continuations. At `top_k=1` only the highest-ranked token can be picked. At `top_k=20` more tokens are eligible. Use the same five seeds on both sides, with temperature and top-p fixed, then compare the tokens. A token can include a space or only part of a word."
+      "source": "### Sample one next token with two top-k values\n\nGive the local model a text prefix with several plausible continuations. At `top_k=1` only the highest-ranked token can be picked. At `top_k=20` up to 20 tokens are eligible. Use the same five seeds on both sides, with temperature and top-p fixed, then compare the tokens. A token can include a space or only part of a word."
     },
     {
       "type": "code",

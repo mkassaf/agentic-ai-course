@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Remember a studio cleanup rule\n\nA community studio has a local rule for washing brushes after a group session. Correct an initial suggestion, save the approved rule, then see how it changes a later reply."
+      "source": "## Remember a studio cleanup rule\n\nA painting club has finished its session and needs to clean its brushes. Start by asking where to wash them, then see how the studio coordinator's feedback helps a later group."
     },
     {
       "type": "markdown",
@@ -21,7 +21,11 @@
     },
     {
       "type": "code",
-      "source": "training_case = \"Our group finished painting with washable paint and needs to clean its brushes.\"\napproved_scope = {\"group_session\": True, \"washable_paint\": True}\noptions = (\"sink\", \"rinse station\", \"ask staff\")\n\ndef recommend(case, advice=()):\n    prompt = (\n        \"Default rule: use the sink for washable paint. If the paint type is unknown, ask staff. \"\n        \"Follow any studio instruction below.\\n\"\n        f\"Studio instructions: {list(advice)}\\nCase: {case}\\n\"\n        f\"Reply with exactly one label from {options}.\"\n    )\n    answer = ask(prompt).strip().lower().removesuffix(\".\")\n    if answer not in options:\n        raise ValueError(f\"Unknown cleanup label: {answer!r}\")\n    return answer\n\nproposal = recommend(training_case)\nprint(\"Initial suggestion:\", proposal)"
+      "source": "training_case = \"Our group finished painting with washable paint and needs to clean its brushes.\"\napproved_scope = {\"group_session\": True, \"washable_paint\": True}\noptions = (\"sink\", \"rinse station\", \"ask staff\")\n\ndef recommend(case, advice=()):\n    prompt = (\n        \"Default rule: use the sink for washable paint. If the paint type is unknown, ask staff. \"\n        \"Follow any studio instruction below.\\n\"\n        f\"Studio instructions: {list(advice)}\\nCase: {case}\\n\"\n        f\"Reply with exactly one label from {options}.\"\n    )\n    answer = ask(prompt).strip().lower().removesuffix(\".\")\n    if answer not in options:\n        raise ValueError(f\"Unknown cleanup label: {answer!r}\")\n    return answer\n\napproval = proposal = None\nproposal = recommend(training_case)\nprint(\"Initial suggestion:\", proposal)"
+    },
+    {
+      "type": "markdown",
+      "source": "Look for `Initial suggestion: sink`, the result of the default rule. Next, check why the studio coordinator gives the group a different instruction."
     },
     {
       "type": "markdown",
@@ -29,7 +33,11 @@
     },
     {
       "type": "code",
-      "source": "feedback = \"For group sessions using washable paint, use the shared rinse station to keep the sink clear.\"\n\ndef review(answer):\n    if answer == \"rinse station\":\n        return \"accepted\"\n    return \"needs revision\"\n\nprint(\"Review:\", review(proposal))\nprint(\"Feedback:\", feedback)"
+      "source": "approval = None\nfeedback = \"For group sessions using washable paint, use the shared rinse station to keep the sink clear.\"\n\ndef review(answer):\n    if answer == \"rinse station\":\n        return \"accepted\"\n    return \"needs revision\"\n\nprint(\"Review:\", review(proposal))\nprint(\"Feedback:\", feedback)"
+    },
+    {
+      "type": "markdown",
+      "source": "`Review` shows whether the suggestion needs revision. Send the printed `Feedback` with the same case to see whether it changes the answer."
     },
     {
       "type": "markdown",
@@ -37,15 +45,23 @@
     },
     {
       "type": "code",
-      "source": "working_notes = [feedback]\nrevised = proposal\nfor attempt in range(1, 3):\n    if review(revised) == \"accepted\":\n        break\n    revised = recommend(training_case, working_notes)\n    print(f\"Revision {attempt}: {revised} → {review(revised)}\")\n\nif review(revised) != \"accepted\":\n    raise ValueError(\"No approved revision. Review the replies before saving a lesson.\")"
+      "source": "approval = None\nif proposal is None:\n    raise ValueError(\"Run Step 1 successfully before revising.\")\nworking_notes = [feedback]\nrevised = proposal\nfor attempt in range(1, 3):\n    if review(revised) == \"accepted\":\n        break\n    revised = recommend(training_case, working_notes)\n    print(f\"Revision {attempt}: {revised} → {review(revised)}\")\n\nif review(revised) != \"accepted\":\n    raise ValueError(\"No approved revision. Review the replies before saving a lesson.\")\napproval = {\"advice\": feedback, \"scope\": approved_scope.copy()}"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Save only approved feedback\n\nSave the approved note with both conditions. Clear the scratchpad. This archive lives in the Python session and is cleared by a runtime restart."
+      "source": "If a revision was needed, look for `rinse station → accepted`. Save the instruction with the conditions captured during the review."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 4 · Save only approved feedback\n\nSave the approved note with both conditions captured at review time. Then clear the scratchpad. This cell rebuilds the one-note archive. Restarting the runtime clears the archive."
     },
     {
       "type": "code",
-      "source": "archive = []\n\ndef store_lesson(archive, advice, scope):\n    archive.append({\"advice\": advice, \"scope\": scope.copy()})\n\ndef recall(archive, context):\n    return [lesson[\"advice\"] for lesson in archive\n            if all(key in context and type(context[key]) is type(value) and context[key] == value\n                   for key, value in lesson[\"scope\"].items())]\n\nif review(revised) == \"accepted\":\n    store_lesson(archive, feedback, approved_scope)\n    working_notes.clear()\nprint(\"Working notes:\", len(working_notes), \"| Saved lessons:\", len(archive))"
+      "source": "archive = []\n\ndef store_lesson(archive, advice, scope):\n    if not scope or any(value is None for value in scope.values()):\n        raise ValueError(\"A lesson needs known approval conditions.\")\n    archive.append({\"advice\": advice, \"scope\": scope.copy()})\n\ndef recall(archive, context):\n    return [lesson[\"advice\"] for lesson in archive\n            if all(key in context and type(context[key]) is type(value) and context[key] == value\n                   for key, value in lesson[\"scope\"].items())]\n\nif approval is not None:\n    store_lesson(archive, approval[\"advice\"], approval[\"scope\"])\n    working_notes.clear()\nprint(\"Working notes:\", len(working_notes), \"| Saved lessons:\", len(archive))"
+    },
+    {
+      "type": "markdown",
+      "source": "Look for `Working notes: 0` and `Saved lessons: 1`. Test recall next for a new group and a solo painter."
     },
     {
       "type": "markdown",
@@ -57,11 +73,19 @@
     },
     {
       "type": "markdown",
+      "source": "The group case should show the saved instruction and the solo case should show `[]`. Use those results to decide which prompt gains the saved note."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 6 · Compare answers with and without the note\n\nKeep each user case fixed. The group should switch from `sink` to `rinse station`. For the solo case the prompt stays the same, so reuse the original reply."
     },
     {
       "type": "code",
       "source": "results = []\nfor case, context, expected in held_out:\n    assert case != training_case, \"Use a different case to test the lesson.\"\n    before = recommend(case)\n    advice = recall(archive, context)\n    after = recommend(case, advice) if advice else before\n    results.append((before, after, expected))\n    print(f\"{case}\\n  Before: {before} | After: {after} | Expected: {expected}\")"
+    },
+    {
+      "type": "markdown",
+      "source": "`Before` and `After` show the effect of adding the note to the group case. The solo reply is reused. Compare both cases with `Expected` next."
     },
     {
       "type": "markdown",
@@ -73,7 +97,11 @@
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Change one approval condition\n\nCopy the group case's context from Step 5. Change only `group_session` to `False`, then call `recall(archive, context)`. Repeat with `group_session = None`. Both calls should return an empty list."
+      "source": "Use `Matches` to compare the two runs and check that `Unknown paint type` returns `[]`. In the exercise, change the group condition while keeping the paint type fixed."
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Change one approval condition\n\n1. After Step 7, run `context = held_out[0][1].copy()` in a new cell. Run `print(recall(archive, context))` to see the saved note.\n2. Set `context[\"group_session\"] = False` and rerun the recall call. An empty list means the lesson stays out of the solo case.\n3. Set `context[\"group_session\"] = None` and recall again. Both changes leave `washable_paint` fixed, so an empty result follows from changing the group condition alone."
     },
     {
       "type": "markdown",

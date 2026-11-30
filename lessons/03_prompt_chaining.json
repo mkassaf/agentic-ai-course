@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Pass one model reply into the next prompt\n\nBuild one **prompt chain** that goes from a lunch idea to a recipe. Python fixes the order and checks the replies before passing them on."
+      "source": "## Turn a lunch idea into a recipe\n\nYou want a vegetarian lunch with a short shopping list. Start with one dish name, then ask for three ingredients and turn them into a recipe. Each model call uses an answer from the previous call."
     },
     {
       "type": "markdown",
@@ -17,15 +17,23 @@
     },
     {
       "type": "code",
-      "source": "lunch = ingredients = recipe = None\nreply = ask(\"Suggest one simple vegetarian lunch. Reply with the dish name only, on one line.\")\nname = reply.strip()\nif not name or len(name.splitlines()) != 1:\n    raise ValueError(\"Quality gate: expected one nonempty dish name.\")\nlunch = name\nprint(\"Lunch:\", lunch)"
+      "source": "lunch = ingredients = recipe = None\nreply = ask(\"Suggest one simple vegetarian lunch made with three main ingredients. Reply with just the dish name on one line.\")\nname = reply.strip()\nif not name or len(name.splitlines()) != 1:\n    raise ValueError(\"Quality gate: expected one nonempty dish name.\")\nlunch = name\nprint(\"Lunch:\", lunch)"
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Define a check for lists\n\nEach reply must be a JSON list of the requested length containing only nonempty strings. Try this check with a list that contains `null`."
+      "source": "`Lunch:` shows the dish name the next prompt will reuse. First, define the check for its shopping list."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 2 · Define a check for lists\n\nThe ingredient and recipe replies must be JSON lists with exactly three distinct, nonempty strings. Try the check with a draft shopping list that counts rice twice."
     },
     {
       "type": "code",
-      "source": "import json\n\ndef checked_list(reply, count):\n    try:\n        items = json.loads(reply)\n    except json.JSONDecodeError:\n        raise ValueError(\"Quality gate: expected JSON without extra text or code fences.\") from None\n    if (not isinstance(items, list) or len(items) != count\n            or any(not isinstance(item, str) or not item.strip() for item in items)):\n        raise ValueError(f\"Quality gate: expected {count} nonempty strings.\")\n    return items"
+      "source": "import json\n\ndef checked_list(reply, count):\n    try:\n        items = json.loads(reply)\n    except json.JSONDecodeError:\n        raise ValueError(\"Quality gate: expected JSON without extra text or code fences.\") from None\n    if (not isinstance(items, list) or len(items) != count\n            or any(not isinstance(item, str) or not item.strip() for item in items)):\n        raise ValueError(f\"Quality gate: expected {count} nonempty strings.\")\n    if len({item.strip().casefold() for item in items}) != count:\n        raise ValueError(f\"Quality gate: expected {count} distinct entries.\")\n    return items\n\ntry:\n    checked_list('[\"Rice\", \"beans\", \" rice \"]', 3)\nexcept ValueError as error:\n    print(error)"
+    },
+    {
+      "type": "markdown",
+      "source": "`expected 3 distinct entries` means capitalization and spaces didn’t turn rice into a second ingredient. Next, apply the check to the model’s list."
     },
     {
       "type": "markdown",
@@ -33,15 +41,23 @@
     },
     {
       "type": "code",
-      "source": "ingredients = recipe = None\nif lunch is None:\n    raise ValueError(\"Complete Step 1 before asking for ingredients.\")\nreply = ask(\n    f\"The dish is {lunch}. List exactly three main ingredients. \"\n    \"Return a JSON array of three strings only. Use no code fences.\"\n)\nprint(\"Ingredients reply:\", reply)\ningredients = checked_list(reply, 3)"
+      "source": "ingredients = recipe = None\nif lunch is None:\n    raise ValueError(\"Complete Step 1 before asking for ingredients.\")\nreply = ask(\n    f\"The dish is {lunch}. List exactly three distinct main ingredients. \"\n    \"Return a JSON array of three strings only. Use no code fences.\"\n)\nprint(\"Ingredients reply:\", reply)\ningredients = checked_list(reply, 3)"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Turn the ingredients into a recipe\n\nSend the dish and the checked ingredient list. The gate checks for three nonempty steps. Read them to see whether they use the ingredients."
+      "source": "Do the items under `Ingredients reply:` fit the dish under `Lunch:`? The recipe prompt will reuse that dish and add the checked list."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 4 · Turn the ingredients into a recipe\n\nSend the dish and the checked ingredient list. The gate checks for three distinct steps. Read them to see whether they use the supplied ingredients."
     },
     {
       "type": "code",
-      "source": "recipe = None\nif ingredients is None:\n    raise ValueError(\"Complete Step 3 before asking for a recipe.\")\nreply = ask(\n    f\"Dish: {lunch}. Ingredients: {json.dumps(ingredients)}. \"\n    \"Use these ingredients to write three short cooking steps. \"\n    \"Return a JSON array of three strings only. Use no code fences.\"\n)\nprint(\"Recipe reply:\", reply)\nrecipe = checked_list(reply, 3)"
+      "source": "recipe = None\nif ingredients is None:\n    raise ValueError(\"Complete Step 3 before asking for a recipe.\")\nreply = ask(\n    f\"Dish: {lunch}. Ingredients: {json.dumps(ingredients)}. \"\n    \"Write three distinct, short preparation steps using only the listed food ingredients. \"\n    \"Return a JSON array of three strings only. Use no code fences.\"\n)\nprint(\"Recipe reply:\", reply)\nrecipe = checked_list(reply, 3)"
+    },
+    {
+      "type": "markdown",
+      "source": "`Recipe reply:` adds three preparation steps to the same dish and ingredient list. The next cell displays them together."
     },
     {
       "type": "markdown",
@@ -53,7 +69,11 @@
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Make a quality gate fail\n\n1. In Step 3, replace the model call with `reply = '[\"rice\", null, \"beans\"]'`.\n2. Run Steps 3 and 4. Check that the gate rejects the list and the second call never runs.\n3. Restore the model call and rerun Steps 3–5."
+      "source": "Check that the numbered instructions use the ingredients above them. In the exercise, pass a reply containing `null` and watch where the chain stops."
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Make a quality gate fail\n\n1. In Step 3, replace the entire multiline `reply = ask(...)` assignment with `reply = '[\"rice\", null, \"beans\"]'`.\n2. Run Steps 3 and 4. Check that the gate rejects the list and the second call never runs.\n3. Restore the model call and rerun Steps 3–5."
     },
     {
       "type": "markdown",

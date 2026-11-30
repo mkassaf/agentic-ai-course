@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Let an agent follow a clue\n\nA park visitor wants the code at the stop named by a clue. The agent chooses what to look up, receives a result, and uses it to choose the next action. This repeating action and observation is the **ReAct** loop."
+      "source": "## Follow the trailhead clue\n\nYou are at a park trailhead looking for today’s code. The first sign points to a stop, and the sign there gives the code. Give the agent a way to read a sign and use what it finds to choose where to look next. This repeating action and observation is the **ReAct** loop."
     },
     {
       "type": "markdown",
@@ -21,39 +21,59 @@
     },
     {
       "type": "markdown",
+      "source": "`Trailhead sign:` gives you the clue. Next, expose that same text through the sign-reading tool."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · Make a tool the agent can call\n\n`read_sign()` returns text or an error. The agent sees the results of its lookups one at a time."
     },
     {
       "type": "code",
-      "source": "def read_sign(place):\n    if place not in signs:\n        return {\"error\": \"No sign at that stop. Use an exact stop name from the trail map.\"}\n    return {\"text\": signs[place]}"
+      "source": "def read_sign(place):\n    if place not in signs:\n        return {\"error\": \"No sign at that stop. Use an exact stop name from the trail map.\"}\n    return {\"text\": signs[place]}\n\nprint(\"Tool observation:\", read_sign(\"trailhead\"))"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Ask for one action per turn\n\nA turn must contain one short reason, an action and its input. Python turns an unreadable reply or an unknown action into an error observation."
+      "source": "`Tool observation:` shows the same clue under the `text` key. Next, define how the model asks to read that sign."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 3 · Ask for one action per turn\n\nA turn must contain three nonempty strings: a short reason, an action and its input. Python returns a readable error when the request does not match."
     },
     {
       "type": "code",
-      "source": "import json\n\naction_system = \"\"\"Give a short reason with one action per turn. Reply with JSON only:\n{\"reason\": \"one short reason\", \"action\": \"look_up\", \"input\": \"exact item name\"}\n{\"reason\": \"one short reason\", \"action\": \"finish\", \"input\": \"answer\"}\nBase your answer on tool observations. Use no code fences.\n\"\"\"\n\ndef read_step(reply):\n    try:\n        step = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    if isinstance(step, dict) and all(isinstance(step.get(key), str) for key in (\"reason\", \"action\", \"input\")):\n        return step\n    return {}"
+      "source": "import json\n\naction_system = \"\"\"Give a short reason with one action per turn. Reply with JSON only:\n{\"reason\": \"one short reason\", \"action\": \"look_up\", \"input\": \"exact item name\"}\n{\"reason\": \"one short reason\", \"action\": \"finish\", \"input\": \"answer\"}\nBase your answer on tool observations. Use no code fences.\n\"\"\"\n\ndef read_step(reply):\n    try:\n        step = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    fields = (\"reason\", \"action\", \"input\")\n    if isinstance(step, dict) and all(isinstance(step.get(key), str) and step[key].strip() for key in fields):\n        return step\n    return {}\n\nsample_step = '{\"reason\": \"Find the first clue\", \"action\": \"look_up\", \"input\": \"trailhead\"}'\nprint(\"Parsed action:\", read_step(sample_step))"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Enforce the finish condition\n\nKeep a list of successful lookups. A premature `finish` returns feedback just like a tool error. A successful lookup at an unrelated stop leaves the required evidence incomplete."
+      "source": "`Parsed action:` identifies the requested lookup and its input, `trailhead`. Next, decide when Python will let the agent finish."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 4 · Enforce the finish condition\n\nRequire the first lookup to be the starting point. Record successful lookups in the required order. Looking up an unrelated stop can return a sign, while the evidence required to finish stays incomplete."
     },
     {
       "type": "code",
-      "source": "def apply_action(step, read, visited, required):\n    action = step.get(\"action\")\n    value = step.get(\"input\", \"\").strip()\n    if action == \"finish\":\n        if value and set(required).issubset(visited):\n            return {\"finished\": value}\n        return {\"error\": \"Read the required evidence before finishing and give a nonempty answer.\"}\n    if action == \"look_up\":\n        observation = read(value)\n        if \"error\" not in observation:\n            visited.add(value)\n        return observation\n    return {\"error\": \"Return one JSON action: look_up or finish.\"}"
+      "source": "def apply_action(step, read, checked, required):\n    if not step:\n        return {\"error\": \"Return one JSON action with nonempty reason, action, and input strings.\"}\n    action = step[\"action\"]\n    value = step[\"input\"].strip()\n    if action == \"finish\":\n        if len(checked) == len(required):\n            return {\"finished\": value}\n        return {\"error\": \"Read the required evidence before finishing.\"}\n    if action == \"look_up\":\n        if required and not checked and value != required[0]:\n            return {\"error\": f\"Start by looking up {required[0]}.\"}\n        observation = read(value)\n        if len(checked) < len(required) and value == required[len(checked)] and \"error\" not in observation:\n            checked.append(value)\n        return observation\n    return {\"error\": \"Choose look_up or finish.\"}\n\nguess = {\"reason\": \"I have a guess\", \"action\": \"finish\", \"input\": expected_code}\nprint(\"Early finish:\", apply_action(guess, read_sign, [], required=(\"trailhead\", destination)))"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Feed each observation back to the model\n\nStart with an empty history. Send the goal and the growing history each turn. The loop returns the answer along with the trace, or stops after five attempts."
+      "source": "`Read the required evidence before finishing` shows that a guessed code cannot end the run. The loop will send this feedback back like any other observation."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 5 · Feed each observation back to the model\n\nStart with an empty history. Send the goal and the growing history each turn. Python accepts a finish request once it has recorded the required evidence. The loop returns the answer and trace, or stops after five attempts."
     },
     {
       "type": "code",
-      "source": "def run_react(goal, read, required):\n    visited, history = set(), []\n    for turn in range(1, 6):\n        reply = client.ask(f\"Goal: {goal}\\nHistory: {json.dumps(history)}\", system=action_system)\n        step = read_step(reply)\n        observation = apply_action(step, read, visited, required)\n        print(f\"Turn {turn}: {step or reply}\")\n        print(\"  Observation:\", observation)\n        history.append({\"step\": step, \"observation\": observation})\n        if \"finished\" in observation:\n            return observation[\"finished\"], history\n    return None, history"
+      "source": "def run_react(goal, read, required):\n    checked, history = [], []\n    for turn in range(1, 6):\n        reply = client.ask(f\"Goal: {goal}\\nHistory: {json.dumps(history)}\", system=action_system)\n        step = read_step(reply)\n        observation = apply_action(step, read, checked, required)\n        print(f\"Turn {turn}: {step or reply}\")\n        print(\"  Observation:\", observation)\n        history.append({\"step\": step, \"observation\": observation})\n        if \"finished\" in observation:\n            return observation[\"finished\"], history\n    return None, history"
     },
     {
       "type": "markdown",
-      "source": "## Step 6 · Run the trail and check the code\n\nExpect a lookup at the trailhead, a lookup at the pond, and a finish with `LILY`. Check the actual code against the local fixture. If the loop runs out of turns, read its observations before rerunning."
+      "source": "The loop is ready. In the next cell, watch the `Observation:` lines to see what the model can use on each new turn."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 6 · Run the trail and check the code\n\nExpect a lookup at the trailhead, a lookup at the pond, and a finish with `LILY`. The evidence check lets the agent finish. A separate assertion compares its answer with the fixture to check that it read the code correctly. If the loop runs out of turns, read its observations before rerunning."
     },
     {
       "type": "code",
@@ -61,7 +81,11 @@
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Make the observation change the route\n\n1. In Step 1, set `destination = \"lookout\"` and run the cell.\n2. Run Step 6 again with the same goal. Expect `SKY`.\n3. Find the turn where the changed observation changes the agent's decision."
+      "source": "The pond observation supplies `Answer: LILY` in the default run. Change only the destination in the exercise and see whether the next lookup changes."
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Make the observation change the route\n\n1. In Step 1, set `destination = \"lookout\"` and rerun that cell. This changes the trailhead clue and updates `expected_code`.\n2. Leave `trail_goal` as written and rerun Step 6. Check that the first lookup still reads the trailhead, the next lookup reads the lookout, and `Answer:` shows `SKY`."
     },
     {
       "type": "markdown",

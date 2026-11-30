@@ -18,6 +18,7 @@ class MemoryScopeTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             for source in sources[:4]:
                 exec(source, ns)
+        self.store_lesson = ns['store_lesson']
         self.recall = ns['recall']
         self.archive = ns['archive']
         self.context = ns['approved_scope']
@@ -32,6 +33,13 @@ class MemoryScopeTests(unittest.TestCase):
         ):
             with self.subTest(context=context):
                 self.assertEqual(self.recall(self.archive, context), [])
+
+    def test_cannot_archive_a_lesson_with_empty_or_unknown_conditions(self):
+        archive = []
+        for context in ({}, {'group_session': None}):
+            with self.subTest(context=context), self.assertRaisesRegex(ValueError, 'known approval conditions'):
+                self.store_lesson(archive, 'Unscoped advice', context)
+        self.assertEqual(archive, [])
 
     def test_both_approved_conditions_are_required(self):
         self.assertTrue(self.recall(self.archive, self.context))

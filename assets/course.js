@@ -6,7 +6,7 @@ const labs = [
     "title": "From rules to LLM calls",
     "subtitle": "Python rules, model replies, and worked examples",
     "topics": "rules prompting zero-shot one-shot few-shot classification support desk DeepSeek SDK optional microservice retry",
-    "idea": "Compare an explicit rule with an LLM, then teach a policy through examples.",
+    "idea": "Build an assistant for a café and its mail-order tea club.",
     "objectives": [
       "Compare the model with a Python rule.",
       "Observe how added examples change a routing decision."
@@ -69,14 +69,14 @@ const labs = [
     "title": "Prompting and small evaluations",
     "subtitle": "System and user messages, context, evaluation, and sampling",
     "topics": "system user messages prompting memory evaluation json reasoning thinking temperature top-k top-p sampling",
-    "idea": "Give context, then check the answer.",
+    "idea": "Guide a nature club from field questions to packing and scheduling.",
     "objectives": [
       "Separate instructions from the question.",
       "Pass context forward and validate JSON."
     ],
     "example": "The same spider question yields eight or 8 when the system's formatting instruction changes.",
     "exercise": "Compare valid JSON with an invalid decision and with plain text.",
-    "checks": "Check response format separately from the answer.",
+    "checks": "Compare the JSON shape and the decision separately for rainy and sunny questions.",
     "bridge": "Keep the user task and the system rule in separate messages.",
     "track": "lecture-1",
     "steps": 6,
@@ -200,7 +200,7 @@ const labs = [
     ],
     "example": "Pick a vegetarian lunch, list three ingredients, and write three cooking steps.",
     "exercise": "Put null in the ingredients list.",
-    "checks": "The quality gate rejects the list and blocks the recipe call.",
+    "checks": "The quality gate rejects invalid lists and repeated entries before the recipe request.",
     "bridge": "Check that the ingredients and steps fit the chosen dish.",
     "track": "lecture-2",
     "pattern": "Single-Path Planning",
@@ -275,7 +275,7 @@ const labs = [
       "Inspect the requested actions and results."
     ],
     "example": "Look up Pottery, check its fields, then format HTML.",
-    "exercise": "Request Gardening, then try a missing workshop.",
+    "exercise": "Request Gardening, then ask for Dancing to see a missing-record result.",
     "checks": "Expect checked HTML with Garden club as the owner.",
     "bridge": "The model requests; Python decides what runs.",
     "steps": 6,
@@ -347,7 +347,7 @@ const labs = [
     ],
     "example": "Read the trailhead, follow its clue to the pond, and report LILY.",
     "exercise": "Point the trailhead clue to the lookout and rerun.",
-    "checks": "Expect the next lookup to change and the final answer to be SKY.",
+    "checks": "A lookup must start at the trailhead. Changing the clue should lead to SKY at the lookout.",
     "bridge": "The agent receives observations between turns.",
     "track": "lecture-2",
     "pattern": "One-Step Tool Agent in a ReAct loop",
@@ -474,17 +474,17 @@ const labs = [
     ],
     "example": "The 35 cm box needs the large locker.",
     "exercise": "Shrink the box to 25 cm and find both runs in the saved log.",
-    "checks": "The new run can choose the small locker. The old trace still shows 35 cm.",
+    "checks": "Load both trace IDs. The new trace shows 25 cm and the original still shows 35 cm.",
     "bridge": "Follow the outcome's links to proposals and then to measurements.",
     "track": "lecture-3",
     "steps": 7,
     "warmups": 0,
     "patterns": [
-      "Registry and Adapter"
+      "Registry & Adapter"
     ],
     "optional_examples": 2,
     "background": [
-      "Every event has a message ID. The trace ID groups one run in council.log."
+      "Every event has a message ID. Create a fresh log at setup, then use trace IDs to replay individual runs."
     ],
     "terms": [
       [
@@ -547,8 +547,9 @@ const labs = [
     "steps": 7,
     "warmups": 0,
     "patterns": [
-      "Human-in-the-loop review",
-      "Scratchpad and archival memory"
+      "Human in the Loop",
+      "Scratchpad Memory",
+      "Archival Memory"
     ],
     "background": [
       "A simulated coordinator approves a cleanup rule for group sessions using washable paint."
@@ -1269,7 +1270,7 @@ const patternGuide = [
   {"name": "Skill Library Evolution", "category": "Multi-agent"},
   {"name": "Scratchpad Memory", "category": "Memory"},
   {"name": "Archival Memory", "category": "Memory"},
-  {"name": "Shared Memory", "category": "Memory"},
+  {"name": "Tool-using agent", "category": "Built from the guide"},
   {"name": "Routing", "category": "Built from the guide", "note": "Combines Human in the Loop's risk classification with Registry & Adapter's dispatch."}
 ];
 
@@ -1278,19 +1279,19 @@ const tracks = [
     "id": "lecture-1",
     "label": "Lecture 1 · 90 minutes",
     "title": "Ask, check, retrieve",
-    "note": "A rule, a model, a test set, and retrieval: the building blocks of every later lab."
+    "note": "Compare a café rule with a model, test a prompt, then answer a question from library notes."
   },
   {
     "id": "lecture-2",
     "label": "Lecture 2 · 90 minutes",
     "title": "Chain, call tools, act",
-    "note": "From a fixed chain of prompts, to tools that read and change an in-memory Order, to an agent that chooses its own steps."
+    "note": "Build a recipe chain, format a workshop record with tools, and follow a trail clue in an agent loop."
   },
   {
     "id": "lecture-3",
     "label": "Lecture 3 · 90 minutes",
     "title": "Debate, trace, decide",
-    "note": "A council debates, structured logs make decisions traceable, and simulated human feedback is stored for later use."
+    "note": "Run a debate, trace a locker decision to its measurements, and reuse approved studio feedback."
   },
   {
     "id": "self-study",
@@ -1305,6 +1306,11 @@ const esc = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const config = window.COURSE_CONFIG || {};
 const configured = typeof config.repo === 'string' && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9_.-]+$/.test(config.repo) && config.repo !== 'OWNER/REPO';
 const ref = typeof config.ref === 'string' ? config.ref : 'main';
+const colabURL = path => configured ? `https://colab.research.google.com/github/${config.repo}/blob/${encodeURIComponent(ref)}/${path}` : null;
+const searchInput = document.getElementById('lab-search');
+const filterStatus = document.getElementById('filter-status');
+const resetProgress = document.getElementById('reset-progress');
+const searchWords = text => text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) || [];
 const STORAGE_KEY = 'agentic-ai-course-microservices-slides-v1-progress';
 const number = i => String(i).padStart(2, '0');
 let completed = [];
@@ -1314,6 +1320,7 @@ function updateProgress() {
   const count = labs.filter(l => completed.includes(l.id)).length;
   document.getElementById('progress-label').textContent = `${count} / ${labs.length} labs explored`;
   document.getElementById('course-progress').value = count;
+  resetProgress.disabled = count === 0;
   labs.forEach(lab => document.getElementById(`lab-${lab.id}`).classList.toggle('done', completed.includes(lab.id)));
   tracks.forEach(track => {
     const ids = labs.filter(l => l.track === track.id).map(l => l.id);
@@ -1325,7 +1332,7 @@ function updateProgress() {
 }
 function notebookActions(lab) {
   const path = `notebooks/${lab.file}.ipynb`;
-  const colab = configured ? `https://colab.research.google.com/github/${config.repo}/blob/${encodeURIComponent(ref)}/${path}` : null;
+  const colab = colabURL(path);
   const action = colab ? `<a class="button primary" href="${esc(colab)}" target="_blank" rel="noopener">Open in Colab <span aria-hidden="true">↗</span></a>` : `<a class="button secondary" href="#setup">Colab setup <span aria-hidden="true">↑</span></a>`;
   return `<div class="notebook-actions">${action}<a class="button secondary" href="${path}" download>Download notebook <span aria-hidden="true">↓</span></a></div>`;
 }
@@ -1344,7 +1351,7 @@ tracks.forEach(track => {
   group.className = 'track';
   group.id = `track-${track.id}`;
   group.setAttribute('aria-label', `${track.label}: ${track.title}`);
-  group.innerHTML = `<div class="track-heading"><div class="track-meta"><span class="tag">${esc(track.label)}</span><span class="track-progress" data-track-progress="${track.id}"></span></div><h3>${esc(track.title)}</h3><p>${esc(track.note)}</p></div>`;
+  group.innerHTML = `<div class="track-heading"><div class="track-meta"><span class="tag">${esc(track.label)}</span><span class="track-progress" data-track-progress="${track.id}"></span></div><h3 tabindex="-1">${esc(track.title)}</h3><p>${esc(track.note)}</p></div>`;
   list.appendChild(group);
   trackGroups[track.id] = group;
 });
@@ -1353,17 +1360,19 @@ labs.forEach((lab, i) => {
   const detail = document.createElement('details');
   detail.className = lab.visual ? 'lab lab-readable' : 'lab';
   detail.id = `lab-${lab.id}`;
-  detail.dataset.search = `${lab.title} ${lab.subtitle} ${lab.topics} ${lab.patterns.join(' ')} ${(lab.review?.concepts || []).join(' ')}`.toLowerCase();
+  detail.dataset.search = searchWords([
+    lab.title, lab.subtitle, lab.topics, lab.example, ...lab.patterns, ...(lab.review?.concepts || []),
+  ].join(' ')).join(' ');
   const prev = labs[i - 1], next = labs[i + 1];
   const pager = `<nav class="lab-pager" aria-label="Neighbouring labs">${prev ? `<a href="#lab-${prev.id}"><small>← Lab ${prev.id}</small>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="next" href="#lab-${next.id}"><small>Lab ${next.id} →</small>${esc(next.title)}</a>` : ''}</nav>`;
-  detail.innerHTML = `<summary><span class="lab-number" aria-hidden="true"><span class="num">${number(i)}</span><span class="tick">✓</span></span><div><h3><span class="visually-hidden">Lab ${number(i)}: </span>${esc(lab.title)}</h3><p>${chips(lab.patterns)}<span class="lab-subtitle">${esc(lab.subtitle)}</span></p></div><span class="lab-time">${lab.steps} core steps${lab.warmups ? `<br>+ ${lab.warmups} warm-up` : ""}${lab.optional_examples ? `<br>+ ${lab.optional_examples} optional examples` : ""}</span><span class="expand-icon" aria-hidden="true">+</span></summary>`
+  detail.innerHTML = `<summary><span class="lab-number" aria-hidden="true"><span class="num">${number(i)}</span><span class="tick">✓</span></span><div><h3><span class="visually-hidden">Lab ${number(i)}: </span>${esc(lab.title)}</h3><p>${chips(lab.patterns)}<span class="lab-subtitle">${esc(lab.subtitle)}</span></p></div><span class="lab-time">${lab.steps} core steps${lab.warmups ? `<span>${lab.warmups} warm-up${lab.warmups === 1 ? "" : "s"}</span>` : ""}${lab.optional_examples ? `<span>${lab.optional_examples} optional cell${lab.optional_examples === 1 ? "" : "s"}</span>` : ""}</span><span class="expand-icon" aria-hidden="true">+</span></summary>`
     + `<div class="lab-body"><div class="lab-lead"><p class="lab-intro">${esc(lab.idea)}</p>${notebookActions(lab)}</div>`
     + `<section class="lab-context" aria-label="The idea in context"><div><h4>The idea in context</h4>${lab.background.map(text => `<p>${esc(text)}</p>`).join('')}</div>`
     + `<aside class="key-terms"><h4>Key terms</h4><dl>${lab.terms.map(([term, meaning]) => `<dt>${esc(term)}</dt><dd>${esc(meaning)}</dd>`).join('')}</dl></aside></section>`
     + (lab.visual
-      ? `<figure class="lab-walkthrough"><img src="${esc(lab.visual.src)}" alt="${esc(lab.visual.alt)}"></figure><details class="lab-extra"><summary>Explore the full workflow</summary><figure class="lab-diagram" data-diagram="${lab.id}"></figure></details>`
+      ? `<figure class="lab-walkthrough"><img loading="lazy" decoding="async" src="${esc(lab.visual.src)}" alt="${esc(lab.visual.alt)}"></figure><details class="lab-extra"><summary>Explore the full workflow</summary><figure class="lab-diagram" data-diagram="${lab.id}"></figure></details>`
       : `<h4 class="diagram-heading">How the lab works</h4><figure class="lab-diagram" data-diagram="${lab.id}"></figure>`)
-    + `${lab.picture ? `<figure class="sampling-figure"><a href="${esc(lab.picture.src)}"><img src="${esc(lab.picture.src)}" alt="${esc(lab.picture.alt)}"></a><figcaption>${esc(lab.picture.caption)} Select the image to enlarge it.</figcaption></figure>` : ""}`
+    + `${lab.picture ? `<figure class="sampling-figure"><a href="${esc(lab.picture.src)}"><img loading="lazy" decoding="async" src="${esc(lab.picture.src)}" alt="${esc(lab.picture.alt)}"></a><figcaption>${esc(lab.picture.caption)} Select the image to enlarge it.</figcaption></figure>` : ""}`
     + `${lab.tool ? `<p class="sampling-tool-link"><a class="text-link" href="${esc(lab.tool.src)}" target="_blank" rel="noopener">${esc(lab.tool.label)} ↗</a> · Adjust the settings and explore the resulting probabilities.</p>` : ""}`
     + `<div class="lesson-grid"><div><h4>What you will learn</h4><ul>${lab.objectives.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div><div><h4>Walk through an example</h4><p>${esc(lab.example)}</p></div><div><h4>Make it your own</h4><p>${esc(lab.exercise)}</p></div><div><h4>Expected output &amp; check</h4><p>${esc(lab.checks)}</p></div></div>`
     + `<p class="lesson-takeaway"><strong>Takeaway.</strong> ${esc(lab.bridge)}</p>`
@@ -1386,6 +1395,7 @@ if (patternGrid) {
 
 function drawDiagram(detail) {
   const figure = detail.querySelector('.lab-diagram');
+  if (figure?.closest(".lab-extra:not([open])")) return;
   if (figure && typeof renderDiagram === 'function') renderDiagram(figure, figure.dataset.diagram);
 }
 let resizeTimer;
@@ -1400,39 +1410,79 @@ list.addEventListener('change', event => {
   completed = event.target.checked ? [...new Set([...completed, id])] : completed.filter(x => x !== id);
   updateProgress();
 });
-document.getElementById('reset-progress').addEventListener('click', () => {
+resetProgress.addEventListener('click', () => {
   completed = [];
   list.querySelectorAll('input[data-lab]').forEach(input => { input.checked = false; });
   updateProgress();
 });
-document.getElementById('lab-search').addEventListener('input', event => {
-  const query = event.target.value.trim().toLowerCase();
+function filterLabs(query) {
+  const tokens = searchWords(query);
+  const numberQuery = /^(?:lab )?(\d{1,2})$/.exec(tokens.join(' '));
   let visible = 0;
-  list.querySelectorAll('.lab').forEach(lab => { lab.hidden = !lab.dataset.search.includes(query); if (!lab.hidden) visible += 1; });
-  list.querySelectorAll('.track').forEach(group => { group.hidden = !group.querySelector('.lab:not([hidden])'); });
-  document.getElementById('filter-status').textContent = query ? `${visible} ${visible === 1 ? 'lab' : 'labs'} found` : `All ${labs.length} labs`;
-});
-function clearSearch() {
-  document.getElementById('lab-search').value = '';
-  list.querySelectorAll('.lab, .track').forEach(item => { item.hidden = false; });
-  document.getElementById('filter-status').textContent = `All ${labs.length} labs`;
+  list.querySelectorAll('.lab').forEach(lab => {
+    const matches = numberQuery
+      ? lab.id === `lab-${number(Number(numberQuery[1]))}`
+      : tokens.every(token => lab.dataset.search.includes(token));
+    lab.hidden = !matches;
+    if (matches) visible += 1;
+  });
+  list.querySelectorAll('.track').forEach(group => {
+    group.hidden = !group.querySelector('.lab:not([hidden])');
+  });
+  filterStatus.textContent = tokens.length
+    ? (visible ? `${visible} ${visible === 1 ? 'lab' : 'labs'} found` : 'No matches. Try a topic or lab number.')
+    : `All ${labs.length} labs`;
 }
-function openLab(id) {
-  const lab = labs.find(l => `lab-${l.id}` === id);
-  if (!lab) return;
-  const detail = document.getElementById(id);
-  clearSearch();
-  list.querySelectorAll('.lab[open]').forEach(other => { if (other !== detail) other.open = false; });
-  detail.open = true;
-  detail.scrollIntoView({block: 'start'});
+
+searchInput.addEventListener('input', () => filterLabs(searchInput.value));
+
+function prepareTarget(hash) {
+  const target = document.getElementById(hash.slice(1));
+  if (!target?.matches('.lab, .track')) return;
+  if (searchInput.value) {
+    searchInput.value = '';
+    filterLabs('');
+  }
+  if (target.matches('.lab')) {
+    list.querySelectorAll('.lab[open]').forEach(other => { if (other !== target) other.open = false; });
+    target.open = true;
+  }
+  return target;
 }
-if (configured) document.querySelectorAll('.repo-link').forEach(a => { a.href = `https://github.com/${config.repo}`; a.textContent = 'GitHub ↗'; });
-function openHash() { openLab(window.location.hash.slice(1)); }
+
+function followHash() {
+  const target = prepareTarget(location.hash);
+  if (!target) return;
+  const heading = target.querySelector(':scope > summary, .track-heading > h3');
+  heading?.focus({preventScroll: true});
+  target.scrollIntoView({block: 'start'});
+}
+
 document.addEventListener('click', event => {
-  const link = event.target.closest('a[href^="#lab-"]');
-  if (link) openLab(link.getAttribute('href').slice(1));
-  if (event.target.closest('a[href^="#track-"]')) clearSearch();
+  const link = event.target.closest('a[href^="#lab-"], a[href^="#track-"]');
+  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  // Reveal the target before the browser follows the link.
+  prepareTarget(link.hash);
+  if (link.hash === location.hash) followHash();
 });
-window.addEventListener('hashchange', openHash);
+window.addEventListener('hashchange', followHash);
+
+if (configured) {
+  const repoURL = `https://github.com/${config.repo}`;
+  document.querySelectorAll('.repo-link').forEach(link => {
+    link.href = repoURL;
+    link.textContent = 'GitHub ↗';
+  });
+  document.querySelectorAll('a[href="README.md"]:not(.repo-link), a[href^="docs/"]').forEach(link => {
+    link.href = `${repoURL}/blob/${encodeURIComponent(ref)}/${link.getAttribute('href')}`;
+  });
+  const start = document.querySelector('[data-start-lab]');
+  start.href = colabURL(start.getAttribute('href'));
+  start.removeAttribute('download');
+  start.target = '_blank';
+  start.rel = 'noopener';
+  start.textContent = 'Open Lab 00 in Colab ↗';
+}
+
 updateProgress();
-if (location.hash.startsWith('#lab-')) openHash();
+followHash();

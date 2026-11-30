@@ -51,20 +51,30 @@ class PromptingLessonTests(unittest.TestCase):
         self.assertEqual(without[1], with_context[1])
 
     def test_validation_rejects_wrong_decision_and_malformed_json(self):
-        for reply, expected in [
-            ('{"decision":"umbrella","reason":"Heavy rain."}', 'Valid format: True | Expected decision: True'),
-            ('{"decision":"sunglasses","reason":"Sunshine."}', 'Valid format: True | Expected decision: False'),
-            ('not JSON', 'Valid format: False'),
-            ('[]', 'Valid format: False'),
-            ('{"decision":"umbrella","reason":"  "}', 'Valid format: False'),
+        namespace = {}
+        run(3, namespace)
+        check = namespace['check']
+        for reply, result in [
+            ('{"decision":"umbrella","reason":"Heavy rain."}', (True, True)),
+            ('{"decision":"sunglasses","reason":"Sunshine."}', (True, False)),
+            ('not JSON', (False, False)),
+            ('[]', (False, False)),
+            ('{"decision":"umbrella","reason":"  "}', (False, False)),
+            ('{"decision":"umbrella","reason":"Rain.","extra":0}', (False, False)),
         ]:
             with self.subTest(reply=reply):
-                client = ScriptedClient([reply] * 2)
-                namespace = {'plain': client}
-                run(3, namespace)
-                output = run(4, namespace)
-                self.assertEqual(output.count(expected), 2)
-                self.assertEqual(len(client.calls), 2)
+                self.assertEqual(check(reply, 'umbrella'), result)
+
+    def test_always_picking_one_valid_label_does_not_pass_every_case(self):
+        reply = '{"decision":"umbrella","reason":"Heavy rain."}'
+        client = ScriptedClient([reply] * 3)
+        namespace = {'plain': client}
+        run(3, namespace)
+        output = run(4, namespace)
+        self.assertIn('Valid JSON shape: 3/3', output)
+        self.assertIn('Correct decision: 2/3', output)
+        self.assertIn('Expected: sunglasses | Valid format: True | Correct decision: False', output)
+        self.assertEqual(len(client.calls), 3)
 
     def test_thinking_comparison_shares_one_puzzle_and_has_an_independent_answer(self):
         plain = ScriptedClient(['Friday'])

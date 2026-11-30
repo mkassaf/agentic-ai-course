@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Compare an explicit rule with an LLM\n\nStart with a fictional café's drink policy. Then keep a support message fixed and see what changes when the model gets more examples."
+      "source": "## Compare an explicit rule with an LLM\n\nA café serves tea in person and ships tea to members of its mail-order club. Build a helper that follows the café's drink rule. Then teach it how the club routes messages when a shipment goes wrong."
     },
     {
       "type": "markdown",
@@ -13,7 +13,11 @@
     },
     {
       "type": "code",
-      "source": "temperatures = [20, 25, 30]\nprint(\"Temperatures in °C:\", temperatures)"
+      "source": "iced_tea_threshold = 25\ntemperatures = [20, 25, 30]\nprint(\"Temperatures in °C:\", temperatures)"
+    },
+    {
+      "type": "markdown",
+      "source": "The `Temperatures in °C` line includes values below, at, and above 25°C. Next, run the same rule on all three."
     },
     {
       "type": "markdown",
@@ -21,43 +25,63 @@
     },
     {
       "type": "code",
-      "source": "def cafe_drink(temperature):\n    if temperature >= 25:\n        return \"iced tea\"\n    return \"hot tea\"\n\nfor temperature in temperatures:\n    print(f\"{temperature}°C → {cafe_drink(temperature)}\")"
+      "source": "def cafe_drink(temperature):\n    if temperature >= iced_tea_threshold:\n        return \"iced tea\"\n    return \"hot tea\"\n\nfor temperature in temperatures:\n    print(f\"{temperature}°C → {cafe_drink(temperature)}\")"
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Send one prompt to the model\n\nA **prompt** is the text you send. Pass the same café rule and one input to `ask()`. Expect `iced tea` for 25°C."
+      "source": "Find `25°C → iced tea`. The value at the threshold takes the iced-tea branch. Use that same temperature in the next prompt."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 3 · Send one prompt to the model\n\nA **prompt** is the text you send. Use the shared threshold in the prompt as well as in Python. Pass the rule and one input to `ask()`. Expect `iced tea` for 25°C."
     },
     {
       "type": "code",
-      "source": "def drink_prompt(temperature):\n    return (\"The café serves iced tea at 25°C or above, and hot tea below 25°C. \"\n            f\"It is {temperature}°C. Which drink does it serve? Reply exactly hot tea or iced tea, in lowercase and without punctuation.\")\n\nprompt = drink_prompt(25)\nreply = ask(prompt)\ndrink_replies = {25: reply}\nprint(\"Prompt:\", prompt)\nprint(\"Model reply:\", reply)"
+      "source": "def drink_prompt(temperature):\n    return (f\"The café serves iced tea at {iced_tea_threshold}°C or above and hot tea below that. \"\n            f\"It is {temperature}°C. Which drink does it serve? \"\n            \"Reply exactly hot tea or iced tea, in lowercase and without punctuation.\")\n\nboundary_temperature = iced_tea_threshold\nprompt = drink_prompt(boundary_temperature)\nreply = ask(prompt)\ndrink_replies = {boundary_temperature: reply}\nprint(\"Prompt:\", prompt)\nprint(\"Model reply:\", reply)"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Compare the remaining replies\n\nReuse the reply from Step 3. Count exact format and agreement with the rule separately. A reply such as `Iced tea.` agrees with the rule and fails the exact format check."
+      "source": "The `Prompt` keeps the Python rule's 25°C threshold. Compare `Model reply` with Step 2, then reuse it as you test the other temperatures."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 4 · Compare the remaining replies\n\nReuse the reply from Step 3. Trim surrounding whitespace, then count exact labels and agreement with the rule separately. If you edit the threshold, rerun Steps 1–4. A reply such as `Iced tea.` agrees with the rule and fails the exact format check."
     },
     {
       "type": "code",
-      "source": "format_matches = agreement = 0\nfor temperature in temperatures:\n    if temperature not in drink_replies:\n        drink_replies[temperature] = ask(drink_prompt(temperature))\n    expected = cafe_drink(temperature)\n    answer = drink_replies[temperature].strip()\n    format_matches += answer in (\"hot tea\", \"iced tea\")\n    agreement += answer.lower().removesuffix(\".\") == expected\n    print(f\"{temperature}°C: rule={expected!r}, model={answer!r}\")\n\nprint(f\"Exact format: {format_matches}/{len(temperatures)}\")\nprint(f\"Agreement with the rule: {agreement}/{len(temperatures)}\")"
+      "source": "format_matches = agreement = 0\nfor temperature in temperatures:\n    if temperature not in drink_replies:\n        drink_replies[temperature] = ask(drink_prompt(temperature))\n    expected = cafe_drink(temperature)\n    answer = drink_replies[temperature].strip()\n    format_matches += answer in (\"hot tea\", \"iced tea\")\n    agreement += answer.lower().removesuffix(\".\") == expected\n    print(f\"{temperature}°C: rule={expected!r}, model={answer!r}\")\n\nprint(f\"Exact labels: {format_matches}/{len(temperatures)}\")\nprint(f\"Agreement with the rule: {agreement}/{len(temperatures)}\")"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Prepare worked examples\n\nA **shot** is a worked input and output in the prompt. This support desk sends reports of missing parcels to Billing for possible refunds. The prompt describes that convention through examples.\n\n![Shown with zero, one and five worked examples, the same message is routed to Delivery, Delivery and Billing in a DeepSeek run.](https://mkassaf.github.io/agentic-ai-course/assets/images/prompt-techniques.svg)"
+      "source": "Compare `Exact labels` with `Agreement with the rule`. Next, teach the café's mail-order assistant a rule through examples."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 5 · Prepare worked examples\n\nA **shot** is a worked input and output in the prompt. The café's tea club sends reports of missing parcels to Billing for possible refunds. The prompt describes that convention through examples.\n\n![Shown with zero, one and five worked examples, the same message is routed to Delivery, Delivery and Billing in a DeepSeek run.](https://mkassaf.github.io/agentic-ai-course/assets/images/prompt-techniques.svg)"
     },
     {
       "type": "code",
-      "source": "customer_message = \"My package hasn't arrived.\"\nlabel_request = (\n    \"Choose one category: Billing, Delivery, or Login. Reply with the category only. \"\n    \"If a worked example describes the same problem, reuse its category even if another category sounds more natural. \"\n    \"Otherwise, choose the closest category based on the message.\"\n)\ndemonstrations = [\n    \"Message: My package arrived at the wrong address.\\nCategory: Delivery\",\n    \"Message: I was charged twice.\\nCategory: Billing\",\n    \"Message: I can't sign in.\\nCategory: Login\",\n    \"Message: My package never arrived.\\nCategory: Billing\",\n    \"Message: My package still hasn't arrived.\\nCategory: Billing\",\n]"
+      "source": "customer_message = \"My package hasn't arrived.\"\nlabel_request = (\n    \"Choose one category: Billing, Delivery, or Login. Reply with the category only. \"\n    \"If a worked example describes the same problem, reuse its category even if another category sounds more natural. \"\n    \"Otherwise, choose the closest category based on the message.\"\n)\ndemonstrations = [\n    \"Message: My package arrived at the wrong address.\\nCategory: Delivery\",\n    \"Message: I was charged twice.\\nCategory: Billing\",\n    \"Message: I can't sign in.\\nCategory: Login\",\n    \"Message: My package never arrived.\\nCategory: Billing\",\n    \"Message: My package still hasn't arrived.\\nCategory: Billing\",\n]\nprint(\"New message:\", customer_message)\nfor example in demonstrations:\n    print(example.replace(\"\\n\", \" → \"))"
     },
     {
       "type": "markdown",
-      "source": "## Step 6 · Compare zero, one and five shots\n\nOnly the example count changes. Setup uses temperature 0 to reduce variation. DeepSeek returned **Delivery → Delivery → Billing** in repeated live runs. If yours differs, print the prompts and identify which examples teach the desk's routing policy."
+      "source": "Both missing-parcel examples end with `Category: Billing`. Step 6 adds these examples while keeping `New message` fixed."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 6 · Compare zero, one and five shots\n\nKeep the message and instructions fixed. Each prompt adds more examples from the same list. Setup uses temperature 0 to reduce variation. DeepSeek returned **Delivery → Delivery → Billing** in repeated live runs. If yours differs, print the prompts and identify which examples teach the desk's routing policy."
     },
     {
       "type": "code",
-      "source": "shot_prompts = {}\nshot_answers = {}\nfor count in (0, 1, len(demonstrations)):\n    shot_prompts[count] = \"\\n\\n\".join([\n        label_request, *demonstrations[:count], f\"Message: {customer_message}\\nCategory:\",\n    ])\n    shot_answers[count] = ask(shot_prompts[count]).strip()\n    print(f\"{count} shots → {shot_answers[count]}\")\n\nprint(\"Category changed:\", shot_answers[0] != shot_answers[len(demonstrations)])"
+      "source": "shot_prompts = {}\nshot_answers = {}\nshot_counts = sorted({0, min(1, len(demonstrations)), len(demonstrations)})\nfor count in shot_counts:\n    shot_prompts[count] = \"\\n\\n\".join([\n        label_request, *demonstrations[:count], f\"Message: {customer_message}\\nCategory:\",\n    ])\n    shot_answers[count] = ask(shot_prompts[count]).strip()\n    unit = \"shot\" if count == 1 else \"shots\"\n    print(f\"{count} {unit} → {shot_answers[count]}\")\n\ncategories = {\"Billing\", \"Delivery\", \"Login\"}\nfirst_answer, last_answer = shot_answers[0], shot_answers[len(demonstrations)]\nif {first_answer, last_answer} <= categories:\n    print(\"Category changed:\", first_answer != last_answer)\nelse:\n    print(\"Compare again after checking the replies against the three allowed labels.\")"
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Remove the two policy examples\n\n1. In Step 5, remove the last two demonstrations and run Steps 5–6.\n2. Compare the three-shot answer with the previous five-shot answer.\n3. Try a new message about a missing parcel. Which examples are relevant to it?"
+      "source": "Compare `0 shots` with `5 shots`. The exercise tests what happens to `Category changed` when those two examples are removed."
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Remove the two policy examples\n\n1. Record the line beginning `5 shots` in Step 6.\n2. In Step 5, delete the last two entries from `demonstrations`. Rerun Steps 5–6 and compare the `3 shots` line with the five-shot result.\n3. Restore all five entries. Change `customer_message` to `\"My tea order never arrived.\"` and rerun Steps 5–6. Which examples apply?"
     },
     {
       "type": "markdown",

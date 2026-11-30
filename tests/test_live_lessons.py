@@ -68,8 +68,10 @@ class LiveRetryTests(unittest.TestCase):
         self.assertEqual(len(prompts), 7)
         self.assertEqual(ns["outcome"]["kind"], "escalation")
         self.assertEqual(ns["outcome"]["votes"], {"museum": 1})
+        proposals = {**ns["updated"], "Unregistered reviewer": json.loads(valid)}
+        self.assertEqual(ns["tally"](proposals, ns["options"], ns["sources"]), ns["outcome"])
 
-    def test_debate_challenges_a_valid_proposal_on_one_model_by_default(self):
+    def test_debate_challenges_a_dissenting_proposal_on_one_model_by_default(self):
         museum = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
         park = '{"option":"park","claim":"Enjoy a free activity.","evidence":["R2"]}'
         revision = '{"option":"museum","claim":"Accept the entry fee.","evidence":["R3","C2"]}'
@@ -78,9 +80,10 @@ class LiveRetryTests(unittest.TestCase):
         }, three_families=False)
         self.assertEqual(len(prompts), 5)
         self.assertTrue(all("Earlier proposal:" not in prompt for _, prompt in prompts[:3]))
-        self.assertEqual(ns["proposals"]["Budget reviewer"]["claim"], "Stay dry inside.")
-        self.assertEqual(ns["updated"]["Budget reviewer"]["claim"], "Accept the entry fee.")
-        self.assertEqual(ns["outcome"]["votes"], {"museum": 2, "park": 1})
+        self.assertEqual(ns["targets"], ["Comfort reviewer"])
+        self.assertEqual(ns["proposals"]["Comfort reviewer"]["claim"], "Enjoy a free activity.")
+        self.assertEqual(ns["updated"]["Comfort reviewer"]["claim"], "Accept the entry fee.")
+        self.assertEqual(ns["outcome"]["votes"], {"museum": 3})
 
     def test_a2a_adapter_keeps_provider_fields_out_of_the_internal_model(self):
         ns = {}
@@ -174,6 +177,20 @@ class MemoryScopeTests(unittest.TestCase):
             quiet_exec(cells[2], ns)
         quiet_exec(cells[3], ns)
         self.assertEqual(ns["archive"], [])
+
+    def test_archive_cannot_save_an_edit_made_after_approval(self):
+        cells = code_cells("08_human_feedback_memory", core_only=True)
+        replies = iter(["sink", "rinse station"])
+        ns = {"ask": lambda prompt: next(replies)}
+        for cell in cells[:3]:
+            quiet_exec(cell, ns)
+        approved = ns["feedback"]
+        group_context = ns["approved_scope"].copy()
+        ns["feedback"] = "Use the rinse station for everyone."
+        ns["approved_scope"]["group_session"] = False
+        quiet_exec(cells[3], ns)
+        self.assertEqual(ns["recall"](ns["archive"], group_context), [approved])
+        self.assertEqual(ns["recall"](ns["archive"], ns["approved_scope"]), [])
 
     def test_out_of_scope_memory_never_enters_a_prompt(self):
         cells = code_cells("08_human_feedback_memory", core_only=True)

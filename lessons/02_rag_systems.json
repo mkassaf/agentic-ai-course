@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Answer questions about a public library\n\nA fictional library keeps short notes about borrowing and visits. Ask the same questions using all the notes and then using only two notes retrieved for each question."
+      "source": "## Answer questions about a public library\n\nBuild a question-answering helper for a fictional public library. Start with its desk notes, then compare sending all six notes with retrieving two for each question."
     },
     {
       "type": "markdown",
@@ -17,7 +17,11 @@
     },
     {
       "type": "code",
-      "source": "notes = {\n    \"L1\": \"You can keep a borrowed book for 21 days.\",\n    \"L2\": \"Return books after closing through the blue book drop beside the entrance.\",\n    \"L3\": \"You can borrow up to 10 books at one time.\",\n    \"L4\": \"The library opens at 10 a.m. on Saturdays.\",\n    \"L5\": \"Bring a photo ID to the front desk to get a library card.\",\n    \"L6\": \"The quiet study room is upstairs on the second floor.\",\n}\nquestions = [\n    \"How long can I keep a book I borrow?\",\n    \"Where can I return a book after the library closes?\",\n    \"What will tomorrow's weather be?\",\n]\nfor note_id, text in notes.items():\n    print(f\"[{note_id}] {text}\")"
+      "source": "notes = {\n    \"L1\": \"You can keep a borrowed book for 21 days.\",\n    \"L2\": \"Return books after closing through the blue book drop beside the entrance.\",\n    \"L3\": \"You can borrow up to 10 books at one time.\",\n    \"L4\": \"The library opens at 10 a.m. on Saturdays.\",\n    \"L5\": \"Bring a photo ID to the front desk to get a library card.\",\n    \"L6\": \"The quiet study room is upstairs on the second floor.\",\n}\nquestions = [\n    \"How long can I keep a book I borrow?\",\n    \"Where can I return a book after the library closes?\",\n    \"What will tomorrow's weather be?\",\n]\nfor note_id, text in notes.items():\n    print(f\"[{note_id}] {text}\")\nprint(\"\\nQuestions:\")\nfor question in questions:\n    print(question)"
+    },
+    {
+      "type": "markdown",
+      "source": "Find `[L1]` and `[L2]`, then read the weather question. Next, tell the helper how to respond when the notes have no answer."
     },
     {
       "type": "markdown",
@@ -25,7 +29,11 @@
     },
     {
       "type": "code",
-      "source": "no_answer = \"The library notes do not answer that question.\"\nlibrary_system = (\n    \"Answer using only the supplied library notes. Cite the supporting note IDs in square brackets. \"\n    f\"If the notes cannot answer, reply exactly: {no_answer}\"\n)\n\ndef ask_with_notes(question, note_ids):\n    context = \"\\n\".join(f\"[{note_id}] {notes[note_id]}\" for note_id in note_ids)\n    prompt = f\"Question: {question}\\nLibrary notes:\\n{context}\"\n    answer = client.ask(prompt, system=library_system).strip()\n    return answer, len(prompt.split()), client.trace[-1][\"input_tokens\"]"
+      "source": "no_answer = \"The library notes do not answer that question.\"\nlibrary_system = (\n    \"Answer using only the supplied library notes. Cite each supporting note with its own bracketed ID, for example [L1]. \"\n    f\"If the notes cannot answer, reply exactly: {no_answer}\"\n)\n\ndef ask_with_notes(question, note_ids):\n    context = \"\\n\".join(f\"[{note_id}] {notes[note_id]}\" for note_id in note_ids)\n    prompt = f\"Question: {question}\\nLibrary notes:\\n{context}\"\n    answer = client.ask(prompt, system=library_system).strip()\n    return answer, len(prompt.split()), client.trace[-1][\"input_tokens\"]\n\nprint(\"System:\", library_system)"
+    },
+    {
+      "type": "markdown",
+      "source": "The `System` line sets a citation rule and a reply for missing evidence. Keep it fixed as you ask with all six notes in the next step."
     },
     {
       "type": "markdown",
@@ -37,15 +45,23 @@
     },
     {
       "type": "markdown",
+      "source": "Check for `[L1]`, `[L2]`, and a weather reply that declines to answer. Keep these full-library results while you build the search index."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 4 · Index the notes in Chroma\n\nAn **embedding** represents text as numbers. Chroma uses the same embedding model for notes and questions. On the first run, Chroma may download that model. Expect six stored notes."
     },
     {
       "type": "code",
-      "source": "import chromadb\nfrom chromadb.config import Settings\nfrom chromadb.utils.embedding_functions import DefaultEmbeddingFunction\n\nembed = DefaultEmbeddingFunction()\ndb = chromadb.Client(Settings(anonymized_telemetry=False))\ncollection = db.get_or_create_collection(\n    \"library-notes\", embedding_function=embed, configuration={\"hnsw\": {\"space\": \"cosine\"}},\n)\nstale_ids = set(collection.get()[\"ids\"]) - notes.keys()\nif stale_ids:\n    collection.delete(ids=sorted(stale_ids))\ncollection.upsert(ids=list(notes), documents=list(notes.values()))\nprint(\"Stored notes:\", collection.count())\nprint(\"Embedding dimensions:\", len(embed([notes[\"L1\"]])[0]))"
+      "source": "import chromadb\nfrom chromadb.config import Settings\nfrom chromadb.utils.embedding_functions import DefaultEmbeddingFunction\n\nembed = DefaultEmbeddingFunction()\ndb = chromadb.Client(Settings(anonymized_telemetry=False))\ncollection = db.get_or_create_collection(\n    \"library-notes\", embedding_function=embed, configuration={\"hnsw\": {\"space\": \"cosine\"}},\n)\nstale_ids = set(collection.get()[\"ids\"]) - notes.keys()\nif stale_ids:\n    collection.delete(ids=sorted(stale_ids))\ncollection.upsert(ids=list(notes), documents=list(notes.values()))\nprint(\"Stored notes:\", collection.count())\nstored_vector = collection.peek(limit=1)[\"embeddings\"][0]\nprint(\"Embedding dimensions:\", len(stored_vector))"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Retrieve two notes per question\n\nLower cosine distance means a closer match by this measure. Look for L1 and L2 in the first two searches. Read the weather results too. The search always returns up to two matches, even when both are irrelevant."
+      "source": "Look for `Stored notes: 6`. The index contains the same notes as the baseline. Next, select two for each question."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 5 · Retrieve two notes per question\n\nLower cosine distance means a closer match by this measure. Look for L1 and L2 in the first two searches. Read the weather results too. The search returns the closest available matches, even when they are irrelevant."
     },
     {
       "type": "code",
@@ -53,7 +69,11 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 6 · Ask with the retrieved notes\n\nCompare the two replies and the amount of text sent. The words count covers only the user prompt. The provider may count the system message as well and may omit the token count."
+      "source": "The weather question still has note IDs and distances. Read the note text before sending those candidates to the model."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 6 · Ask with the retrieved notes\n\nCompare the two replies and the amount of text sent. The word count covers only the user prompt. The provider may count the system message as well and may omit the token count."
     },
     {
       "type": "code",
@@ -61,15 +81,23 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 7 · Check the evidence\n\nTest whether each reply abstained or cited only IDs that it received. Then read those notes yourself to check whether they support what the model said."
-    },
-    {
-      "type": "code",
-      "source": "import re\n\nfor question, answer in grounded_answers.items():\n    cited = set(re.findall(r\"\\[(L\\d+)\\]\", answer))\n    abstained = answer == no_answer\n    valid = bool(cited) and cited.issubset(retrieved[question])\n    print(question)\n    print(\"  Insufficient evidence:\", abstained)\n    print(\"  Citation IDs valid:\", \"not needed\" if abstained else valid)"
+      "source": "Compare `All notes` with `Retrieved notes` and check `User prompt words`. Next, verify that the citations refer to the smaller set of notes."
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Retrieve one more note\n\nSet `n_results = 3` in Step 5 and rerun Steps 5–7. Check whether citations and prompt size change. Does the weather question gain any evidence?"
+      "source": "## Step 7 · Check the evidence\n\nCheck whether the model declined to answer. For other replies, check that each citation contains one ID from the retrieved notes. Then read those notes to check whether they support the answer."
+    },
+    {
+      "type": "code",
+      "source": "import re\n\nfor question, answer in grounded_answers.items():\n    cited = re.findall(r\"\\[([^\\[\\]]+)\\]\", answer)\n    abstained = answer == no_answer\n    valid = (bool(cited) and len(cited) == answer.count(\"[\") == answer.count(\"]\")\n             and all(note_id in retrieved[question] for note_id in cited))\n    print(question)\n    print(\"  Insufficient evidence:\", abstained)\n    print(\"  Citation IDs valid:\", \"not needed\" if abstained else valid)"
+    },
+    {
+      "type": "markdown",
+      "source": "When `Citation IDs valid` is true, read the cited note to check the claim. The exercise changes only how many notes retrieval can return."
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Retrieve one more note\n\n1. Record the borrowing question's note IDs in Step 5 and its `User prompt words` count in Step 6.\n2. Change `n_results` to `3` in Step 5. Rerun Steps 5–7 and keep the baseline from Step 3. Compare the IDs and word counts.\n3. Read the extra note for the weather question. Does it support an answer?"
     }
   ],
   "review": {

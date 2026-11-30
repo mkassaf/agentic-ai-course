@@ -165,29 +165,30 @@ def build(lesson, revision, diagrams, site_lab):
         visual = site_lab["visual"]
         visual_url = "https://mkassaf.github.io/agentic-ai-course/" + visual["src"]
         picture = f'\n\n![{visual["alt"]}]({visual_url})'
-        context = ("## Key terms\n\n" + f"| Term | Meaning |\n| --- | --- |\n{terms}")
+        context = "## Key terms\n\n" + f"| Term | Meaning |\n| --- | --- |\n{terms}"
         setup_note = (
             '## Setup\n\n'
-            '1. Save a copy in Colab; use a CPU runtime.\n'
-            '2. In **Secrets**, add `DEEPSEEK_API_KEY` and grant notebook access. Treat it like a password.\n'
-            '3. Run setup, then the numbered steps. After a restart, rerun setup.\n\n'
-            'Default: `PROVIDER="deepseek"`. Alternatives: `"gemini"` / `GEMINI_API_KEY`, '
-            'or `"freeinference"` / `FREEINFERENCE_API_KEY`. Requests use provider quota; '
-            'the helper permits 100 attempts per setup. Optional clients have separate budgets.'
+            '1. Save a copy in Colab and use a CPU runtime.\n'
+            '2. In **Secrets**, add `DEEPSEEK_API_KEY` and grant notebook access.\n'
+            '3. Run setup, then run one numbered code cell at a time. Read the note beneath it '
+            'to check what changed before continuing. Rerun setup after a restart.\n\n'
         )
+        if number == "06":
+            setup_note += ('To use three model families in Step 2, also add `FREEINFERENCE_API_KEY` and '
+                           '`GEMINI_API_KEY`. Each provider uses its own quota.')
+        else:
+            setup_note += (
+                'Default: `PROVIDER="deepseek"`. Alternatives: `"gemini"` / `GEMINI_API_KEY`, '
+                'or `"freeinference"` / `FREEINFERENCE_API_KEY`. Requests use provider quota. '
+                'The helper permits 100 attempts per setup. Optional clients have separate budgets.'
+            )
         if number == "01":
             setup_note += ('\n\nStep 6 requires DeepSeek. The optional top-k example '
                            'runs a small model on the CPU.')
         elif number == "02":
             setup_note += '\n\nThe first collection build downloads a small embedding model.'
-    if number == "06":
-        setup_note = ('## Setup\n\n1. Save a Colab copy and use a CPU runtime.\n'
-                      '2. Add `DEEPSEEK_API_KEY` in **Secrets** and grant notebook access.\n'
-                      '3. Run setup, then the numbered steps. Rerun setup after a restart.\n\n'
-                      'To use three model families in Step 2, also add `FREEINFERENCE_API_KEY` and '
-                      '`GEMINI_API_KEY`. Each provider uses its own quota.')
-    elif number == "07":
-        setup_note += '\n\nOptional external tracing needs a separate `LANGSMITH_API_KEY`.'
+        elif number == "07":
+            setup_note += '\n\nOptional external tracing needs a separate `LANGSMITH_API_KEY`.'
     warmup = lesson.get("warmup")
     if int(number) <= 8:
         cells = [source_cell("markdown", intro), source_cell("markdown", overview["source"] + picture),

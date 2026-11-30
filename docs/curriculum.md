@@ -14,7 +14,7 @@ Nine self-study labs extend the same revision: evaluation (09), routing (10), MC
 
 ## Keep examples small and checkable
 
-Labs 00–08 use up to seven short numbered steps. Later labs use two to five and may add a warm-up. Core code stays within 30 lines per step and 100 lines per lab. Lab 00 also includes three optional SDK and framework examples, including a tools-disabled Harness preview. The examples are deliberately reduced models; Python state changes stand in for services, and no Kafka, Kubernetes, or payment deployment is required. Official MCP, A2A, and LangGraph SDKs demonstrate the agentic interfaces themselves.
+Labs 00–08 carry one everyday problem from the first step to the exercise. Each numbered code cell is followed by a short observation or question that connects its output to the next step. Later labs use two to five steps and may add a warm-up. Core code stays within 30 lines per step and 100 lines per lab. Lab 00 also includes three optional SDK and framework examples, including a tools-disabled Harness preview. The examples are deliberately reduced models; Python state changes stand in for services, and no Kafka, Kubernetes, or payment deployment is required. Official MCP, A2A, and LangGraph SDKs demonstrate the agentic interfaces themselves.
 
 Lab 01 compares system and user prompts, temporary context, validation, and reasoning modes. Optional examples include an interactive sampling simulator and experiments with temperature and top-k. The top-k comparison samples one token at a time from a small local model. The thinking comparison uses two DeepSeek settings on the same calendar puzzle.
 

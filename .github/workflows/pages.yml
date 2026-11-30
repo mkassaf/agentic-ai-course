@@ -26,6 +26,7 @@ jobs:
       - run: node scripts/export_diagrams.js
       - run: python scripts/build_sampling_diagram.py
       - run: python scripts/build_prompting_diagram.py
+      - run: python scripts/build_lab_walkthroughs.py
       - run: python scripts/build_notebooks.py
       - run: git diff --exit-code -- notebooks assets/diagrams assets/images
       - name: Configure published notebook links

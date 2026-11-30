@@ -57,6 +57,17 @@ class PromptingTechniqueTests(unittest.TestCase):
                     else:
                         self.assertNotIn(example, call)
 
+    def test_one_example_uses_two_requests_and_invalid_labels_prevent_a_comparison(self):
+        comparison, _, namespace, _ = run_prompting_step()
+        namespace['demonstrations'] = namespace['demonstrations'][:1]
+        replies = iter(['Delivery', 'Billing.'])
+        namespace['ask'] = lambda prompt: next(replies)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            exec(comparison['source'], namespace)
+        self.assertEqual(namespace['shot_answers'], {0: 'Delivery', 1: 'Billing.'})
+        self.assertNotIn('Category changed:', output.getvalue())
+        self.assertIn('allowed labels', output.getvalue())
+
     def test_comparison_preserves_the_original_prompt_and_provider_options(self):
         _, _, namespace, options = run_prompting_step()
         self.assertEqual(namespace['prompt'], 'original')

@@ -35,7 +35,7 @@ class Lab07LoggingTests(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()) as output:
                     for source in cells[3:6]:
                         exec(source, ns)
-                    ns['show_trace'](first)
+                    ns['show_trace'](first['trace_id'])
                 self.assertIn('35 cm.', output.getvalue())
                 self.assertIn("'width_cm': 35", output.getvalue())
                 self.assertIn("'width_cm': 25", output.getvalue())
@@ -43,7 +43,7 @@ class Lab07LoggingTests(unittest.TestCase):
                 self.assertEqual(len(ns['accepted']), 2)
                 self.assertTrue(any(message['sender'] == 'Rulebook' for message in ns['accepted']))
 
-                messages = [json.loads(line) for line in Path('council.log').read_text().splitlines()]
+                messages = [json.loads(line) for line in ns['log_path'].read_text().splitlines()]
                 by_id = {message['id']: message for message in messages}
                 self.assertEqual(len(by_id), len(messages))
                 self.assertTrue(all('time' in message for message in messages))
@@ -59,6 +59,12 @@ class Lab07LoggingTests(unittest.TestCase):
                             fact = by_id[fact_id]
                             self.assertEqual(fact['kind'], 'fact')
                             self.assertEqual(fact['trace_id'], outcome['trace_id'])
+                first_log = ns['log_path']
+                recorded = first_log.read_text()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(cells[1], ns)
+                self.assertNotEqual(ns['log_path'], first_log)
+                self.assertEqual(first_log.read_text(), recorded)
             finally:
                 os.chdir(original_cwd)
 

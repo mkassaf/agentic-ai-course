@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Decide between a park and a museum\n\nThree reviewers get the same outing facts. Collect their choices independently, challenge at least one proposal, and count the revised votes."
+      "source": "## Decide between a park and a museum\n\nYou're helping a group choose an activity for a rainy afternoon. The park is free and the museum costs €5. Start with those facts, then see what happens when reviewers challenge a proposal and vote again."
     },
     {
       "type": "markdown",
@@ -21,6 +21,10 @@
     },
     {
       "type": "markdown",
+      "source": "`[C1]` forecasts rain and `[C2]` sets the €5 budget. Decide how much each fact matters before you give the reviewers their priorities."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · Set different review priorities\n\nEach reviewer gets one priority. The default compares three roles on DeepSeek. Set `use_three_families = True` to run the same reviewers on FreeInference, DeepSeek and Gemini if you have all three keys."
     },
     {
@@ -29,39 +33,59 @@
     },
     {
       "type": "markdown",
+      "source": "`Reviewer providers` maps each role to a model provider. Keep the facts fixed while you collect the reviewers' answers independently."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 3 · Collect independent proposals\n\nAsk for a choice, a short reason and evidence IDs. Each reviewer gets the same facts and their own priority. The other proposals stay out of these first requests."
     },
     {
       "type": "code",
-      "source": "import json\n\nresponse_format = 'Return JSON only: {\"option\":\"one listed option\",\"claim\":\"one sentence\",\"evidence\":[\"source IDs\"]}.'\n\ndef ask_reviewer(name, sources, task):\n    facts = \"\\n\".join(f\"[{source_id}] {fact}\" for source_id, fact in sources.items())\n    return clients[reviewers[name]](f\"Priority: {priorities[name]}\\nFacts:\\n{facts}\\n{task}\")\n\ndef read_proposal(reply):\n    try:\n        proposal = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    return proposal if isinstance(proposal, dict) else {}\n\ndef collect_proposals(question, options, sources):\n    task = f\"{question} Choose one of {options}. {response_format}\"\n    proposals = {}\n    for name in reviewers:\n        proposals[name] = read_proposal(ask_reviewer(name, sources, task))\n        print(name, \"proposes\", proposals[name])\n    return proposals\n\nproposals = collect_proposals(question, options, sources)"
+      "source": "import json\nfrom collections import Counter\n\nresponse_format = 'Return JSON only: {\"option\":\"one listed option\",\"claim\":\"one sentence\",\"evidence\":[\"source IDs\"]}.'\n\ndef ask_reviewer(name, sources, task):\n    facts = \"\\n\".join(f\"[{source_id}] {fact}\" for source_id, fact in sources.items())\n    prompt = f\"Priority: {priorities[name]}\\nFacts:\\n{facts}\\nUse only the listed facts for claims.\\n{task}\"\n    return clients[reviewers[name]](prompt)\n\ndef read_proposal(reply):\n    try:\n        proposal = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    return proposal if isinstance(proposal, dict) else {}\n\ndef collect_proposals(question, options, sources):\n    task = f\"{question} Choose one of {options}. {response_format}\"\n    proposals = {}\n    for name in reviewers:\n        proposals[name] = read_proposal(ask_reviewer(name, sources, task))\n        print(name, \"proposes\", proposals[name])\n    return proposals\n\nproposals = collect_proposals(question, options, sources)"
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Choose what to challenge\n\nA proposal needs an allowed choice, a reason and known evidence IDs. Challenge any proposal that fails. If all pass, challenge one to see whether its cited evidence supports the reasoning."
+      "source": "Look for `option`, `claim`, and `evidence` in the replies printed after `proposes`. These fields help you choose what to challenge."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 4 · Choose what to challenge\n\nCheck for an allowed choice, a reason and known evidence IDs. Read the cited facts to decide whether they support the reason. Challenge proposals with missing or invalid fields first. If all pass, challenge a dissenting proposal or pick the first one when everyone agrees."
     },
     {
       "type": "code",
-      "source": "def valid_proposal(proposal, options, sources):\n    claim, evidence = proposal.get(\"claim\"), proposal.get(\"evidence\")\n    return (proposal.get(\"option\") in options and isinstance(claim, str) and bool(claim.strip())\n            and isinstance(evidence, list) and bool(evidence)\n            and all(isinstance(item, str) and item in sources for item in evidence))\n\ndef challenge_targets(proposals, options, sources):\n    invalid = [name for name, proposal in proposals.items() if not valid_proposal(proposal, options, sources)]\n    return invalid or [next(iter(proposals))]\n\ntargets = challenge_targets(proposals, options, sources)\nprint(\"Proposals to challenge:\", targets)"
+      "source": "def valid_proposal(proposal, options, sources):\n    claim, evidence = proposal.get(\"claim\"), proposal.get(\"evidence\")\n    return (proposal.get(\"option\") in options and isinstance(claim, str) and bool(claim.strip())\n            and isinstance(evidence, list) and bool(evidence)\n            and all(isinstance(item, str) and item in sources for item in evidence))\n\ndef challenge_targets(proposals, options, sources):\n    invalid = [name for name, proposal in proposals.items() if not valid_proposal(proposal, options, sources)]\n    if invalid or not proposals:\n        return invalid\n    leading_option = Counter(proposal[\"option\"] for proposal in proposals.values()).most_common(1)[0][0]\n    dissent = [name for name, proposal in proposals.items() if proposal[\"option\"] != leading_option]\n    return (dissent or list(proposals))[:1]\n\ntargets = challenge_targets(proposals, options, sources)\nprint(\"Proposals to challenge:\", targets)"
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Request a challenge and one revision\n\nA different reviewer asks one question about a proposal's evidence. Its author gets one revision. Keep both versions so you can see what changed."
+      "source": "Find the target under `Proposals to challenge`. The outing facts stay the same while a different reviewer questions the target's evidence."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 5 · Request a challenge and one revision\n\nA different reviewer asks for missing evidence or tests how a cited fact supports the reason. The proposal's author gets one revision. Keep both versions so you can see what changed."
     },
     {
       "type": "code",
-      "source": "def revise_proposals(proposals, targets, question, options, sources):\n    updated, transcript = proposals.copy(), []\n    for name in targets:\n        critic = next(peer for peer in reviewers if peer != name)\n        proposal = proposals[name]\n        challenge = ask_reviewer(critic, sources, f\"Question: {question}\\n\"\n                                 f\"Proposal: {proposal}\\nAsk one question about its evidence.\")\n        task = (f\"Question: {question}\\nEarlier proposal: {proposal}\\nChallenge: {challenge}\\n\"\n                f\"Choose from {options}. Revise or defend your answer. {response_format}\")\n        revision = read_proposal(ask_reviewer(name, sources, task))\n        updated[name] = revision\n        transcript.append({\"critic\": critic, \"target\": name, \"challenge\": challenge,\n                           \"before\": proposal, \"after\": revision})\n    return updated, transcript\n\nupdated, transcript = revise_proposals(proposals, targets, question, options, sources)"
+      "source": "def revise_proposals(proposals, targets, question, options, sources):\n    updated, transcript = proposals.copy(), []\n    for name in targets:\n        critic = next(peer for peer in reviewers if peer != name)\n        proposal = proposals[name]\n        challenge = ask_reviewer(critic, sources, f\"Question: {question}\\nProposal: {proposal}\\n\"\n                                 \"Ask one question about a missing citation or how a cited fact supports the claim.\")\n        task = (f\"Question: {question}\\nEarlier proposal: {proposal}\\nChallenge: {challenge}\\n\"\n                f\"Choose from {options}. Revise or defend your answer. {response_format}\")\n        revision = read_proposal(ask_reviewer(name, sources, task))\n        updated[name] = revision\n        transcript.append({\"critic\": critic, \"target\": name, \"challenge\": challenge,\n                           \"before\": proposal, \"after\": revision})\n    return updated, transcript\n\nupdated, transcript = revise_proposals(proposals, targets, question, options, sources)\nprint(\"Revisions recorded:\", len(transcript))"
     },
     {
       "type": "markdown",
-      "source": "## Step 6 · Compare votes before and after revision\n\nCount one valid proposal per reviewer. A choice needs more than half of all registered reviewers. If it falls short, ask a person to decide. Read the dissent even when a choice wins."
+      "source": "`Revisions recorded` tells you how many replies have a second version. Count votes from the original proposals, then count them again using the revisions."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 6 · Compare votes before and after revision\n\nCount one eligible proposal per registered reviewer. A choice needs more than half of all registered reviewers. If it falls short, ask a person to decide. Read the other proposals even when a choice wins."
     },
     {
       "type": "code",
-      "source": "from collections import Counter\n\ndef tally(proposals, options, sources):\n    accepted = {name: p for name, p in proposals.items() if valid_proposal(p, options, sources)}\n    votes = Counter(p[\"option\"] for p in accepted.values())\n    winner, count = votes.most_common(1)[0] if votes else (None, 0)\n    if count * 2 <= len(reviewers):\n        return {\"kind\": \"escalation\", \"option\": None, \"votes\": dict(votes), \"dissent\": {}}\n    dissent = {name: p for name, p in accepted.items() if p[\"option\"] != winner}\n    return {\"kind\": \"decision\", \"option\": winner, \"votes\": dict(votes), \"dissent\": dissent}\n\ninitial = tally(proposals, options, sources)\noutcome = tally(updated, options, sources)\nprint(\"Votes before revision:\", initial[\"votes\"])\nprint(\"After revision:\", outcome)"
+      "source": "def tally(proposals, options, sources):\n    accepted = {name: proposals[name] for name in reviewers\n                if name in proposals and valid_proposal(proposals[name], options, sources)}\n    votes = Counter(p[\"option\"] for p in accepted.values())\n    winner, count = votes.most_common(1)[0] if votes else (None, 0)\n    if count * 2 <= len(reviewers):\n        return {\"kind\": \"escalation\", \"option\": None, \"votes\": dict(votes), \"dissent\": {}}\n    dissent = {name: p for name, p in accepted.items() if p[\"option\"] != winner}\n    return {\"kind\": \"decision\", \"option\": winner, \"votes\": dict(votes), \"dissent\": dissent}\n\ninitial = tally(proposals, options, sources)\noutcome = tally(updated, options, sources)\nprint(\"Votes before revision:\", initial[\"votes\"])\nprint(\"After revision:\", outcome)"
     },
     {
       "type": "markdown",
-      "source": "## Step 7 · Inspect the evidence that changed\n\nRead the original proposal, the challenge and the revision together. Check the actual facts behind the cited IDs. The tally can stay the same even when the reasoning improves."
+      "source": "Compare `Votes before revision` with the `votes` under `After revision`. If the tally stays the same, look for a change in reasoning in the next step."
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 7 · Inspect the challenge and evidence\n\nRead the original proposal, the challenge and the revision together. Check the actual facts behind the cited IDs. The tally can stay the same even when the reasoning improves."
     },
     {
       "type": "code",
@@ -69,7 +93,11 @@
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Make a proposal fail the evidence check\n\n1. After Step 3, run `proposals[\"Comfort reviewer\"][\"evidence\"] = []`.\n2. Run Steps 4–7. Find the challenge and compare the number of votes before and after the revision.\n3. Read the cited facts. What would still need a person's judgment?"
+      "source": "Read the `Before` and `After` claims alongside one of the quoted facts. In the exercise, keep the outing fixed and remove one reviewer's evidence."
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Make a proposal fail the evidence check\n\n1. After running through Step 7, run `proposals[\"Comfort reviewer\"][\"evidence\"] = []` in a new cell.\n2. Rerun Steps 4–7 starting at the challenge check. This keeps the original reviewer replies in place.\n3. Compare the vote count before and after revision. Read one cited fact to decide whether it supports the repaired claim."
     },
     {
       "type": "markdown",

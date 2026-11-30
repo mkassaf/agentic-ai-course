@@ -94,8 +94,8 @@ class ReActObservationTests(unittest.TestCase):
 
     def test_wrong_stop_and_failed_lookup_do_not_unlock_finish(self):
         client = Client([
-            'bad JSON', self.step('look_up', 'unknown'), self.step('look_up', 'lookout'),
-            self.step('look_up', 'trailhead'), self.step('finish', 'SKY'),
+            'bad JSON', self.step('look_up', 'trailhead'), self.step('look_up', 'unknown'),
+            self.step('look_up', 'lookout'), self.step('finish', 'SKY'),
         ])
         ns = run_cells(self.cells[:-1], client)
         with contextlib.redirect_stdout(io.StringIO()):
@@ -103,8 +103,20 @@ class ReActObservationTests(unittest.TestCase):
         self.assertIsNone(answer)
         self.assertEqual(len(history), 5)
         self.assertIn('Return one JSON action', client.calls[1][0])
-        self.assertIn('No sign at that stop', client.calls[2][0])
+        self.assertIn('No sign at that stop', client.calls[3][0])
         self.assertIn('Read the required evidence', history[-1]['observation']['error'])
+
+    def test_start_guard_withholds_the_destination_code_until_trailhead(self):
+        client = Client([
+            self.step('look_up', 'pond'), self.step('look_up', 'trailhead'),
+            self.step('look_up', 'pond'), self.step('finish', 'LILY'),
+        ])
+        ns = run_cells(self.cells, client)
+        self.assertIn('Start by looking up trailhead.', client.calls[1][0])
+        self.assertNotIn('LILY', client.calls[1][0])
+        self.assertIn('Visit the pond', client.calls[2][0])
+        self.assertIn('LILY', client.calls[3][0])
+        self.assertEqual(ns['answer'], 'LILY')
 
     def test_one_input_changes_the_expected_route_and_code(self):
         client = Client([

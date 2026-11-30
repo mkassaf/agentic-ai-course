@@ -57,13 +57,16 @@ class PromptChainTests(unittest.TestCase):
                 exec(STEPS[3], namespace)
         self.assertEqual(len(prompts), 4)
 
-    def test_gate_explains_malformed_json(self):
+    def test_gate_explains_malformed_or_repeated_entries(self):
         namespace = {'ask': lambda prompt: 'Rice bowl'}
-        exec(STEPS[1], namespace)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            exec(STEPS[1], namespace)
+        self.assertIn('Quality gate: expected 3 distinct entries.', output.getvalue())
         for reply, message in (
             ('```json\n["rice","beans","corn"]\n```', 'expected JSON without extra text'),
             ('["rice","beans"," "]', 'expected 3 nonempty strings'),
             ('["rice","beans"]', 'expected 3 nonempty strings'),
+            ('["Rice","beans"," rice "]', 'expected 3 distinct entries'),
         ):
             with self.subTest(reply=reply), self.assertRaisesRegex(ValueError, message):
                 namespace['checked_list'](reply, 3)
