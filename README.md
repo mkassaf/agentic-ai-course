@@ -10,7 +10,9 @@ The examples use ShopEasy, the lectures' social app, and small checkout scenario
 
 ## Start in Colab
 
-Save a copy of a notebook to your Drive and run cells in order with a CPU runtime. Students should know Python functions, dictionaries, lists, loops, and JSON. Plan roughly 15–20 minutes for core work in each lab; this is an estimate, and installation, discussion, live calls, and optional work take extra time. Most labs begin with a short everyday warm-up before the architecture exercise. Each architecture step has at most 30 Python lines and each lab has at most 100 architecture-example lines; warm-ups and optional examples are additional.
+Start with Lab 00 if you have never worked with a large language model (LLM) or an AI agent. You should know basic Python functions, dictionaries, lists, and loops. Open a notebook in Colab, save a copy to your Drive, and follow its setup instructions with a CPU runtime. Run one cell at a time and read the output. Start with the warm-up and numbered steps, then return to optional examples if you have time.
+
+Plan roughly 15–20 minutes of core work per lab, with extra time for setup, model requests, discussion, and optional examples. Most labs begin with a short everyday example before applying the idea to software architecture. Core examples use up to 30 Python lines per step and 100 per lab. See the [Model API setup guide](docs/api-setup.md) for help with keys and request errors.
 
 **Lecture 1 (00–02):** rules, prompting/evaluation, RAG. **Lecture 2 (03–05):** chaining, tools, ReAct. **Lecture 3 (06–08):** debate, observability, human feedback/memory. Labs 09–17 are self-study extensions.
 
@@ -64,6 +66,7 @@ python -m pip install -r requirements-dev.txt
 node scripts/export_diagrams.js
 python scripts/build_sampling_diagram.py
 python scripts/build_prompting_diagram.py
+python scripts/build_lab_walkthroughs.py
 python scripts/build_notebooks.py
 python -m unittest discover -s tests -v
 python scripts/check_course.py
@@ -75,6 +78,6 @@ Automated checks compile all notebooks and execute the model-free protocol and t
 
 ## Maintain the course
 
-Edit `lessons/*.json`, including each lesson's `review` metadata, and keep the site summaries in `assets/course.js` aligned. `scripts/build_notebooks.py` creates clean notebooks and the slide map; `scripts/build_sampling_diagram.py` and `scripts/build_prompting_diagram.py` regenerate the sampling and prompting illustrations. Source helpers are installed from the published revision in `coursekit-ref.txt`. Never put credentials in lesson sources, outputs, or Git.
+Edit `lessons/*.json`, including each lesson's `review` metadata, and keep the site summaries in `assets/course.js` aligned. `scripts/build_notebooks.py` creates clean notebooks and the slide map; `scripts/build_sampling_diagram.py` and `scripts/build_prompting_diagram.py` regenerate the sampling and prompting illustrations. `scripts/build_lab_walkthroughs.py` builds the six large-type visual examples for labs 00–05. Source helpers are installed from the published revision in `coursekit-ref.txt`. Never put credentials in lesson sources, outputs, or Git.
 
 For a fork, use `python scripts/configure_repo.py OWNER/REPO --ref main`, then enable GitHub Actions as the Pages source. The workflow verifies and publishes the static site.

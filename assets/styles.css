@@ -118,3 +118,23 @@ a.flow-final:hover{border-color:var(--accent)}
 .sampling-figure{margin:0 0 30px}.sampling-figure img{display:block;width:100%;height:auto;border-radius:10px}.sampling-figure figcaption{font-size:13px;color:var(--muted);margin-top:8px}
 
 .sampling-tool-link{font-size:14px;color:var(--muted);margin:0 0 30px}.sampling-tool-link a{color:var(--ink)}
+
+/* Labs 00–05: readable teaching notes and compact visual examples. */
+.lab-readable .lab-body{font-size:20px}
+.lab-readable>summary h3{font-size:28px;line-height:1.3}
+.lab-readable>summary p,.lab-readable .lab-time{font-size:16px}
+.lab-readable .lab-intro{font-size:22px;line-height:1.5;max-width:38em}
+.lab-readable .lab-context p,.lab-readable .lesson-grid p,.lab-readable .lesson-grid li{font-size:20px;line-height:1.6}
+.lab-readable .lab-context h4,.lab-readable .lesson-grid h4,.lab-readable .key-terms dt{font-size:18px}
+.lab-readable .key-terms dd,.lab-readable .lesson-takeaway{font-size:18px}
+.lab-readable .button,.lab-readable .completion,.lab-readable .lab-pager a{font-size:16px}
+.lab-readable .lab-pager small,.lab-readable .pattern-chip{font-size:14px}
+.lab-readable .lab-context{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.lab-walkthrough{max-width:620px;margin:20px auto 28px}
+.lab-walkthrough img{display:block;width:100%;height:auto}
+.lab-readable .lab-extra{margin:0 0 28px;border:1px solid var(--line);border-radius:10px;padding:16px}
+.lab-readable .lab-extra>summary{display:list-item;padding:0;font-size:18px;list-style:disclosure-closed;cursor:pointer}
+.lab-readable .lab-extra[open]>summary{list-style:disclosure-open;margin-bottom:16px}
+.lab-readable .lab-extra .lab-diagram{margin:0}
+@media(max-width:1000px){.lab-readable .lab-context{grid-template-columns:1fr}}
+@media(max-width:760px){.lab-readable .lab-body{padding-left:0}.lab-readable>summary h3{font-size:25px}.lab-readable .lab-context p,.lab-readable .lesson-grid p,.lab-readable .lesson-grid li{font-size:19px}}

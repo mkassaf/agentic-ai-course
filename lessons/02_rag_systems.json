@@ -5,19 +5,19 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## RAG: find the right microservices policy\nThe ShopEasy team has a library of policies about service databases, failures, and messages. Suppose you ask whether Reporting can read another service's database. The model needs the policy on data ownership to answer.\n\n**Retrieval-augmented generation (RAG)** means searching for relevant material first, then including it in the prompt that asks the model to answer. The search step is called **retrieval**. The model’s answer is called **generation**.\n\nYou will ask the same three questions with all nine policies, then with only two search results per question. The library addresses two questions. The third asks about lunch so you can see what happens when the evidence cannot answer.\n\nChroma stores the searchable policies. A small local model turns text into numbers for the search. The first run downloads that small model. The answer calls still use the provider and key you set in setup."
+      "source": "## RAG: find the right microservices policy\n\n**RAG** searches for evidence before asking a model to answer. Compare sending all nine ShopEasy policies with sending two retrieved policies.\n\nAsk about database access, another architecture issue, and lunch. The library cannot answer the lunch question."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Retrieval-Augmented Generation\n\n*Single-agent pattern from the [Architectural Patterns for Agentic AI](https://karthikv1392.github.io/agentic-patterns/) field guide.*\n\n| | |\n| --- | --- |\n| **Problem** | A model needs relevant private or changing information to answer reliably. |\n| **Solution** | Retrieve useful chunks, add them to the question, and ask the model to cite them. |\n| **Flow** | Question → Retrieve → Add context → Grounded answer |\n| **Trade-off** | Shorter prompts may reduce input usage, but retrieval and indexing have costs and can miss relevant evidence. |\n| **In this lab** | Each microservices policy is one chunk. MiniLM embeds it, Chroma retrieves candidates, and we inspect the source IDs. |"
+      "source": "## Pattern · Retrieval-Augmented Generation\n\nRetrieve relevant text, include it in the prompt, and inspect the citations. Search can miss evidence; a valid citation ID does not prove the claim.\n\n[Pattern reference](https://karthikv1392.github.io/agentic-patterns/)"
     },
     {
       "type": "markdown",
-      "source": "## The two paths at a glance\n\n```text\nWITHOUT RAG\nQuestion + all nine policies ──> Model ──> Answer or insufficient evidence\n\nWITH RAG\nStore the nine policies in a searchable collection\nQuestion ──> Search ──> Two policies\nQuestion + those two policies ──> Model ──> Answer or insufficient evidence\n```\n\nA **chunk** is one piece of text available for search. Each policy in this lab is short enough to be its own chunk. Each model request gets its own question and policy text."
+      "source": "## The two paths at a glance\n\n**Without RAG:** send all nine policies. **With RAG:** search first, then send two. Each policy is one searchable **chunk**."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Create categories and policies\nRun the cell to see nine policies grouped into three categories. IDs such as `P1` let you find and check cited policies later. The questions are stored separately in `questions`.\n\nFind the policy you would show a model asked whether Reporting can read the Order service’s database. Keep that choice in mind when you see what the search returns."
+      "source": "## Step 1 · Create categories and policies\n\nRead the nine policies. Find the one about another service’s private database. IDs such as `P1` let you check citations later."
     },
     {
       "type": "code",
@@ -25,7 +25,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Ask without RAG: send the whole library each time\nStart with a **baseline**, a result to compare against. The code sends all nine policies for each of the first two architecture questions and the final lunch question. It asks for a short answer with policy IDs such as `[P1]`, or the sentence “The supplied policies do not answer this question.” It saves the replies for Step 5.\n\nIn the output, find the full prompt, the model’s answer, and two ways to describe input size. A **word count** counts words in the user prompt. **Input tokens** count the text units the provider processed and can include the system message. Some providers leave that count unreported.\n\nSending extra text uses more input capacity and can increase cost. Finding a relevant detail can also get harder in very long prompts, as illustrated by the [Lost in the Middle study](https://arxiv.org/abs/2307.03172). This small library lets you observe what is sent in each method."
+      "source": "## Step 2 · Ask without RAG: send the whole library each time\n\nSend all nine policies for each of three questions. Save this **baseline** for Step 5.\n\nCompare prompt words and provider-reported input tokens (which may include the system message). Expect citations or “The supplied policies do not answer this question.”"
     },
     {
       "type": "code",
@@ -33,7 +33,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Embed and store the policies\nAn **embedding** is a list of numbers that represents text. We use the same embedding model for a policy and a question so we can compare the two lists. Text about similar ideas often has similar embeddings even when it uses different words.\n\nThe first two output lines show the length and first five values of one policy embedding and one question embedding. Focus on the matching lengths. This cell recreates the lab’s collection from the current policies. Chroma stores each policy’s embedding, original text, ID, and category. Expect `Stored policy chunks: 9` with the original library."
+      "source": "## Step 3 · Embed and store the policies\n\nAn **embedding** represents text as numbers. Use the same embedding model for policies and questions. Chroma stores the vectors, text, IDs and categories.\n\nThe first run downloads a small model. Expect `Stored policy chunks: 9`."
     },
     {
       "type": "code",
@@ -41,7 +41,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Retrieve for several questions\nThe search program, or **retriever**, turns each question into an embedding and finds the two policy embeddings closest to it. A lower **cosine distance** indicates a closer match by this measure. The cell prints each of the five questions with its two candidates.\n\nStart with the database question. Is policy P1 among the two candidates? Then look at the unrelated lunch question. The search still returns two candidates because it ranks every question against the policies it has. Read the candidate text before treating it as relevant. This cell searches locally without asking the answer model."
+      "source": "## Step 4 · Retrieve for several questions\n\nSearch locally for two policies per question. Lower cosine distance means a closer match by this measure.\n\nCheck whether the database question retrieves P1. Lunch still gets two results: ranking is not proof of relevance."
     },
     {
       "type": "code",
@@ -49,7 +49,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Ask again using only the retrieved policies\nRun Steps 2 and 3 first to create the baseline and populate the searchable collection. The cell sends the same three questions from Step 2 with the same answer instructions. Here only the two policies returned by search go into each prompt.\n\nFor each question, compare the displayed word and input token counts, then read the two answers side by side. When input tokens are unavailable, the value is shown as `None`. Prompt size alone leaves out other costs such as searching and generating the answer.\n\nFinally, check the citations. `Citation IDs valid: True` means the reply cites at least one ID in square brackets and the cited IDs came from retrieval. Read the policy text to decide whether it supports the claim. For lunch, expect the model to report insufficient evidence. In that case the citation check is marked `not needed`. For the first question, P1 says that other services use the owner’s API or published events."
+      "source": "## Step 5 · Ask again using only the retrieved policies\n\nRun Steps 2–3 first. Ask the same three questions with only two retrieved policies. Compare the answers and prompt sizes; missing token counts appear as `None`.\n\n`Citation IDs valid: True` checks IDs, not whether the text supports the claim. Read the sources. For lunch, expect insufficient evidence. Prompt size excludes retrieval and generation costs."
     },
     {
       "type": "code",
@@ -57,15 +57,15 @@
     },
     {
       "type": "markdown",
-      "source": "## What to look for\n\n- Step 2 prints each baseline request with nine policies. Step 5 uses two for the same question.\n- Step 4 can return results even for a question the library cannot answer.\n- Step 5 asks about lunch too. If either answer invents a recommendation, point to the policies and explain why they provide no evidence for it.\n\n## Takeaway\nRAG chooses a subset of evidence before each answer. A shorter prompt can still work when the search finds the right evidence. Evaluate what was retrieved as well as what the model said."
+      "source": "## What to look for\n\nCompare nine policies in Step 2 with two in Step 5. Check that the database answer follows P1 and the lunch answer admits missing evidence.\n\n## Takeaway\nCheck both the retrieved evidence and the answer."
     },
     {
       "type": "markdown",
-      "source": "## Optional reading · Other search techniques\n\n| Technique | When you might use it |\n| --- | --- |\n| **Chunking** | Split long documents into smaller passages so a search can return the relevant portion. |\n| **Semantic search** | Find text with related meaning, even when it uses different words. This lab uses embeddings to do it. |\n| **Keyword search** | Look for exact words or identifiers such as `eventId`. |\n| **Hybrid search** | Combine keyword matches and matches based on meaning. |\n| **Metadata filters** | Search only material that matches a field such as category or version. |\n| **Reranking** | Score the search results again before choosing what to send. |\n| **Query rewriting** | Rephrase a short or ambiguous question before searching. |\n\nSee the [original RAG paper](https://arxiv.org/abs/2005.11401) and [Google's hybrid-search explanation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search)."
+      "source": "## Optional reading · Other search techniques\n\nFor larger libraries, try keyword search for exact IDs, hybrid search to combine keywords and meaning, or metadata filters to narrow the scope.\n\n[Original RAG paper](https://arxiv.org/abs/2005.11401) · [Hybrid search](https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search)"
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Retrieve one more policy\n\n1. Run the lab through Step 5 and record the `Retrieved IDs` and `Prompt words` for the first question, about access to a private database.\n2. In Step 5, change `n_results=2` to `n_results=3` and rerun Step 5. Keep the questions and policy text the same.\n3. Identify the extra policy. Explain whether it helps answer the database question and whether the lunch question now has any useful evidence. Use the policy text and the printed answers to support your conclusion.\n\n**More to try**\n\n- Predict the leading policy for the timed-out card charge or duplicate event. Check your prediction in Step 4.\n- Add `\"What does eventId help a consumer do?\"` to `questions` in Step 1, before the final lunch question. Rerun Steps 1–4 and compare the retrieved notes with the notes that mention `eventId`.\n- Add a policy about mobile BFFs and put its question in one of the first two positions in Step 1. Rerun Steps 1–5 and inspect retrieval and citations.\n- Move a relevant policy in Step 1 and rerun Steps 1–2. What would you keep fixed to test whether its position affects the answer?"
+      "source": "## Exercise · Retrieve one more policy\n\n1. Record `Retrieved IDs` and `Prompt words` for the database question in Step 5.\n2. Change `n_results=2` to `n_results=3` and rerun.\n3. Does the extra policy help? Does lunch now have any supporting evidence?"
     }
   ],
   "review": {
@@ -99,7 +99,7 @@
   },
   "warmup": {
     "title": "Find a note before answering",
-    "explanation": "We already know the museum note is relevant. The code picks it from a Python dictionary and puts it into the same prompt as the question. Look for the note under `Retrieved` and the opening time in the model’s reply.",
+    "explanation": "Retrieve a short museum note and include it in the prompt. Check that the answer uses the opening time in the note.",
     "code": "notes = {\"museum\": \"The museum opens at 10:00.\", \"park\": \"The park opens at sunrise.\"}\nquestion = \"When does the museum open?\"\nretrieved = notes[\"museum\"]  # The application chose the key for this example.\nprint(\"Retrieved:\", retrieved)\nanswer = client.ask(f\"Use this note: {retrieved}\\nQuestion: {question}\")\nprint(\"Answer:\", answer)",
     "bridge": "Next, let a search program choose which microservices policies to put in the model’s prompt."
   }

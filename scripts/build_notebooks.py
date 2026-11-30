@@ -137,21 +137,36 @@ def build(lesson, revision, diagrams, site_lab):
     intro = (f'# Lab {number} · {lesson["title"]}\n\n'
              f'**Prepared by Mustafa Assaf** · {lesson["section"]} · ~15–20 min core work (estimate; setup and extras take longer)')
     setup_note = '## Setup\nRun this cell once to load the course helpers, then run the steps below in order.'
-    if slug == "01_prompting_evaluation":
-        setup_note += (' Save `DEEPSEEK_API_KEY` in Colab Secrets and keep `PROVIDER="deepseek"`. '
-                       'Step 4 downloads a small local model; Step 5 uses DeepSeek thinking mode. '
-                       'Other providers work in Steps 1–3; Step 5 requires DeepSeek. Each client stops after 100 calls.')
-    elif slug == "00_rules_and_llms":
-        setup_note += (' Save `DEEPSEEK_API_KEY` in Colab Secrets and keep `PROVIDER="deepseek"`. '
-                       'You can also select `"gemini"` or `"freeinference"` with the corresponding secret. '
-                       '`ask` stops after 100 calls; optional SDK and framework examples make separate calls.')
-    elif slug == "06_multi_agent_debate":
-        setup_note += (' Save `FREEINFERENCE_API_KEY`, `DEEPSEEK_API_KEY`, and `GEMINI_API_KEY` in '
-                       'Colab Secrets. Each architect uses its own provider and call budget.')
-    elif slug in ("02_rag_systems", "04_why_tools"):
-        setup_note += (' Choose `PROVIDER` and save its key in Colab Secrets. DeepSeek uses '
-                       '`DEEPSEEK_API_KEY`; Gemini and FreeInference use their respective secrets. '
-                       '`client` stops after 100 calls; rerun setup to reset the count.')
+    if number in {"00", "01", "02", "03", "04", "05", "06", "07", "08"}:
+        setup_note = (
+            '## Setup\n\n'
+            '1. Save a copy in Google Colab and use a CPU runtime.\n'
+            '2. Open **Secrets** in the left sidebar. Add the provider key under the exact name below '
+            'and grant this notebook access. Treat the API key like a password.\n'
+            '3. Run the setup cell, then the warm-up and numbered steps in order. '
+            'Cells marked **Optional** can be skipped. If the runtime restarts, begin again at setup.\n\n'
+        )
+        if slug == "06_multi_agent_debate":
+            setup_note += ('The warm-up uses `DEEPSEEK_API_KEY`. The main exercise also needs '
+                           '`FREEINFERENCE_API_KEY` and `GEMINI_API_KEY` so each reviewer uses a different model family.')
+        else:
+            setup_note += ('Keep `PROVIDER="deepseek"` with `DEEPSEEK_API_KEY`, or choose `"gemini"` '
+                           'with `GEMINI_API_KEY` or `"freeinference"` with `FREEINFERENCE_API_KEY`.')
+        if slug == "00_rules_and_llms":
+            setup_note += ('\n\nThe setup cell installs the course helper and reads your key. '
+                           '`ask(...)` sends a request when you run an example cell. '
+                           'Each request uses your provider’s quota. The helper allows 100 attempts per setup. '
+                           'The optional SDK examples send their own requests.')
+        if slug == "01_prompting_evaluation":
+            setup_note += ('\n\nSteps 1–3 and the sampling interlude work with the provider you select. '
+                           'Step 4 downloads a small model and runs it in the notebook’s CPU runtime. '
+                           'Step 5 needs DeepSeek and can run independently of Step 4.')
+        if slug in ("02_rag_systems", "08_human_feedback_memory"):
+            setup_note += ('\n\nThe first time you build the searchable collection, the notebook '
+                           'may download a small model used to compare text.')
+        if slug == "07_observe_trace_swap":
+            setup_note += ('\n\nLocal logs are part of the main exercise. The optional LangSmith cell '
+                           'requires a separate `LANGSMITH_API_KEY`.')
     elif slug not in NO_MODEL_LABS:
         setup_note += (' Choose `PROVIDER` (`"freeinference"`, `"gemini"`, or `"deepseek"`), and save '
                        'its key in Colab Secrets (`FREEINFERENCE_API_KEY`, `GEMINI_API_KEY`, or '
@@ -173,6 +188,24 @@ def build(lesson, revision, diagrams, site_lab):
     terms = "\n".join(f"| **{term}** | {meaning} |" for term, meaning in site_lab["terms"])
     context = ("## The idea in context\n\n" + "\n\n".join(site_lab["background"])
                + f"\n\n| Key term | Meaning |\n| --- | --- |\n{terms}")
+    if int(number) <= 5:
+        visual = site_lab["visual"]
+        visual_url = "https://mkassaf.github.io/agentic-ai-course/" + visual["src"]
+        picture = f'\n\n![{visual["alt"]}]({visual_url})'
+        context = ("## Key terms\n\n" + f"| Term | Meaning |\n| --- | --- |\n{terms}")
+        setup_note = (
+            '## Setup\n\n'
+            '1. Save a copy in Colab; use a CPU runtime.\n'
+            '2. In **Secrets**, add `DEEPSEEK_API_KEY` and grant notebook access. Treat it like a password.\n'
+            '3. Run setup, then the cells in order. After a restart, rerun setup.\n\n'
+            'Default: `PROVIDER="deepseek"`. Alternatives: `"gemini"` / `GEMINI_API_KEY`, '
+            'or `"freeinference"` / `FREEINFERENCE_API_KEY`. Requests use provider quota; '
+            'the helper permits 100 attempts per setup. Optional clients have separate budgets.'
+        )
+        if number == "01":
+            setup_note += '\n\nStep 4 downloads a CPU model. Step 5 requires DeepSeek and runs independently.'
+        elif number == "02":
+            setup_note += '\n\nThe first collection build downloads a small embedding model.'
     warmup = lesson.get("warmup")
     if warmup:
         introduction = ("## Start with a small example\n\n"
@@ -207,7 +240,7 @@ def build(lesson, revision, diagrams, site_lab):
         cells.extend([*warmup_cells, source_cell("markdown", f"**Next:** {warmup['bridge']}"),
                       source_cell("markdown", overview["source"] + picture),
                       source_cell("markdown", review_note(lesson)),
-                      source_cell("markdown", context), *patterns, source_cell("markdown", roadmap)])
+                      source_cell("markdown", context), *patterns, *([] if int(number) <= 5 else [source_cell("markdown", roadmap)])])
     first_example_added = False
     for cell in steps:
         if cell["type"] not in ("markdown", "code"):

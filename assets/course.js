@@ -6,63 +6,31 @@ const labs = [
     "title": "From rules to LLM calls",
     "subtitle": "Rules versus LLMs, then prompting techniques",
     "topics": "rules llm prompting microservices retry idempotency bulkhead api gateway bff sdk openai langchain framework deepseek harness zero-shot no-shot one-shot single-shot few-shot persona role prompting",
-    "idea": "Compare Python rules and model replies. Then use worked examples to sort customer messages and try a persona on an architecture question.",
+    "idea": "Compare a rule with a model reply.",
     "objectives": [
-      "Apply simple rules for retries, bulkheads, gateways, and BFFs.",
-      "Make one LLM call, then compare SDK, LangChain, and optional DeepSeek Harness examples.",
-      "Compare zero-shot, one-shot, and few-shot prompts, then ask two team leads with competing interests to make the same decision.",
-      "Explain why agreement is useful to inspect but does not prove a design is correct."
+      "Apply a Python rule.",
+      "Check a model’s answer and format."
     ],
-    "example": "ShopEasy faces a slow dependency; ask the same question with a helper, SDK, LangChain, or an optional agent harness.",
-    "exercise": "Change transient failure facts, then vary only the example count or persona in the prompting comparison.",
-    "checks": "Check quiz choices and reply format separately. Then compare the category replies with zero, one, and three examples.",
-    "bridge": "A timed-out payment might already have succeeded; server-supported idempotency makes a retry safer.",
+    "example": "At 30°C: rule → water. What does the model suggest?",
+    "exercise": "Change 30°C to 20°C and compare again.",
+    "checks": "The rule now returns tea; inspect the model reply.",
+    "bridge": "Agreement is useful evidence, not proof.",
     "track": "lecture-1",
     "steps": 5,
     "warmups": 1,
     "optional_examples": 3,
     "patterns": [],
     "background": [
-      "A Python rule checks explicit facts; an LLM reads a natural-language question and returns a response. Both answers need to be reviewed in context.",
-      "Retries need a transient failure, a safe operation, a limit, and backoff. Bulkheads isolate resources; gateways and BFFs serve different edge needs.",
-      "Zero-shot, one-shot, and few-shot prompts include zero, one, or several worked examples. Persona prompting adds a role or perspective; it is a separate choice from example count."
+      "A prompt is the text you send. The reply is text you must check."
     ],
     "terms": [
       [
-        "Idempotency",
-        "Repeating an operation has the same intended effect as performing it once."
+        "Prompt",
+        "Instructions and a question sent to the model."
       ],
       [
-        "Bulkhead",
-        "A resource boundary that keeps one dependency from exhausting another’s capacity."
-      ],
-      [
-        "API gateway",
-        "An entry point that can route external requests and apply shared policies."
-      ],
-      [
-        "Backend for frontend (BFF)",
-        "A backend that adapts an API to a particular client’s needs."
-      ],
-      [
-        "LLM prompt",
-        "The instructions, facts, and question sent to a language model."
-      ],
-      [
-        "Zero-shot",
-        "A prompt with no worked input/output examples."
-      ],
-      [
-        "One-shot",
-        "A prompt with one worked input/output example; also called single-shot."
-      ],
-      [
-        "Few-shot",
-        "A prompt with several worked input/output examples."
-      ],
-      [
-        "Persona prompting",
-        "Asking the model to adopt a role or perspective; this does not guarantee expertise."
+        "Rule",
+        "An explicit choice written in code."
       ]
     ],
     "review": {
@@ -93,6 +61,10 @@ const labs = [
       "src": "assets/images/prompt-techniques.svg",
       "alt": "Compare zero, one, or three examples for sorting a customer message into Billing, Delivery, or Login. Then compare a mobile team lead and a platform team lead deciding between a dedicated mobile API and an update to the shared API.",
       "caption": "Shots count worked examples. A persona adds a perspective. Within each comparison, hold the new task fixed and inspect the replies."
+    },
+    "visual": {
+      "src": "assets/images/lab-00-walkthrough.svg",
+      "alt": "At 30°C: rule → water. What does the model suggest? Agreement is useful evidence, not proof."
     }
   },
   {
@@ -101,44 +73,30 @@ const labs = [
     "title": "Prompting and small evaluations",
     "subtitle": "System and user prompts, sampling, memory, validation, and reasoning",
     "topics": "system user messages prompting memory validation json reasoning thinking chain of thought strawberry decimal architecture gateway bff generation settings sampling temperature top k top p max tokens",
-    "idea": "Separate reusable system instructions from changing user questions, then check model answers.",
+    "idea": "Give context, then check the answer.",
     "objectives": [
-      "Ask three personas the same architecture question and compare their recommendations. Then experiment with sampling settings.",
-      "Pass a previous response into a follow-up and validate JSON.",
-      "Compare an older model with guided prompts and DeepSeek thinking modes."
+      "Separate instructions from the question.",
+      "Pass context forward and validate JSON."
     ],
-    "example": "Ask about API gateways and mobile BFFs, then test two small reasoning questions.",
-    "exercise": "Change temperature or top-k, omit previous context, and call check() with a wrong or malformed answer.",
-    "checks": "Check the reply format and decision across three phrasings; verify reasoning answers with Python.",
-    "bridge": "Thinking mode can help but is not guaranteed to be correct; compare actual results.",
+    "example": "Ask for an API choice, then ask for one drawback.",
+    "exercise": "Remove the earlier answer from the follow-up.",
+    "checks": "Check format and decision separately; read the reason.",
+    "bridge": "A follow-up needs the context sent again.",
     "track": "lecture-1",
     "steps": 5,
     "warmups": 1,
     "patterns": [],
     "background": [
-      "A system message guides the assistant; a user message requests a task. A follow-up can include a previous answer as temporary context.",
-      "Parse and validate replies before using them. An older model and DeepSeek thinking modes can be compared on small, checkable examples."
+      "A system message holds reusable instructions. A user message supplies the current task."
     ],
     "terms": [
       [
-        "System prompt",
-        "Instructions that guide the assistant’s task and response."
+        "Context",
+        "Information included in the current request."
       ],
       [
-        "User prompt",
-        "The specific question or request sent by the user."
-      ],
-      [
-        "Temporary context",
-        "Information, such as a previous answer, sent again in a later request."
-      ],
-      [
-        "Validation",
-        "Checking that a response has the expected format and meets a specific condition."
-      ],
-      [
-        "Thinking mode",
-        "A model setting that enables additional internal reasoning before the final answer."
+        "Evaluation",
+        "Compare outputs against checks set in advance."
       ]
     ],
     "review": {
@@ -173,6 +131,10 @@ const labs = [
     "tool": {
       "src": "assets/tools/sampling.html",
       "label": "Open the interactive sampling simulator"
+    },
+    "visual": {
+      "src": "assets/images/lab-01-walkthrough.svg",
+      "alt": "Ask for an API choice, then ask for one drawback. A follow-up needs the context sent again."
     }
   },
   {
@@ -181,16 +143,15 @@ const labs = [
     "title": "RAG: ground answers in retrieved knowledge",
     "subtitle": "From all policies to retrieved evidence",
     "topics": "rag retrieval embeddings vectors vector database chroma similarity rules source architecture context retrieval-augmented generation microservices DDD ShopEasy lecture revision Database per service API composition vs CQRS Idempotent consumers and transactional outbox",
-    "idea": "Compare sending every microservices policy with retrieving only relevant policies.",
+    "idea": "Find evidence before asking for an answer.",
     "objectives": [
-      "Organize policies into categories and compare full-context prompts with RAG.",
-      "Inspect embeddings and ranked policies for several questions, including an unrelated one.",
-      "Compare prompts, answers, input-token usage, and citation validity; inspect factual support."
+      "Retrieve two relevant policies.",
+      "Inspect the answer and its sources."
     ],
-    "example": "Compare the full policy library with retrieved notes on private service data, order search, and an unrelated lunch question.",
-    "exercise": "Try more questions, change the number of retrieved policies, and inspect irrelevant matches.",
-    "checks": "Compare prompt sizes and check citations. See whether the answers acknowledge when the policies lack evidence.",
-    "bridge": "Citing a valid source ID does not by itself prove factual support.",
+    "example": "Can Reporting read the Orders database? Find policy P1.",
+    "exercise": "Retrieve three policies instead of two.",
+    "checks": "Compare prompt size and citations. Lunch has no evidence.",
+    "bridge": "Search results are candidates; read them.",
     "track": "lecture-1",
     "pattern": "Retrieval-Augmented Generation",
     "steps": 5,
@@ -199,25 +160,16 @@ const labs = [
       "Retrieval-Augmented Generation"
     ],
     "background": [
-      "Sending every policy increases prompt size as a library grows. RAG retrieves selected evidence; embeddings and nearest-neighbour scores do not guarantee relevance.",
-      "Citing a valid source ID does not by itself prove factual support."
+      "RAG adds retrieved evidence to the prompt. This lab compares all nine policies with two search results."
     ],
     "terms": [
       [
-        "Context window",
-        "The maximum amount of text a model can read in one call."
+        "Retrieval",
+        "Find candidate source text."
       ],
       [
         "Embedding",
-        "A vector of numbers that represents the meaning of a text."
-      ],
-      [
-        "Vector database",
-        "A store that finds the vectors nearest to a query vector."
-      ],
-      [
-        "Grounded answer",
-        "An answer supported by, and citing, the retrieved sources."
+        "Numbers used to compare text meaning."
       ]
     ],
     "review": {
@@ -252,6 +204,10 @@ const labs = [
         "Microservices & Their Patterns · slides 24, 27, 28, 30",
         "Microservices Lecture 2 - Condensed DDD · slides 52, 55"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-02-walkthrough.svg",
+      "alt": "Can Reporting read the Orders database? Find policy P1. Search results are candidates; read them."
     }
   },
   {
@@ -260,17 +216,15 @@ const labs = [
     "title": "Prompt chaining with quality gates",
     "subtitle": "From a lunch idea to ShopEasy boundaries",
     "topics": "prompt chaining workflow gate requirements options trade-offs adr patterns council single-path planning microservices DDD ShopEasy lecture revision Event storming Bounded contexts and ubiquitous language Business capability vs technical-layer decomposition",
-    "idea": "Pass one answer into the next prompt, first for a lunch idea and then for a boundary decision.",
+    "idea": "Pass each result into the next prompt.",
     "objectives": [
-      "Build a two-call prompt chain, then apply the same handoff to a boundary decision.",
-      "Turn events and business responsibilities into candidate bounded contexts and a short ADR.",
-      "Place Returns and Refunds; explain the language and invariants behind your boundary.",
-      "Check each intermediate structure and manually inspect cohesion, coupling, and ownership."
+      "Build a two-call chain.",
+      "Check each handoff before continuing."
     ],
-    "example": "Suggest a lunch and list its ingredients; then group ShopEasy behaviour by business capability.",
-    "exercise": "Place Returns and Refunds; explain the language and invariants behind your boundary.",
-    "checks": "Check each intermediate structure and manually inspect cohesion, coupling, and ownership.",
-    "bridge": "A bounded context is a model boundary; validate it before choosing deployment boundaries.",
+    "example": "Ask for lunch, then request three ingredients for that dish.",
+    "exercise": "Put null in the proposed context list.",
+    "checks": "The quality gate rejects the handoff and stops the next step.",
+    "bridge": "A valid shape can still contain a poor decision.",
     "track": "lecture-2",
     "pattern": "Single-Path Planning",
     "steps": 5,
@@ -278,25 +232,16 @@ const labs = [
       "Single-Path Planning"
     ],
     "background": [
-      "A fixed prompt chain exposes intermediate results. Gates can catch a malformed handoff while leaving domain judgement for review.",
-      "A bounded context is a model boundary; validate it before choosing deployment boundaries."
+      "Python sets the order. Each prompt includes the actual result from the previous step."
     ],
     "terms": [
       [
-        "Workflow",
-        "A sequence of steps fixed by code; the model does not choose what happens next."
+        "Chain",
+        "A fixed sequence of dependent calls."
       ],
       [
-        "Decomposition",
-        "Splitting a large task into smaller steps with clear inputs and outputs."
-      ],
-      [
-        "Gate",
-        "A plain-code check between two steps that stops a bad result from spreading."
-      ],
-      [
-        "Decision record (ADR)",
-        "A short note of an architecture decision: its context, the decision, and its consequence."
+        "Quality gate",
+        "A check before passing a result forward."
       ]
     ],
     "review": {
@@ -331,6 +276,10 @@ const labs = [
       "readings": [
         "Microservices Lecture 2 - Condensed DDD · slides 9, 10, 11, 17, 18, 21, 26, 32, 60, 70, 72, 73"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-03-walkthrough.svg",
+      "alt": "Ask for lunch, then request three ingredients for that dish. A valid shape can still contain a poor decision."
     }
   },
   {
@@ -341,42 +290,31 @@ const labs = [
     "title": "Tool calling: an agent with three tools",
     "subtitle": "Extract, validate, and format service data",
     "topics": "tools tool calling extraction validation HTML microservices service ownership agent langgraph langchain framework",
-    "idea": "Give an agent three small tools to look up, validate, and format microservice data.",
+    "idea": "Let the model request small Python functions.",
     "objectives": [
-      "Extract a service record from a small catalog.",
-      "Validate required fields and format the record as HTML.",
-      "Trace how a model selects tools described in its system prompt.",
-      "Compare the manual tool loop with a LangGraph-based agent."
+      "Call lookup, validation and formatting tools.",
+      "Inspect the requested actions and results."
     ],
-    "example": "An agent looks up the Orders service, checks its record, and formats it as HTML.",
-    "exercise": "Ask about Inventory, an unknown service, or a general microservices concept.",
-    "checks": "Follow the requested service from the catalog through validation and formatting. Check that the final HTML comes from the formatter.",
-    "bridge": "The model chooses actions while Python runs the tools and controls access.",
+    "example": "Look up Orders, check its fields, then format HTML.",
+    "exercise": "Request Inventory instead of Orders.",
+    "checks": "Both formatted and final HTML should show Stock team.",
+    "bridge": "The model requests; Python decides what runs.",
     "steps": 5,
     "warmups": 2,
     "patterns": [
       "Tool-using agent"
     ],
     "background": [
-      "A tool is an ordinary function the agent can request. The application runs it and returns its result.",
-      "A microservice owns its data and exposes useful information through an interface."
+      "Use two local sample records. Python enforces the allowed service and tool sequence."
     ],
     "terms": [
       [
         "Tool",
-        "A function the model can ask the application to run."
+        "A function the model may request."
       ],
       [
-        "System prompt",
-        "Instructions that describe the agent and its available tools."
-      ],
-      [
-        "Validation",
-        "Checking whether data satisfies defined rules."
-      ],
-      [
-        "Tool result",
-        "The information returned to the model after a tool runs."
+        "Trace",
+        "The recorded actions and returned results."
       ]
     ],
     "review": {
@@ -411,7 +349,11 @@ const labs = [
         "Microservices Lecture 2 - Condensed DDD · slide 32"
       ]
     },
-    "optional_examples": 2
+    "optional_examples": 2,
+    "visual": {
+      "src": "assets/images/lab-04-walkthrough.svg",
+      "alt": "Look up Orders, check its fields, then format HTML. The model requests; Python decides what runs."
+    }
   },
   {
     "id": "05",
@@ -419,17 +361,15 @@ const labs = [
     "title": "ReAct agents: reason, act, observe",
     "subtitle": "ReAct for checkout resilience",
     "topics": "agent foundations patterns react action observation loop chaining routing one-step tool agent in a react loop microservices DDD ShopEasy lecture revision Cascading failure Circuit breaker vs retry Idempotency and graceful degradation crewai framework",
-    "idea": "Observe a dependency before selecting a resilience policy.",
+    "idea": "Use each observation to choose the next action.",
     "objectives": [
-      "Inspect a service before choosing a resilience response, using a bounded ReAct loop.",
-      "Try finishing before a successful read, or inspect a non-idempotent payment call.",
-      "Inspect thought, action, observation, accumulated history, and the stopping guard.",
-      "Compare the manual ReAct loop with a CrewAI agent using the same metrics."
+      "Run a bounded ReAct loop.",
+      "Require observed facts before finishing."
     ],
-    "example": "Read simulated Inventory latency and idempotency facts before recommending a circuit breaker or a safe retry.",
-    "exercise": "Try finishing before a successful read, or inspect a non-idempotent payment call.",
-    "checks": "Follow a tool result or error into the next turn. Check that the agent reads the target before it can finish.",
-    "bridge": "An agent loop thinks, then selects its next step from observations; it still needs a bound and allowed tools.",
+    "example": "Read Inventory metrics: 70% failures → circuit breaker.",
+    "exercise": "Switch the target to Payments.",
+    "checks": "Expect no automatic retry for its non-idempotent charge.",
+    "bridge": "Observe first; enforce a turn limit.",
     "track": "lecture-2",
     "pattern": "One-Step Tool Agent in a ReAct loop",
     "steps": 4,
@@ -438,29 +378,16 @@ const labs = [
       "One-Step Tool Agent"
     ],
     "background": [
-      "ReAct-style control flow alternates a short model thought, a tool action, and the observation it returns. The example exposes those exchanges without deploying a checkout system.",
-      "An agent loop thinks, then selects its next step from observations; it still needs a bound and allowed tools."
+      "ReAct repeats action and observation. Metrics and policy thresholds here are teaching examples."
     ],
     "terms": [
       [
-        "Thought",
-        "The model's one-line reason for choosing its next action."
-      ],
-      [
-        "Agent",
-        "A system in which a model chooses its next action in a loop, based on what it has observed."
-      ],
-      [
         "Observation",
-        "The result of an action, fed back into the next prompt."
+        "The result returned by an action."
       ],
       [
-        "History",
-        "Every thought, action and observation so far; the agent's view of the task."
-      ],
-      [
-        "Guard",
-        "A rule in code that the agent cannot override, such as a turn limit."
+        "Finish guard",
+        "A rule that checks whether the agent may stop."
       ]
     ],
     "review": {
@@ -489,7 +416,11 @@ const labs = [
         "Microservices & Their Patterns · slides 38, 39, 40, 41"
       ]
     },
-    "optional_examples": 4
+    "optional_examples": 4,
+    "visual": {
+      "src": "assets/images/lab-05-walkthrough.svg",
+      "alt": "Read Inventory metrics: 70% failures → circuit breaker. Observe first; enforce a turn limit."
+    }
   },
   {
     "id": "06",
@@ -501,12 +432,12 @@ const labs = [
     "objectives": [
       "Give peers the same source notes and ask them to defend a read-pattern choice.",
       "Remove a citation or change the query workload and inspect challenges and dissent.",
-      "Check independent proposals, bounded revision, valid citations, a quorum, and escalation."
+      "Check which proposals have known citations and whether at least two of the three reviewers agree."
     ],
     "example": "Three architect roles on three providers compare ShopEasy support search with small order-by-ID lookups.",
     "exercise": "Run the challenge and revision path with a missing citation, then inspect which proposals can vote.",
     "checks": "Verify that each vote names an offered option and cites a known source. Check whether two reviewers agree.",
-    "bridge": "CQRS supports search but adds a read model and consistency lag; composition has different costs.",
+    "bridge": "API composition joins answers from several services as each request arrives. CQRS can keep a separate searchable copy, which may take time to catch up with changes.",
     "track": "lecture-3",
     "pattern": "Debate-Based Cooperation",
     "steps": 5,
@@ -516,8 +447,8 @@ const labs = [
       "Voting-Based Cooperation"
     ],
     "background": [
-      "Independent proposals do not see one another. A coded chair limits discussion and aggregates proposals; agreement is not proof of correctness.",
-      "CQRS supports search but adds a read model and consistency lag; composition has different costs."
+      "Each reviewer writes a first proposal without seeing the others. Python acts as the chair by deciding when to ask for a revision and counting votes.",
+      "API composition joins answers from several services as each request arrives. CQRS can keep a separate searchable copy, which may take time to catch up with changes."
     ],
     "terms": [
       [
@@ -576,7 +507,7 @@ const labs = [
     "example": "Trace ShopEasy pattern recommendations back to the claims and evidence behind them.",
     "exercise": "Add an agent through the registry and follow its cited messages in the log.",
     "checks": "Follow a decision to its proposals and sources. If a reviewer sends invalid JSON, find its rejected reply in the log.",
-    "bridge": "Agent-run traces and microservice request traces share correlation principles but are different systems.",
+    "bridge": "Use a trace ID to group the messages from one council run. Follow the message IDs in the decision to find the proposals it used.",
     "track": "lecture-3",
     "steps": 5,
     "warmups": 1,
@@ -586,8 +517,8 @@ const labs = [
     ],
     "optional_examples": 1,
     "background": [
-      "Observability makes a workflow inspectable during and after a run. Each proposal is logged, and a registry lists reviewer settings.",
-      "Agent-run traces and microservice request traces share correlation principles but are different systems."
+      "A log lets you see what happened in a run. Here it records each reviewer’s proposal and the chair’s decision. A Python dictionary lists the reviewers and their settings.",
+      "Use a trace ID to group the messages from one council run. Follow the message IDs in the decision to find the proposals it used."
     ],
     "terms": [
       [
@@ -596,15 +527,15 @@ const labs = [
       ],
       [
         "Trace",
-        "A record of one run as a tree of steps, with each step's input, output, and timing; LangSmith shows traces of LLM applications."
+        "A record of the steps in a run, including their inputs, outputs, and timing. LangSmith can display this record."
       ],
       [
         "Log",
-        "A time-stamped record of what happened; structured logs, such as JSON lines, can be searched and counted."
+        "A record of what happened and when. This lab writes one JSON object per line so Python can read individual messages back."
       ],
       [
         "Trace ID",
-        "A label shared by one run's messages so they can be found and compared together; a message ID identifies a single message."
+        "A label shared by all messages in one run. Each message also has its own message ID."
       ],
       [
         "Registry",
@@ -657,7 +588,7 @@ const labs = [
     "example": "Simulated human feedback approves retry advice for an idempotent read; the lesson must not be reused blindly for a payment charge.",
     "exercise": "Change idempotency or whether a failure is transient, and compare candidate memories with applicable ones.",
     "checks": "Read the before and after answer for each case. Check that Payments receives no retry advice from memory.",
-    "bridge": "Similarity is not applicability. Check known scope conditions before inserting a lesson into a prompt.",
+    "bridge": "A similar-looking case may still need different advice. Python checks the conditions on saved feedback before adding it to a new prompt.",
     "track": "lecture-3",
     "pattern": "Human in the Loop and Archival Memory",
     "steps": 5,
@@ -668,8 +599,8 @@ const labs = [
       "Archival Memory"
     ],
     "background": [
-      "Human review can correct a proposal and supply a scoped lesson. This lab uses a scripted reviewer, and retrieval checks both relevance and applicability.",
-      "Similarity is not applicability. Check known scope conditions before inserting a lesson into a prompt."
+      "This lab simulates a person correcting a proposal. Python saves the feedback with conditions that say when it can be reused.",
+      "A similar-looking case may still need different advice. Python checks the conditions on saved feedback before adding it to a new prompt."
     ],
     "terms": [
       [
@@ -682,7 +613,7 @@ const labs = [
       ],
       [
         "Long-term memory",
-        "Lessons stored across tasks and recalled when a similar case appears."
+        "Lessons stored outside the prompt for later tasks. Python checks when a retrieved lesson applies before passing it to the model."
       ],
       [
         "Held-out case",
@@ -1483,7 +1414,7 @@ tracks.forEach(track => {
 
 labs.forEach((lab, i) => {
   const detail = document.createElement('details');
-  detail.className = 'lab';
+  detail.className = lab.visual ? 'lab lab-readable' : 'lab';
   detail.id = `lab-${lab.id}`;
   detail.dataset.search = `${lab.title} ${lab.subtitle} ${lab.topics} ${lab.patterns.join(' ')} ${(lab.review?.concepts || []).join(' ')}`.toLowerCase();
   const prev = labs[i - 1], next = labs[i + 1];
@@ -1492,7 +1423,9 @@ labs.forEach((lab, i) => {
     + `<div class="lab-body"><div class="lab-lead"><p class="lab-intro">${esc(lab.idea)}</p>${notebookActions(lab)}</div>`
     + `<section class="lab-context" aria-label="The idea in context"><div><h4>The idea in context</h4>${lab.background.map(text => `<p>${esc(text)}</p>`).join('')}</div>`
     + `<aside class="key-terms"><h4>Key terms</h4><dl>${lab.terms.map(([term, meaning]) => `<dt>${esc(term)}</dt><dd>${esc(meaning)}</dd>`).join('')}</dl></aside></section>`
-    + `<h4 class="diagram-heading">How the lab works</h4><figure class="lab-diagram" data-diagram="${lab.id}"></figure>`
+    + (lab.visual
+      ? `<figure class="lab-walkthrough"><img src="${esc(lab.visual.src)}" alt="${esc(lab.visual.alt)}"></figure><details class="lab-extra"><summary>Explore the full workflow</summary><figure class="lab-diagram" data-diagram="${lab.id}"></figure></details>`
+      : `<h4 class="diagram-heading">How the lab works</h4><figure class="lab-diagram" data-diagram="${lab.id}"></figure>`)
     + `${lab.picture ? `<figure class="sampling-figure"><a href="${esc(lab.picture.src)}"><img src="${esc(lab.picture.src)}" alt="${esc(lab.picture.alt)}"></a><figcaption>${esc(lab.picture.caption)} Select the image to enlarge it.</figcaption></figure>` : ""}`
     + `${lab.tool ? `<p class="sampling-tool-link"><a class="text-link" href="${esc(lab.tool.src)}" target="_blank" rel="noopener">${esc(lab.tool.label)} ↗</a> · Adjust the settings and explore the resulting probabilities.</p>` : ""}`
     + `<div class="lesson-grid"><div><h4>What you will learn</h4><ul>${lab.objectives.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div><div><h4>Walk through an example</h4><p>${esc(lab.example)}</p></div><div><h4>Make it your own</h4><p>${esc(lab.exercise)}</p></div><div><h4>Expected output &amp; check</h4><p>${esc(lab.checks)}</p></div></div>`
@@ -1501,6 +1434,7 @@ labs.forEach((lab, i) => {
     + `${configured ? '' : '<p class="publish-note">Download this notebook and upload it to Colab, or configure the repository links.</p>'}</div>`;
   trackGroups[lab.track].appendChild(detail);
   detail.addEventListener('toggle', () => { if (detail.open) drawDiagram(detail); });
+  detail.querySelector('.lab-extra')?.addEventListener('toggle', () => drawDiagram(detail));
 });
 
 // The field guide's patterns, each linked to the labs that teach it.

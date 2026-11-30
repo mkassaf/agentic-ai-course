@@ -5,15 +5,15 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Inspect a dependency before choosing its resilience policy\nA **dependency** is a service that checkout relies on, such as Inventory. When Inventory is slow, services waiting for it can run out of capacity and become slow themselves. To choose a response, first look at the symptoms and ask what happens if a request is repeated.\n\nIn Lab 04 you let a model request functions and see their results. Here you make the **ReAct** cycle explicit. The model gives a short reason and requests an action. Python runs it and returns an **observation**, the result the model can use on its next turn. The model decides which action to try within limits set by the notebook.\n\nThe exercise uses three policy labels.\n\n- **Circuit breaker** temporarily stops calls to a dependency that is failing frequently. The exercise chooses it at a failure rate of 50% or more.\n- **Bounded retry** tries again a limited number of times. Below 50%, the exercise chooses it for a temporary failure on an idempotent operation, one that has the same intended effect when repeated.\n- **No automatic retry** means the caller should avoid retrying on its own. For example, repeating a payment can charge the customer twice.\n\nThe services, numbers, and thresholds are teaching examples. The agent recommends a label, and Python checks it against the exercise policy."
+      "source": "## Inspect a dependency before choosing its resilience policy\n\n**ReAct:** choose an action, run it, observe the result, and repeat. Inspect simulated service metrics before recommending a policy.\n\nFor this exercise: **≥50% failures → circuit breaker**. Otherwise, temporary + idempotent → bounded retry; all other cases → no automatic retry. These thresholds are teaching rules."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · One-Step Tool Agent in a ReAct loop\n\n*Related to the [Architectural Patterns for Agentic AI](https://karthikv1392.github.io/agentic-patterns/) field guide.*\n\n| | |\n| --- | --- |\n| **Connection** | Lab 04 used a small tool loop to look up, validate, and format data. Here each turn asks for a short explanation and one action. The next turn receives the observation from that action. |\n| **Flow** | Goal → Thought → Action → Tool → Observation → repeat, or Finish |\n| **Guard** | A loop can run forever or finish without reading metrics for the target. The turn limit and finish guard address both. |"
+      "source": "## Pattern · One-Step Tool Agent in a ReAct loop\n\nEach turn asks for a short reason and one action. Python returns the observation. A finish guard requires the target’s metrics; a turn limit prevents endless retries.\n\n[Pattern reference](https://karthikv1392.github.io/agentic-patterns/)"
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Prepare observations\nThe `METRICS` dictionary holds two sample service records. A `failure_rate` of `0.7` means 70% of requests fail in the example. `peak_ms` represents the highest latency in the example, and `p99_ms` represents the latency at or below which about 99% of requests finish. This cell prints the dependency names for you. In the following steps, the model has to ask to see a record."
+      "source": "## Step 1 · Prepare observations\n\nRead the two simulated records. `failure_rate=0.7` means 70% failures; `peak_ms` is maximum latency and `p99_ms` is the 99th percentile. The model must request a record to see it."
     },
     {
       "type": "code",
@@ -21,7 +21,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Define the task, the policy, and the actions\n`target` is the service to inspect. The model can ask for `list_dependencies` to get the exact names, `read_metrics` with one name, or `finish` with a policy label. The prompt requests a one-line reason in the `thought` field. This is an explanation supplied for the exercise.\n\n`run_tool` uses ordinary `if` statements to execute an allowed action and return an observation. It returns an error observation for an unknown action or service. `POLICY` tells the model the exercise rules in words, and `expected_policy` expresses those rules separately in Python for the final check."
+      "source": "## Step 2 · Define the task, the policy, and the actions\n\nSet `target`. Allow three actions: `list_dependencies`, `read_metrics`, or `finish`. The `thought` field is a short explanation supplied by the model.\n\n`run_tool` executes allowed lookups. `expected_policy` independently checks the teaching rules in Python."
     },
     {
       "type": "code",
@@ -29,7 +29,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Think, act, observe, and repeat\nEach turn sends the goal, policy, and `history`, a list of earlier actions and observations that Python stores and resends. The model replies with JSON and Python acts on the parsed `action` and `input`. For example, a request with action `read_metrics` and input `Inventory` adds the Inventory record to `history`.\n\nThe **finish guard** is a rule in Python. It checks that a successful lookup returned the target's metrics. A malformed reply, an unknown service, or a request to finish too early produces an error observation that the next turn can use. Each attempt counts toward the five-turn limit."
+      "source": "## Step 3 · Think, act, observe, and repeat\n\nPass earlier actions and observations in `history`. Parse the next action, run it, and return the result.\n\n**Guard:** no finish until the target’s metrics were read successfully. Errors also become observations. Every attempt counts toward the five-turn limit."
     },
     {
       "type": "code",
@@ -37,7 +37,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Check the recommendation and its limits\n`expected_policy` reads the target's simulated record from `METRICS` and calculates the expected label in Python. Compare `Recommendation` with `Exercise expects`. The default Inventory record has a 70% failure rate, so the check expects `circuit breaker`. The check verifies the recommendation against the rules of this exercise."
+      "source": "## Step 4 · Check the recommendation and its limits\n\nCompare `Recommendation` and `Exercise expects`. Inventory has 70% failures, so the teaching policy expects `circuit breaker`. Passing verifies these exercise rules."
     },
     {
       "type": "code",
@@ -45,11 +45,11 @@
     },
     {
       "type": "markdown",
-      "source": "## What you should see\nA successful run prints a `read_metrics Inventory` action, an observation with Inventory's record, and the checked recommendation `circuit breaker`. It may list dependencies first. An error observation gives the model a chance to correct its request within the five-turn limit.\n\nIf you see `Turn budget exhausted`, read the printed actions and check whether Inventory was ever read successfully. Rerun Step 3 for a fresh attempt. If Step 4 rejects the recommendation, rerun Step 3 and then Step 4 so the check sees the latest recommendation.\n\n## Takeaway\nThe model uses each observation to choose its next action. Python controls the available actions, how many times the model can try, when it may finish, and how its answer is checked."
+      "source": "## What you should see\n\nExpect `read_metrics Inventory`, the record, and `circuit breaker`.\n\nIf the turn budget runs out or the answer fails the check, inspect the trace and rerun Steps 3–4.\n\n## Takeaway\nObservations guide the next action. Python controls tools, finish conditions and turn limits."
     },
     {
       "type": "markdown",
-      "source": "## Optional · The same ReAct example with CrewAI\n\nIn Step 3, you wrote the loop yourself. **CrewAI** is a framework that can manage the repeated model and tool calls. This example gives one agent the same target, policy, and a function that reads the same simulated metrics.\n\nRun Setup and Steps 1–2 before running this optional section. Start with the install cell. If Colab requests a restart, rerun Setup and Steps 1–2, then continue below. This example uses your selected provider's Colab secret and a separate client. `max_iter` limits the agent's attempts, and the number of model requests may differ. The manual exercise already demonstrates the full cycle."
+      "source": "## Optional · The same ReAct example with CrewAI\n\nCrewAI manages the same model/tool cycle. Run Setup and Steps 1–2, then the install cell. If asked to restart, rerun Setup and Steps 1–2.\n\nIt uses the selected provider’s secret and a separate client. `max_iter` limits agent attempts; model request counts may differ."
     },
     {
       "type": "code",
@@ -58,7 +58,7 @@
     },
     {
       "type": "markdown",
-      "source": "### 1 · Give the agent a metrics tool\n\nThe decorator turns the Python function into a CrewAI tool. Its description tells the agent how to use it. Successful lookups are recorded so we can verify the agent actually read the target. The data is simulated; no real service is queried."
+      "source": "### 1 · Give the agent a metrics tool\n\nThe decorator exposes the Python lookup as a tool. Record successful reads so the final check can verify that the target was inspected. Metrics are simulated."
     },
     {
       "type": "code",
@@ -67,7 +67,7 @@
     },
     {
       "type": "markdown",
-      "source": "### 2 · Create one agent and one task\n\nCrewAI uses the chosen provider’s OpenAI-compatible endpoint. The `openai/` prefix selects CrewAI’s compatible client; it does not change the provider or send the key to OpenAI. The agent can call only the supplied tool. A small iteration limit bounds its decision loop."
+      "source": "### 2 · Create one agent and one task\n\nConfigure one agent, one tool and one task. The `openai/` prefix selects a compatible client; requests still go to the chosen provider. Set a small iteration limit."
     },
     {
       "type": "code",
@@ -76,7 +76,7 @@
     },
     {
       "type": "markdown",
-      "source": "### 3 · Run the crew and check the result\n\nLook at the printed tool calls and observations. After CrewAI finishes, Python checks that the target was read and that the recommendation matches the exercise policy. That check runs after the answer, while the manual loop checks whether the model is allowed to finish before it accepts the answer. Rerun this cell to start a fresh observation record.\n\nUse Colab or a notebook that supports `await` at the top level. The `await` expression waits for the crew's asynchronous run to return a result."
+      "source": "### 3 · Run the crew and check the result\n\nRun in Colab with top-level `await`. After the crew finishes, check the target was read and the policy matches. The manual loop also guards finishing before accepting an answer. Rerunning clears the observation record."
     },
     {
       "type": "code",
@@ -85,11 +85,11 @@
     },
     {
       "type": "markdown",
-      "source": "Compare the trace with the manual loop in Step 3. Look for the requested service, the returned metrics, and the final label. To try another record, set `target` to `\"Payments\"` in Step 2 and rerun Step 2 and the CrewAI cells."
+      "source": "Compare the requested service, returned metrics and final label with Step 3. To try Payments, change `target` in Step 2 and rerun Step 2 and the CrewAI cells."
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Change the dependency and predict the policy\n\n1. In Step 2, change `target = \"Inventory\"` to `target = \"Payments\"`. In Step 1, find the Payments record and predict the policy from its failure rate and `idempotent` field.\n2. Rerun Steps 2–4. Find the action that reads the Payments metrics and the printed `Recommendation` and `Exercise expects` labels.\n3. Explain why Step 4 expects `no automatic retry` for Payments. Use the observed record to explain what could happen if a timed-out charge were repeated.\n\n**More to try**\n\n- In Step 3's prompt, ask the agent to use `read_metrics` on `stock` first. Check whether the model follows the instruction and whether that error unlocks `finish`.\n- Restore `target = \"Inventory\"`. In Step 1, change Inventory's `failure_rate` from `0.7` to `0.1`. Rerun Steps 1–4 and explain why the expected policy changes to `bounded retry`.\n- Pick a timeout, breaker, and fallback for a slow Recommendations dependency. Which customer-facing feature would degrade?"
+      "source": "## Exercise · Change the dependency and predict the policy\n\n1. Set `target=\"Payments\"` in Step 2. Predict the policy from Step 1’s record.\n2. Rerun Steps 2–4 and inspect the observed metrics.\n3. Explain why the expected answer is `no automatic retry`: a timed-out charge may already have succeeded.\n\n**One more try:** change Inventory’s failure rate to `0.1`, restore its target, and rerun Steps 1–4. Why does bounded retry now apply?"
     }
   ],
   "review": {
@@ -117,7 +117,7 @@
   },
   "warmup": {
     "title": "Think, act, observe, then answer",
-    "explanation": "ReAct stands for **reasoning and acting**. In this small loop the model gives a short reason and chooses `LOOKUP` or `FINISH`. `LOOKUP` reads the sample weather stored in the notebook. Python gives the model that result, called an **observation**, on the next turn. If the model requests an unknown action or tries to finish early, Python sends the error back on the next turn. After a successful lookup, `FINISH` lets the model suggest an activity based on the returned weather. You have three turns to see this happen.",
+    "explanation": "The model chooses `LOOKUP` or `FINISH`. Python returns sample weather as an **observation**. Finish only after a successful lookup; errors return to the model too. The loop allows three turns.",
     "code": "weather = None\nfeedback = \"\"\nfor turn in range(3):\n    reply = ask(f\"Known weather: {weather}. {feedback}\\n\"\n                \"Reply in two lines: line 1, one short reason. Line 2, exactly LOOKUP or FINISH. \"\n                \"If weather is unknown, LOOKUP before FINISH.\")\n    lines = [line.strip() for line in reply.strip().splitlines() if line.strip()]\n    thought = \" \".join(lines[:-1]) or \"(no reason given)\"\n    action = (lines[-1] if lines else \"\").upper().strip(\".\")\n    print(\"Turn\", turn + 1, \"· thought:\", thought, \"| action:\", action)\n    if action == \"LOOKUP\":\n        weather = \"rainy\"  # Result of a local teaching tool.\n        feedback = \"\"\n        print(\"Observation:\", weather)\n    elif action == \"FINISH\" and weather is not None:\n        print(\"Advice:\", ask(f\"Weather: {weather}. Suggest one indoor or outdoor activity.\"))\n        break\n    else:\n        if action == \"FINISH\":\n            feedback = \"LOOKUP is required before FINISH.\"\n        else:\n            feedback = \"Unknown action. Choose LOOKUP or FINISH.\"\n        print(\"Error observation:\", feedback)\nelse:\n    print(\"Loop ended without an accepted FINISH. Rerun the cell.\")",
     "bridge": "Apply the same think–act–observe loop to simulated dependency metrics."
   }

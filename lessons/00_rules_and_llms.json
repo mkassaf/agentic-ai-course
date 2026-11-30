@@ -5,11 +5,11 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## One set of questions, two ways to answer\nShopEasy's services talk to each other over a network. One request might time out, a slow service might tie up resources, and the web and mobile apps might need different data.\n\nFirst answer seven short questions about these situations using Python rules. Then ask a large language model (LLM) the same questions and count where the answers agree. In Step 5, see how examples and a role instruction change the prompt for one question.\n\n**First time through:** Run the warm-up and Steps 1–5. The cells marked Optional show other ways to make the call from Step 3. Each core model call sends a prompt and returns text. Later labs build agents that can choose actions."
+      "source": "## One set of questions, two ways to answer\n\nAnswer the same ShopEasy questions with Python rules and an LLM. Compare the answers, then try examples and roles in a prompt.\n\n**Start here:** warm-up → Steps 1–5. SDK and framework examples are optional."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Read the questions\nRun the cell to print the seven questions and their answer choices. Pick your own answers before running Step 2. The fields `kind`, `transient`, and `idempotent` are clues the Python rule uses later.\n\nA **transient failure** is temporary. An operation is **idempotent** if repeating it has the same intended effect as doing it once. A timed-out card charge may already have succeeded. The idempotency key is an identifier sent with the original request and reused on retries. In this exercise, the server recognizes it and prevents a second charge."
+      "source": "## Step 1 · Read the questions\n\nRead the seven questions and predict the answers.\n\n- **Transient:** the failure is temporary.\n- **Idempotent:** repeating the operation has the same intended effect.\n- **Idempotency key:** the server uses the same request ID to prevent a duplicate charge."
     },
     {
       "type": "code",
@@ -17,7 +17,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Apply explicit rules\nRead the `if` statements and predict what they print. The retry rule picks A only when both facts are true: the failure is temporary and repeating the operation is safe. **Backoff** means waiting before retrying, usually with longer waits on later attempts. Real systems also limit attempts and often vary the wait slightly to keep clients from retrying together.\n\nFor the other questions, a **bulkhead** gives a dependency its own resource pool. An **API gateway** gives clients a shared entry point for routing and common checks. A **backend for frontend (BFF)** adapts an API to the needs of one client type. A system can use a gateway and a BFF together.\n\nThe output is one answer letter per case. Compare each letter with your own choice."
+      "source": "## Step 2 · Apply explicit rules\n\nPredict each answer before running the rules. Retry only when the failure is temporary **and** repeating the operation is safe.\n\n**Bulkhead:** separate resource pools. **Gateway:** shared entry point. **BFF:** an API for one client type. Backoff adds a wait between retries."
     },
     {
       "type": "code",
@@ -25,7 +25,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Make one LLM call\nRead the text assigned to `prompt`. It gives the model a situation, three answer choices, and instructions to reply with one letter. `ask(prompt)` sends one request and returns the reply as a Python string.\n\nThe classroom answer is **A** for Bulkhead. Check both the answer and whether the reply follows the one-letter instruction. You can go straight to Step 4 after this cell."
+      "source": "## Step 3 · Make one LLM call\n\n`ask(prompt)` sends text and returns a reply. Expect **A** for Bulkhead. Check the decision and the one-letter format separately."
     },
     {
       "type": "code",
@@ -33,7 +33,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3a · Optional: the same prompt with an SDK\nA **software development kit (SDK)** is a library you can use to call a service from code. `ask()` handles those details for you. Here the OpenAI Python SDK shows the model name, the messages we send, and where the returned text lives. The request goes to your selected provider using its key and the shared request format.\n\nRun Step 3 first so `prompt` exists. The cell installs the library if needed and sends one additional request. Look at the two messages. The system message gives the model a standing instruction, and the user message contains the quiz question."
+      "source": "## Step 3a · Optional: the same prompt with an SDK\n\nAn **SDK** is a library for calling a service. Run Step 3 first. This example exposes the messages and returned text, using your selected provider and key. It sends one extra request."
     },
     {
       "type": "code",
@@ -42,7 +42,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3b · Optional: the same prompt with LangChain\nLangChain is a framework that offers the same calling interface for different model services. Its `ChatOpenAI` adapter sends the messages, and `invoke(messages)` returns an object whose `content` holds the reply. Run Step 3 first to create the question, then compare this output with the helper or SDK output.\n\nThe SDK and LangChain examples each make a new request outside the helper's call budget. Their replies may differ and the provider may charge for the requests."
+      "source": "## Step 3b · Optional: the same prompt with LangChain\n\nRun Step 3 first. LangChain sends the messages with `invoke()` and returns the reply in `.content`. Compare it with `ask()`. This extra request is outside the helper’s call budget."
     },
     {
       "type": "code",
@@ -51,7 +51,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3c · Optional: DeepSeek Harness SDK\n**Why a harness?** A basic SDK sends a model request. An agent harness can manage a session and connect the model to tools. This example runs the same question through the [DeepSeek Harness Python SDK](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/python-sdk.md). The harness supplies its own system instructions and session management, so this is not an identical request to Step 3a.\n\nRun Step 3 first so `prompt` exists. Select `PROVIDER=\"deepseek\"`, provide `DEEPSEEK_API_KEY` in Colab Secrets, and change `RUN_HARNESS` below to `True`. The optional example remains off until you choose to run it. The first run installs the pinned preview SDK and its runtime (about 90 MB). If a different version is already installed, install the pinned version and restart the runtime before continuing. It may make additional model requests and use more tokens than a single API call.\n\nFor this introductory question the code disables the Harness shell, file, and working-directory tools and the optional session-log and package-inventory uploads. It uses a fresh temporary workspace and removes the session files afterward; a temporary folder alone is not a sandbox. A real tool-using agent needs explicitly chosen permissions and verification. This example does not execute a tool."
+      "source": "## Step 3c · Optional: DeepSeek Harness SDK\n\nRun Step 3 first. Select `PROVIDER=\"deepseek\"`, add `DEEPSEEK_API_KEY`, and set `RUN_HARNESS=True`. The pinned preview SDK installs a runtime (about 90 MB); restart if replacing another version.\n\nThe [DeepSeek Harness SDK](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/python-sdk.md) manages a session with its own instructions. This example disables shell/file tools and optional uploads, uses a temporary workspace, and cleans up session files. It executes no tools; a temporary folder is not a sandbox. It may use more requests and tokens than a single call."
     },
     {
       "type": "code",
@@ -60,7 +60,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Ask an LLM the same questions\nThe loop sends each question and its choices to the model in a separate request. Run Steps 1 and 2 first so Python has the questions and rule answers.\n\nLook for `rule=`, `model=`, and `recognized=` on each line. The first total counts replies that contain only an offered letter. The second counts replies that match the rule’s choice. Python can recognize a letter, an exact option text, or the complete labeled option. It leaves mixed or unrecognized replies unresolved for you to inspect."
+      "source": "## Step 4 · Ask an LLM the same questions\n\nRun Steps 1–2 first. Compare `rule=` and `model=` for each question.\n\nThe totals measure **one-letter format** and **agreement with the rule** separately. Mixed or unknown replies remain unresolved for inspection."
     },
     {
       "type": "code",
@@ -68,7 +68,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Compare zero-shot, one-shot, few-shot, and persona prompts\nA **shot** is a worked input → output example included in a prompt. Here each worked example gives a customer message and its category. The model sees those examples as part of the current request.\n\n| Technique | What the prompt contains |\n| --- | --- |\n| **Zero-shot** (no-shot) | Instructions and the new message, with no worked examples. |\n| **One-shot** (single-shot) | The same instructions and new message, plus one worked message → category example. |\n| **Few-shot** | The same instructions and new message, plus several worked examples: three here. |\n| **Persona / role prompting** | An added role or perspective, such as a mobile team lead. A persona can be combined with any example count. |\n\n![Two prompt comparisons: zero, one, or three worked examples for a customer message, followed by two team leads with competing interests answering the same architecture question.](https://mkassaf.github.io/agentic-ai-course/assets/images/prompt-techniques.svg)\n\nThe first comparison asks the model to sort **“My package hasn’t arrived”** into one of three categories. Use **Billing** for payments, **Delivery** for packages, and **Login** for sign-in problems. The expected answer is **Delivery**.\n\nAll three calls use the same instructions and message. Zero-shot gives no examples. One-shot shows one delivery example. Few-shot also shows a billing example and a login example. Compare the category and the format of each reply. All three may give the same answer.\n\nThe next two calls give the model the **same decision**. ShopEasy can spend this sprint building a mobile-only API (a BFF) or updating the API the phone app already shares with the website. Both options can send smaller responses.\n\nThe two team leads have competing interests. The **mobile lead** wants the app team to ship changes without waiting for another team. The **platform lead** wants to avoid adding another service for their team to run.\n\n| Persona | Sample recommendation |\n| --- | --- |\n| Mobile team lead | Build a BFF so the mobile team can ship changes to its API independently. The platform team would have another service to run. |\n| Platform team lead | Add smaller responses to the shared API so we can keep the same number of services. The mobile team may still need to coordinate changes with the web team. |\n\nCompare what each role recommends and which trade-off it accepts. Your model may choose the same option for both roles, so look for differences in the reasons as well. Lab 01 shows how to put a role in a separate system message.\n\nRun setup first. This cell sends five additional requests through `ask()`."
+      "source": "## Step 5 · Compare zero-shot, one-shot, few-shot, and persona prompts\n\nA **shot** is a worked example in a prompt: zero-shot has none, one-shot has one, and few-shot has several. A **persona** adds a role.\n\n![Compare zero, one and three examples, then two team roles.](https://mkassaf.github.io/agentic-ai-course/assets/images/prompt-techniques.svg)\n\n**Try:** classify “My package hasn’t arrived.” Expect `Delivery`. Keep the message fixed while changing the example count.\n\nThen compare two roles on the same API decision: the mobile lead wants independent releases; the platform lead wants fewer services to operate. Read their reasons even if both choose the same option.\n\nRun setup first. This cell sends five requests."
     },
     {
       "type": "code",
@@ -76,11 +76,11 @@
     },
     {
       "type": "markdown",
-      "source": "## What you should see\nIn Step 4, the rule answers are **A, B, A, B, A, C, B**. The resource isolation question expects `A`. A reply of `A. Bulkhead` matches the decision and misses the requested format. A conflicting reply such as `A. BFF` stays unresolved.\n\nStep 5 prints three category replies for the same customer message. Check which say only `Delivery`. Compare whether the two leads recommend a mobile-only API or a change to the shared API. Find the goal that each reply puts first.\n\n## Takeaway\nRules are transparent when the relevant facts are explicit; an LLM can interpret a question written in natural language, but its answer still needs checking. Shots vary the number of worked examples; a persona varies the requested perspective. Both still need checking. Next, Lab 01 separates system and user prompts, carries context forward, and validates an answer."
+      "source": "## What you should see\n\nStep 4 expects **A, B, A, B, A, C, B**. `A. Bulkhead` matches the decision but misses the one-letter format; `A. BFF` is unresolved.\n\nStep 5 should classify the package message as `Delivery`. Inspect which goal each persona prioritizes.\n\n## Takeaway\nRules encode explicit choices. Model replies need checks for both meaning and format."
     },
     {
       "type": "markdown",
-      "source": "## Exercise · See what makes a retry safe\n\n1. In Step 1, find the `Product read` case. Change `transient` from `True` to `False` and set its `question` to `\"A read-only product lookup gets a permanent invalid-request error. Retry unchanged?\"` Predict which answer the rule will give.\n2. Rerun Steps 1, 2, and 4 in that order. Find the `Product read` line in Step 4.\n3. Record its rule letter and the model's choice. Explain why a permanent error changes the rule even though the lookup is still idempotent.\n\n**More to try**\n\n- Explain why a timed-out card charge without server-supported deduplication must not be retried blindly. How could you check its status?\n- Add another client-specific API case in Step 1. Predict its answer and rerun Steps 1, 2, and 4.\n- In Step 5, change `customer_message` to `\"I forgot my password.\"` and `expected_category` to `\"Login\"`. Rerun Step 5 and check which prompts reply with just `Login`.\n- In Step 5, change the `Platform team lead` instruction to `\"You lead the platform team. Your team is measured on how quickly mobile changes ship.\"`. Keep `persona_task` the same and rerun Step 5. Check whether the platform lead’s recommendation or reasoning changes.\n- If you ran the optional SDK, LangChain, or Harness examples, find the line that sends the prompt in each and compare their replies."
+      "source": "## Exercise · See what makes a retry safe\n\n1. In Step 1, change `Product read` to `transient=False` and its question to `\"A read-only product lookup gets a permanent invalid-request error. Retry unchanged?\"`\n2. Rerun Steps 1, 2 and 4. Compare rule and model answers.\n3. Explain why an idempotent request can still be pointless to retry.\n\n**One more try:** in Step 5, use `\"I forgot my password.\"` and set `expected_category=\"Login\"`."
     }
   ],
   "review": {
@@ -106,7 +106,7 @@
   },
   "warmup": {
     "title": "Rules and an LLM",
-    "explanation": "A rule chooses a drink based on the temperature. A large language model (LLM) generates a reply from the text you send it, called a prompt. Here the setup cell gives you an `ask()` function that sends a prompt to the selected model service and returns its text reply. Run this cell to see `Rule: water` at 30°C and read the model’s suggestion. Change `temperature` to 20 and rerun. The rule now picks tea. Does the model make the same choice?",
+    "explanation": "At 30°C, the Python rule chooses water. Ask the model for a drink too. Change `temperature` to 20: the rule picks tea. Does the model agree? `ask()` sends a prompt and returns text.",
     "code": "temperature = 30\nif temperature >= 25:\n    rule = \"water\"\nelse:\n    rule = \"tea\"\nprint(\"Rule:\", rule)\n\nanswer = ask(f\"It is {temperature}°C outside. Suggest water or tea and briefly explain why.\")\nprint(\"LLM:\", answer)",
     "bridge": "Next, compare Python rules and model replies on the same microservices quiz."
   }

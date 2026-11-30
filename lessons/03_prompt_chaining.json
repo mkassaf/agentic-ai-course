@@ -5,15 +5,15 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## What is prompt chaining?\nA prompt chain breaks a task into smaller model calls. Python saves the answer from one call and inserts it into the next prompt. The notebook sets the order of the calls, so you can see what each call receives and produces.\n\nFirst ask for a lunch idea, then ask for its ingredients. Next use the same approach to compare ways of dividing ShopEasy's checkout system and write down the decision. A complete run makes five model calls."
+      "source": "## What is prompt chaining?\n\nA **prompt chain** passes one model reply into the next request. Python fixes the order.\n\nStart with lunch → ingredients. Then propose ShopEasy boundaries, compare them, and record a decision. A full run makes five model calls."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Single-Path Planning\n\n*Single-agent pattern from the [Architectural Patterns for Agentic AI](https://karthikv1392.github.io/agentic-patterns/) field guide. Related: Passive Goal Creator.*\n\n| | |\n| --- | --- |\n| **Context** | Complex goals need several dependent steps, where each result informs the next. |\n| **Problem** | A single response hides the intermediate choices a later step depends on. |\n| **Solution** | Make one ordered plan of a few steps, execute each step with the accumulated context, then synthesize the outputs. |\n| **Use when** | The work is naturally sequential; steps depend on earlier outputs; one reasonable path is enough. |\n| **Trade-off** | Easy to follow, but an early planning mistake propagates through the whole run. |\n| **Flow** | Plan → Step 1 → Step N → Synthesize |\n| **Quality attributes** | Benefits: Predictability, Performance, Observability, Maintainability. Liabilities: Reliability, Latency, Usability, Adaptability. |\n| **In this lab** | Events lead to candidate bounded contexts, then a comparison of boundary strategies and a short decision record. Gates check output structure; domain experts still validate the proposed boundaries. |"
+      "source": "## Pattern · Single-Path Planning\n\nUse a fixed sequence when each step needs the previous result. An early mistake can spread, so check each handoff.\n\n[Pattern reference](https://karthikv1392.github.io/agentic-patterns/)"
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · A simple chain: lunch → ingredients\nImagine you want a lunch idea and then a shopping list.\n\n1. Ask the model to suggest one lunch. Python saves its answer in `lunch`.\n2. The `f` before the second prompt string tells Python to replace `{lunch}` with that answer. The model then lists three ingredients for that dish.\n\nIf the first call suggests vegetable pasta, the second call gets that exact dish name. Compare the two labeled outputs. Your answer may differ, but the ingredients should fit the lunch you actually got."
+      "source": "## Step 1 · A simple chain: lunch → ingredients\n\n1. Ask for one lunch and save it in `lunch`.\n2. Insert `{lunch}` into the next prompt using an f-string.\n\nCheck that the three ingredients fit the dish the model actually suggested."
     },
     {
       "type": "code",
@@ -21,7 +21,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Prepare the ShopEasy example\nRun this cell to store the checkout events, two ways to divide the system, and the criteria for comparing them. An **event** names something that has happened, such as `OrderPlaced`.\n\nA **business capability split** groups work by what the business does, such as taking orders or shipping parcels. A **technical layer split** groups work by how software is built, such as screens, business logic and data access. Steps 3–5 use the events to propose boundaries, compare those alternatives, and record a decision. All the output in this cell comes from Python."
+      "source": "## Step 2 · Prepare the ShopEasy example\n\nStore the checkout events and two boundary options.\n\n**Business capability:** Orders, Inventory, Shipping. **Technical layers:** UI, business logic, data access. An event, such as `OrderPlaced`, names something that happened."
     },
     {
       "type": "code",
@@ -29,7 +29,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Call 1: suggest bounded contexts\nA **bounded context** is a part of the business where terms and rules have a consistent meaning. For example, Shipping may need a parcel's weight while Inventory needs the quantity in stock. A context is a candidate boundary to review before deciding how to deploy services.\n\nThis prompt gives the model the brief and four checkout events. It asks for three labels because an external provider handles payment in this example. Expect a reply shaped like `[\"Orders\", \"Inventory\", \"Shipping\"]`. The JSON parser reads the reply as a Python list, then the **quality gate**, a check between steps, verifies that it contains exactly three nonempty text labels. Read the labels yourself to see whether they describe sensible areas of business work."
+      "source": "## Step 3 · Call 1: suggest bounded contexts\n\nA **bounded context** gives terms and rules a consistent meaning. Ask for three candidate labels, such as `[\"Orders\",\"Inventory\",\"Shipping\"]`.\n\nThe gate requires three nonempty strings. You decide whether those business boundaries make sense; deployment still needs review."
     },
     {
       "type": "code",
@@ -37,7 +37,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Call 2: compare boundary choices\nThe next prompt includes the brief and the actual `contexts` list from Step 3. It asks for a row for each boundary option and a `+` or `-` for each of the three criteria. For example, `+` for **independent change** means the model thinks that option would let teams change their part with less coordination.\n\nExpect six marks in a nested JSON object that Python reads into dictionaries. The gate checks that the reply contains exactly the requested rows and marks. Read them as the model's judgments about this scenario."
+      "source": "## Step 4 · Call 2: compare boundary choices\n\nPass the actual `contexts` from Step 3 into the next prompt. Compare two boundary options on three criteria.\n\nThe gate requires six `+`/`-` marks in the requested JSON shape. These marks are model judgments; review them."
     },
     {
       "type": "code",
@@ -45,7 +45,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Call 3: record a decision and its cost\nThe final prompt includes the same brief, `contexts` and `tradeoffs`. It asks for a short **architecture decision record (ADR)** with three labeled lines.\n\n- **Context** describes the problem that needs a decision.\n- **Decision** names one of the two boundary options.\n- **Consequence** names a cost of that option, such as more published interfaces to maintain.\n\nThe gate requires exactly three labeled lines with text and checks that the decision names an allowed option. Compare the reported cost with the scenario and the earlier trade-offs."
+      "source": "## Step 5 · Call 3: record a decision and its cost\n\nPass `contexts` and `tradeoffs` into a three-line architecture decision record (**ADR**):\n\n- **Context:** the problem.\n- **Decision:** one allowed option.\n- **Consequence:** one cost.\n\nThe gate checks labels and format. Check the reasoning yourself."
     },
     {
       "type": "code",
@@ -53,11 +53,11 @@
     },
     {
       "type": "markdown",
-      "source": "## What you should see\nLook for a lunch with three ingredients, then three context labels, six trade-off marks and a three-line decision record. Each call prints its reply so you can see where a later result came from.\n\nIf a quality gate fails, read the printed reply and its error message. Extra prose or code fences can make the reply invalid JSON. Rerun the failed cell, then continue in order. Each rerun clears results from later steps, so they must use the new reply.\n\n## Takeaway\nA chain makes intermediate results visible. Gates check the shape of each handoff, and people review whether the proposed boundaries make sense."
+      "source": "## What you should see\n\nExpect a lunch, three ingredients, three context labels, six trade-off marks, and a three-line decision.\n\nIf a gate fails, read the error and rerun that cell. Then rerun later steps: their old results were cleared. Extra prose or code fences can break JSON parsing.\n\n## Takeaway\nPass results forward; check each handoff."
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Make the quality gate fail\n\n1. In Step 3, temporarily replace `reply = ask(prompt)` with `reply = '[\"Order\", null, \"Shipping\"]'`. Predict whether a list containing three items passes the gate.\n2. Rerun Step 3. Read the error and identify the item the gate rejected. Try running Step 4 once and read what it says about the failed handoff.\n3. Restore `reply = ask(prompt)`. Rerun Step 3 successfully, then Steps 4 and 5. Explain how stopping at the gate helps you find the original problem.\n\n**More to try**\n\n- Use the same experiment with `[\"UI\", \"BusinessLogic\", \"DataAccess\"]`. Explain why three valid text labels can still be a poor way to divide a business. Restore the model call before continuing.\n- Compare the meaning of `Product` in Catalog (title and price), Inventory (quantity), and Shipping (package weight).\n- A damaged jacket is inspected, refunded, and then restocked or scrapped. Identify which language, rules, and data you would investigate before drawing a new boundary."
+      "source": "## Exercise · Make the quality gate fail\n\n1. In Step 3, replace `reply = ask(prompt)` with `reply = '[\"Order\", null, \"Shipping\"]'`.\n2. Run Steps 3 and 4. Which value fails, and why does the next step stop?\n3. Restore the model call and rerun Steps 3–5.\n\n**One more try:** would `[\"UI\",\"BusinessLogic\",\"DataAccess\"]` pass the format check but suggest poor business boundaries?"
     }
   ],
   "review": {
