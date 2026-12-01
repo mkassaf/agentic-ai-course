@@ -72,6 +72,30 @@ class SimpleToolExamples(unittest.TestCase):
         self.assertIn('Tool result: 18 °C', output.getvalue())
         self.assertIn('Tool result: 12:00', output.getvalue())
 
+    def test_langgraph_react_feeds_tool_results_to_model(self):
+        from unittest.mock import patch
+        from langchain_core.messages import AIMessage, ToolMessage
+        observations = []
+        class FakeModel:
+            def __init__(self, **kwargs): pass
+            def bind_tools(self, tools): return self
+            def invoke(self, messages):
+                if isinstance(messages[-1], ToolMessage):
+                    observations.append(messages[-1].content)
+                    return AIMessage(content="Answer based on observation")
+                name = 'weather_in_rome' if 'temperature' in messages[0].content else 'time_in_rome'
+                return AIMessage(content='', tool_calls=[{'name': name, 'args': {}, 'id': '1'}])
+        response = io.BytesIO(b'{"current":{"temperature_2m":18.5,"time":"2026-01-01T12:00"}}')
+        output = io.StringIO()
+        with patch('langchain_openai.ChatOpenAI', FakeModel), \
+             patch('urllib.request.urlopen', return_value=response), contextlib.redirect_stdout(output):
+            exec(code_cells('05_react_agent')[3], {
+                'settings': {'model': 'fake', 'base_url': 'https://example.com'}, 'key': 'fake'})
+        self.assertEqual(len(observations), 2)
+        self.assertIn('18.5 °C', observations[0])
+        self.assertIn('Rome:', observations[1])
+        self.assertEqual(output.getvalue().count('Answer based on observation'), 2)
+
     def test_react_passes_observations_to_next_turn(self):
         client = Client(['{"action":"check_stock"}', '{"action":"check_price"}',
                          '{"action":"finish","answer":"5 euros"}'])

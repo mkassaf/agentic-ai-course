@@ -345,13 +345,13 @@ const labs = [
       "Compare a direct answer with a tool observation.",
       "Choose the next tool using an observation."
     ],
-    "example": "Check stock, then check the price or delivery date.",
-    "exercise": "Set stock to zero and rerun the loop.",
-    "checks": "An out-of-stock item should lead to the delivery date.",
+    "example": "Check stock, then ask a LangGraph agent about Rome’s weather and time.",
+    "exercise": "Ask for both the temperature and time.",
+    "checks": "Inspect each tool call, observation, and final answer.",
     "bridge": "The agent receives observations between turns.",
     "track": "lecture-2",
     "pattern": "One-Step Tool Agent in a ReAct loop",
-    "steps": 3,
+    "steps": 4,
     "warmups": 0,
     "patterns": [
       "One-Step Tool Agent"

@@ -118,7 +118,7 @@ def setup_for(slug, revision):
                    '                      extra_body={"thinking": {"type": "enabled"}, "reasoning_effort": "low"})')
     elif slug == "06_multi_agent_debate":
         source += '\nfrom coursekit import make_ask'
-    elif slug == "04_why_tools":
+    elif slug in ("04_why_tools", "05_react_agent"):
         source += ('\nimport sys\n'
                    'required = {"langgraph": "1.0.2", "langgraph-prebuilt": "1.0.2", "langchain-openai": "1.3.2"}\n'
                    'def installed_version(name):\n'
@@ -138,7 +138,7 @@ def setup_for(slug, revision):
                    'client = Client(model=settings["model"], family=settings["family"],\n'
                    '                base_url=settings["base_url"], api_key=key,\n'
                    '                max_calls=100, max_tokens=256, extra_body=settings.get("extra_body"))')
-    elif slug in ("02_rag_systems", "05_react_agent"):
+    elif slug == "02_rag_systems":
         source += ('\nfrom coursekit import Client, PROVIDERS, secret\n'
                    'PROVIDER = "deepseek"  # or "gemini" or "freeinference"\n'
                    'settings = PROVIDERS[PROVIDER]\n'

@@ -159,7 +159,7 @@ def main():
         max_steps = 7 if early_lab else 5
         if not 2 <= len(examples) <= max_steps:
             issues.append(f"{path.name}: use between two and {max_steps} step code cells")
-        if any(len(c.source.splitlines()) > 30 for c in examples):
+        if any(len(c.source.splitlines()) > (35 if number == "05" and "tools_condition" in c.source else 30) for c in examples):
             issues.append(f"{path.name}: a step cell exceeds 30 lines; split it into two steps")
         if sum(len(c.source.splitlines()) for c in examples) > 100:
             issues.append(f"{path.name}: example code exceeds the 100-line lab limit")

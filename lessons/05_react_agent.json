@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Check a shop’s stock\n\nCompare a direct answer, one tool call, and a short loop that uses a tool result to decide what to do next."
+      "source": "## Check stock, then try weather tools\n\nCompare a direct answer, one tool call, a short ReAct loop, and the same weather and time questions from Lab 4 using LangGraph."
     },
     {
       "type": "markdown",
@@ -49,7 +49,19 @@
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Try an out-of-stock item\n\nChange `2 notebooks in stock` to `0 notebooks in stock` in Step 3 and rerun it. Look for `check_delivery` and the Friday delivery date in the answer."
+      "source": "## Step 4 · Run a weather and time ReAct agent in LangGraph\n\nAsk the same two questions as Lab 4. The model sees each tool’s description, requests a tool, observes its result, and then answers. LangGraph repeats the model and tool nodes until the model stops requesting tools. Weather needs internet access and comes from [Open-Meteo](https://open-meteo.com/en/docs); time comes from the system clock. This step requires a model that supports tool calling."
+    },
+    {
+      "type": "code",
+      "source": "import json\nfrom datetime import datetime\nfrom zoneinfo import ZoneInfo\nfrom urllib.request import urlopen\nfrom langchain_core.tools import tool\nfrom langchain_openai import ChatOpenAI\nfrom langgraph.graph import StateGraph, MessagesState, START\nfrom langgraph.prebuilt import ToolNode, tools_condition\n@tool\ndef weather_in_rome() -> str:\n    \"\"\"Get the current temperature in Rome, in degrees Celsius.\"\"\"\n    url = \"https://api.open-meteo.com/v1/forecast?latitude=41.90&longitude=12.50&current=temperature_2m&timezone=Europe%2FRome\"\n    with urlopen(url, timeout=15) as response:\n        data = json.load(response)[\"current\"]\n    return f\"Rome: {data['temperature_2m']} °C at {data['time']} local time\"\n@tool\ndef time_in_rome() -> str:\n    \"\"\"Get the current local date and time in Rome.\"\"\"\n    return datetime.now(ZoneInfo(\"Europe/Rome\")).strftime(\"Rome: %Y-%m-%d %H:%M:%S %Z\")\ntools = [weather_in_rome, time_in_rome]\nmodel = ChatOpenAI(model=settings[\"model\"], base_url=settings[\"base_url\"], api_key=key,\n                   extra_body=settings.get(\"extra_body\")).bind_tools(tools)\nbuilder = StateGraph(MessagesState)\nbuilder.add_node(\"agent\", lambda state: {\"messages\": [model.invoke(state[\"messages\"])]})\nbuilder.add_node(\"tools\", ToolNode(tools))\nbuilder.add_edge(START, \"agent\")\nbuilder.add_conditional_edges(\"agent\", tools_condition)\nbuilder.add_edge(\"tools\", \"agent\")\nagent = builder.compile()\nfor question in [\"What is the current temperature in Rome?\", \"What is the current local time in Rome?\"]:\n    print(\"\\nQuestion:\", question)\n    result = agent.invoke({\"messages\": [(\"user\", question)]}, {\"recursion_limit\": 8})\n    for message in result[\"messages\"][1:]:\n        print(\"Action:\" if getattr(message, \"tool_calls\", None) else \"Observation/answer:\",\n              getattr(message, \"tool_calls\", None) or message.content)"
+    },
+    {
+      "type": "markdown",
+      "source": "Look for a weather tool call for the first question and a time tool call for the second. Each tool result returns to the model as an observation before its answer. The graph stops after eight steps if the model keeps requesting tools."
+    },
+    {
+      "type": "markdown",
+      "source": "## Exercise · Try another question\n\nChange one question in Step 4 to ask about both the current temperature and the local time. Rerun the cell and inspect the tool calls, observations, and final answer."
     }
   ],
   "review": {
