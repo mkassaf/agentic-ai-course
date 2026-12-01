@@ -37,31 +37,31 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Combine the tools\n\nFor a more useful answer, fetch both results and ask the model for a short suggestion about going for a walk. The model should base its suggestion on the returned data."
+      "source": "## Step 3 · Let the model choose a tool\n\nGive the model the tool names and descriptions. For each question, it returns a name; Python checks that name against the allowed tools and calls the matching function."
     },
     {
       "type": "code",
-      "source": "weather = get_weather()\nlocal_time = get_time()\nprint(\"Tool results:\", weather, \"|\", local_time)\nprint(\"Answer:\", client.ask(\n    f\"Using only these current Rome facts: {weather}; {local_time}. \"\n    \"Give a short suggestion for a walk. Do not invent rain or other weather facts.\"\n))"
+      "source": "tools = {\"get_weather\": get_weather, \"get_time\": get_time}\ndescriptions = \"\"\"get_weather: Get the current temperature in Rome.\nget_time: Get the current local date and time in Rome.\"\"\"\nquestions = [\"What is the current temperature in Rome?\",\n             \"What is the current local time in Rome?\"]\nfor question in questions:\n    choice = client.ask(f\"Tools:\\n{descriptions}\\nQuestion: {question}\\n\"\n                        \"Choose one tool. Reply with only its name.\").strip()\n    print(\"Question:\", question)\n    print(\"Model chose:\", choice)\n    if choice in tools:\n        print(\"Tool result:\", tools[choice]())\n    else:\n        print(\"Unknown tool; nothing was called.\")"
     },
     {
       "type": "markdown",
-      "source": "Compare the answer with the tool results. Temperature alone does not tell us whether it is raining."
+      "source": "The temperature question should select `get_weather`; the time question should select `get_time`. The model can make mistakes, so inspect its choices."
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Let LangGraph run the chosen tool\n\nThe model sees two tool descriptions and chooses one for the question. LangGraph’s `ToolNode` executes the requested function. The descriptions are Python docstrings: they tell the model what each tool returns. This step uses a provider and model that support tool calling."
+      "source": "## Step 4 · Use the same questions in LangGraph\n\nThe model sees tool descriptions from the functions’ docstrings. It returns a tool call for each question; LangGraph’s `ToolNode` runs the requested function. This requires a model provider that supports tool calling."
     },
     {
       "type": "code",
-      "source": "from langchain_core.tools import tool\nfrom langchain_openai import ChatOpenAI\nfrom langgraph.graph import StateGraph, MessagesState, START, END\nfrom langgraph.prebuilt import ToolNode\n@tool\ndef weather_in_rome() -> str:\n    \"\"\"Get the current temperature in Rome, in degrees Celsius.\"\"\"\n    return get_weather()\n@tool\ndef time_in_rome() -> str:\n    \"\"\"Get the current local date and time in Rome.\"\"\"\n    return get_time()\ntools = [weather_in_rome, time_in_rome]\nfor t in tools:\n    print(t.name, \":\", t.description)\nmodel = ChatOpenAI(model=settings[\"model\"], base_url=settings[\"base_url\"],\n                   api_key=key, extra_body=settings.get(\"extra_body\"))\nquestion = \"What is the current local time in Rome?\"\nchoice = model.bind_tools(tools).invoke(question)\nprint(\"Model requested:\", choice.tool_calls)\nif choice.tool_calls:\n    builder = StateGraph(MessagesState)\n    builder.add_node(\"tools\", ToolNode(tools))\n    builder.add_edge(START, \"tools\")\n    builder.add_edge(\"tools\", END)\n    result = builder.compile().invoke({\"messages\": [choice]})\n    print(\"Tool result:\", result[\"messages\"][-1].content)\nelse:\n    print(\"The model did not request a tool; try the question again.\")"
+      "source": "from langchain_core.tools import tool\nfrom langchain_openai import ChatOpenAI\nfrom langgraph.graph import StateGraph, MessagesState, START, END\nfrom langgraph.prebuilt import ToolNode\n@tool\ndef weather_in_rome() -> str:\n    \"\"\"Get the current temperature in Rome, in degrees Celsius.\"\"\"\n    return get_weather()\n@tool\ndef time_in_rome() -> str:\n    \"\"\"Get the current local date and time in Rome.\"\"\"\n    return get_time()\ntools = [weather_in_rome, time_in_rome]\nfor t in tools: print(t.name, \":\", t.description)\nmodel = ChatOpenAI(model=settings[\"model\"], base_url=settings[\"base_url\"],\n                   api_key=key, extra_body=settings.get(\"extra_body\"))\nbuilder = StateGraph(MessagesState)\nbuilder.add_node(\"tools\", ToolNode(tools))\nbuilder.add_edge(START, \"tools\")\nbuilder.add_edge(\"tools\", END)\ngraph = builder.compile()\nfor question in questions:\n    print(\"Question:\", question)\n    choice = model.bind_tools(tools).invoke(question)\n    print(\"Model requested:\", choice.tool_calls)\n    if choice.tool_calls:\n        result = graph.invoke({\"messages\": [choice]})\n        for message in result[\"messages\"][1:]: print(\"Tool result:\", message.content)\n    else:\n        print(\"The model did not request a tool; try again.\")"
     },
     {
       "type": "markdown",
-      "source": "For the time question, look for `time_in_rome` in the requested tool calls. The model makes the selection; the LangGraph node executes it. Clear descriptions help, but do not guarantee the right choice."
+      "source": "Compare the two requested tool names and results with Step 3. Descriptions help the model choose, but the model can still make a wrong selection."
     },
     {
       "type": "markdown",
-      "source": "## Exercise · Ask about temperature\n\nChange the question in Step 4 to ask for Rome’s current temperature. Rerun the cell and check that the model requests `weather_in_rome` and that the tool returns a temperature."
+      "source": "## Exercise · Try another question\n\nChange one question in Step 3 to ask whether it is warm in Rome, then rerun Steps 3 and 4. Check which tool each example selects."
     }
   ],
   "review": {

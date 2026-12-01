@@ -35,6 +35,21 @@ class SimpleToolExamples(unittest.TestCase):
         self.assertIn('2026-01-01T12:00', output.getvalue())
         self.assertIn('Rome:', ns['get_time']())
 
+    def test_model_selection_dispatches_only_known_tools(self):
+        client = Client(['get_weather', 'get_time'])
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exec(code_cells('04_why_tools')[2], {'client': client,
+                 'get_weather': lambda: '18 °C', 'get_time': lambda: '12:00'})
+        self.assertIn('Tool result: 18 °C', output.getvalue())
+        self.assertIn('Tool result: 12:00', output.getvalue())
+        self.assertIn('get_weather: Get the current temperature', client.prompts[0])
+        client = Client(['unknown', 'get_time'])
+        with contextlib.redirect_stdout(output):
+            exec(code_cells('04_why_tools')[2], {'client': client,
+                 'get_weather': lambda: self.fail('unexpected call'), 'get_time': lambda: '12:00'})
+        self.assertIn('Unknown tool; nothing was called.', output.getvalue())
+
     def test_langgraph_executes_requested_tool(self):
         from unittest.mock import patch
         from langchain_core.messages import AIMessage
@@ -45,13 +60,16 @@ class SimpleToolExamples(unittest.TestCase):
                 return self
             def invoke(self, question):
                 self_test.assertIn('local date and time', self.tools[1].description)
-                return AIMessage(content='', tool_calls=[{'name': 'time_in_rome', 'args': {}, 'id': '1'}])
+                name = 'weather_in_rome' if 'temperature' in question else 'time_in_rome'
+                return AIMessage(content='', tool_calls=[{'name': name, 'args': {}, 'id': '1'}])
         self_test = self
         output = io.StringIO()
         with patch('langchain_openai.ChatOpenAI', FakeModel), contextlib.redirect_stdout(output):
             exec(code_cells('04_why_tools')[3], {
                 'get_weather': lambda: '18 °C', 'get_time': lambda: '12:00',
+                'questions': ['current temperature?', 'current time?'],
                 'settings': {'model': 'fake', 'base_url': 'https://example.com'}, 'key': 'fake'})
+        self.assertIn('Tool result: 18 °C', output.getvalue())
         self.assertIn('Tool result: 12:00', output.getvalue())
 
     def test_react_passes_observations_to_next_turn(self):

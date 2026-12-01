@@ -274,9 +274,9 @@ const labs = [
       "Compare a model answer with real tool results.",
       "Use descriptions to help a model choose a LangGraph tool."
     ],
-    "example": "Get Rome’s current temperature and local time.",
-    "exercise": "Ask the LangGraph example for the current temperature.",
-    "checks": "The model should request the weather tool and return its result.",
+    "example": "Choose weather or time tools for two questions, then repeat with LangGraph.",
+    "exercise": "Ask whether it is warm and compare the selected tools.",
+    "checks": "Temperature and time questions should select their matching tools.",
     "bridge": "The model requests; Python decides what runs.",
     "steps": 4,
     "warmups": 0,
