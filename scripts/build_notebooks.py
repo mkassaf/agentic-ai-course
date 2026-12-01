@@ -157,6 +157,10 @@ def build(lesson, revision, diagrams, site_lab):
         patterns.append(source_cell("markdown", steps.pop(0)["source"]))
     alt = diagrams[number].replace("[", "(").replace("]", ")")
     picture = f'\n\n**At a glance**\n\n![Lab {number} at a glance: {alt}]({DIAGRAM_URL.format(number=number)})'
+    if site_lab.get("visual"):
+        visual = site_lab["visual"]
+        visual_url = "https://mkassaf.github.io/agentic-ai-course/" + visual["src"]
+        picture = f'\n\n![{visual["alt"]}]({visual_url})'
     # The background and key terms are shared with the course site (assets/course.js).
     terms = "\n".join(f"| **{term}** | {meaning} |" for term, meaning in site_lab["terms"])
     context = ("## The idea in context\n\n" + "\n\n".join(site_lab["background"])

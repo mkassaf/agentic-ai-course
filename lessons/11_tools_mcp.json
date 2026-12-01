@@ -24,11 +24,19 @@
     },
     {
       "type": "markdown",
+      "source": "Order 101 should print its owner and order details. The data remains behind the lookup tool."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · A validated write tool\n\nThe dictionary `decisions` is only a classroom decision log. The tool accepts just the two exercise requirements and the two pattern labels, so a mistaken call returns an error instead of corrupting state. Which label is *right* for a requirement is a design question about the requirements — not something MCP decides."
     },
     {
       "type": "code",
       "source": "LABELS = (\"API composition\", \"CQRS\")\ndecisions = {}\n\n@server.tool(description=\"Record a proposed read pattern for a named requirement.\")\ndef save_decision(requirement: str, choice: str) -> str:\n    if requirement not in (\"order details by id\", \"search customer history\"):\n        raise ToolError(\"Unknown requirement\")\n    if choice not in LABELS:\n        raise ToolError(f\"choice must be one of {LABELS}\")\n    decisions[requirement] = choice\n    return f\"Saved {choice!r} for {requirement}\""
+    },
+    {
+      "type": "markdown",
+      "source": "The write tool is ready. It accepts only the listed decisions and stores valid choices in the decision log."
     },
     {
       "type": "markdown",
@@ -40,6 +48,10 @@
     },
     {
       "type": "markdown",
+      "source": "Look for get_order and save_decision with their argument types. These schemas tell a client how to call them."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 4 · Read, then record two pattern decisions\n\nThese are fixed client calls. A model could choose tools as in Lab 05, but this lab isolates the protocol and the boundary. CQRS also costs another read model and eventual consistency; API composition depends on its source services being available.\n\nThe Python code chooses a pattern for each example, then asks the server to save it. The MCP server provides tools here; it is not a model choosing the pattern."
     },
     {
@@ -48,11 +60,19 @@
     },
     {
       "type": "markdown",
+      "source": "The log should contain API composition for the ID lookup and CQRS for customer history search."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 5 · Reject broken calls without changing state\n\nA tool error comes back as data. A missing required argument fails schema validation before the tool runs. The last assertion checks the important effect: a rejected request cannot overwrite a valid decision."
     },
     {
       "type": "code",
       "source": "bad_calls = [(\"get_order\", {\"order_id\": \"999\"}),\n             (\"save_decision\", {\"requirement\": \"order details by id\", \"choice\": \"shared database\"}),\n             (\"save_decision\", {\"requirement\": \"order details by id\"})]\nasync with Client(server) as client:\n    for tool, arguments in bad_calls:\n        result = await client.call_tool(tool, arguments)\n        print(f\"is_error={result.is_error}: {result.content[0].text.splitlines()[0]}\")\n        assert result.is_error\nassert decisions[\"order details by id\"] == \"API composition\""
+    },
+    {
+      "type": "markdown",
+      "source": "Each bad call should report an error. The earlier order-details decision stays unchanged."
     },
     {
       "type": "markdown",

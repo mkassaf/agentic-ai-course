@@ -21,11 +21,19 @@
     },
     {
       "type": "markdown",
+      "source": "The five cases and expected routes are now available. Payments needs review because a timed-out charge may have succeeded."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · Prepare the policy and routes\nThe rule permits a bounded retry only for known idempotent effects, and it costs no further model calls — the router has already spent the case's one call. The review route adds the case to a queue; its estimate of five calls represents future review work this notebook does not run. Step 4 adds both kinds to the router's own calls."
     },
     {
       "type": "code",
       "source": "POLICY = \"Retry only idempotent effects, bounded with exponential backoff and jitter. Never blindly repeat a payment charge.\"\nCOST = {\"rule\": 0, \"review\": 5}  # estimated future review cost\nROUTES = [\"rule\", \"review\"]\nreview_queue = []\nprint(\"Allowed routes:\", ROUTES)\nprint(\"Payment safety:\", POLICY)"
+    },
+    {
+      "type": "markdown",
+      "source": "The printed policy identifies the payment risk. Next the router chooses a route for each case."
     },
     {
       "type": "markdown",
@@ -37,11 +45,19 @@
     },
     {
       "type": "markdown",
+      "source": "Inspect each printed route and reason. Invalid replies fall back to review."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 4 · Apply routes and count mistakes\nA simple `if` chooses what happens next. The rule never recommends a blind non-idempotent retry; the review path queues the case. Count missed reviews and unnecessary reviews separately, including the estimated cost of queued work."
     },
     {
       "type": "code",
       "source": "calls, wasted, skipped = len(cases), [], []\nfor case in cases:\n    chosen, reason = routes[case[\"name\"]]\n    if chosen == \"review\":\n        review_queue.append(case[\"name\"])\n        result = \"queued for council/human review\"\n    elif case[\"idempotent\"] is True:\n        result = \"bounded retry with backoff and jitter\"\n    else:\n        result = \"do not automatically retry\"\n    calls += COST[chosen]\n    if chosen != human_routes[case[\"name\"]]:\n        if chosen == \"rule\":\n            skipped.append(case[\"name\"])\n        else:\n            wasted.append(case[\"name\"])\n    print(case[\"name\"], \"->\", chosen, \"|\", result, \"|\", reason)\nprint(\"Agreed:\", len(cases) - len(wasted) - len(skipped), \"/\", len(cases))\nprint(\"Estimated calls including queued reviews:\", calls, \"| all-review:\", COST[\"review\"] * len(cases))\nprint(\"Wasted reviews:\", wasted, \"| skipped reviews:\", skipped)\nassert not skipped, \"A case requiring judgement skipped review.\""
+    },
+    {
+      "type": "markdown",
+      "source": "Compare skipped and wasted reviews and the call estimate. A skipped required review triggers the assertion."
     },
     {
       "type": "markdown",

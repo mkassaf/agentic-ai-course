@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Learn agentic AI in Google Colab with nine beginner labs on prompting, retrieval, tools, ReAct, debate, tracing, and memory, then apply what you learn in nine self-study labs.">
+  <meta name="description" content="Build AI agents in Python with 18 hands-on Google Colab labs, from your first model call to tool use, evaluation, and feedback.">
   <meta name="theme-color" content="#1A1A1A">
   <meta name="author" content="Mustafa Assaf">
   <title>Agentic AI, Step by Step — An introductory lab course</title>
@@ -15,100 +15,80 @@
 <body>
 <a class="skip" href="#main">Skip to course content</a>
 <header class="site-header">
-  <a class="brand" href="#home" aria-label="Agentic AI course home"><span class="brand-mark" aria-hidden="true">a<span>i</span></span><span>Agentic AI <small>the introductory lab course</small></span></a>
+  <a class="brand" href="#home" aria-label="Agentic AI course home"><span class="brand-mark" aria-hidden="true">a<span>i</span></span><span>Agentic AI</span></a>
   <nav aria-label="Main navigation">
-    <a href="#labs">Labs</a><a href="#setup">Setup</a><a href="#patterns">Patterns</a>
-    <a href="#resources">Resources</a><a class="repo-link" href="README.md">Course files ↗</a>
+    <a href="#labs">Labs</a>
+    <a href="#setup">Setup</a>
+    <a href="#resources">Resources</a>
+    <a class="repo-link" href="README.md">Course files ↗</a>
   </nav>
 </header>
 <main id="main">
-<section class="hero wrap" id="home">
-  <div class="hero-copy">
-    <h1>Agentic AI,<br>step by step</h1>
-    <p class="hero-description">Start with one model call in Python. Then build workflows that retrieve evidence, call tools, and learn from feedback. Optional exercises apply the same techniques to microservices and domain-driven design.</p>
-    <p class="course-byline">Prepared by <strong>Mustafa Assaf</strong></p>
+  <section class="hero wrap" id="home">
+    <h1>Agentic AI, step by step</h1>
+    <p class="hero-description">Build AI agents in Python with 18 hands-on Colab labs.</p>
     <div class="hero-actions">
       <a class="button primary" data-start-lab href="notebooks/00_rules_and_llms.ipynb" download>Download Lab 00</a>
-      <a class="text-link" href="#lab-00">Preview Lab 00</a>
-      <a class="text-link" href="#setup">Set up Colab</a>
+      <a class="text-link" href="#lab-00">Preview lab</a>
     </div>
-    <p class="hero-meta">Three 90-minute lectures · Nine core labs · Nine self-study labs</p>
-  </div>
-  <aside class="hero-system" aria-labelledby="path-heading">
-    <h2 class="path-heading" id="path-heading">Course path</h2>
-    <a class="flow-node" href="#track-lecture-1"><span class="flow-index" aria-hidden="true">01</span><div><strong>Ask, check, retrieve</strong><small>Rules, prompting, evaluation, and RAG</small></div><span aria-hidden="true">↓</span></a>
-    <div class="flow-line" aria-hidden="true"></div>
-    <a class="flow-node" href="#track-lecture-2"><span class="flow-index" aria-hidden="true">02</span><div><strong>Chain, call tools, act</strong><small>Prompt chains, tools, and ReAct</small></div><span aria-hidden="true">↓</span></a>
-    <div class="flow-line" aria-hidden="true"></div>
-    <a class="flow-node" href="#track-lecture-3"><span class="flow-index" aria-hidden="true">03</span><div><strong>Debate, trace, decide</strong><small>Reviewers, logs, feedback, and memory</small></div><span aria-hidden="true">↓</span></a>
-    <div class="flow-line" aria-hidden="true"></div>
-    <a class="flow-node flow-final" href="#track-self-study"><span class="flow-index" aria-hidden="true">→</span><div><strong>Self-study</strong><small>Evaluation, protocols, and frameworks</small></div><span aria-hidden="true">↓</span></a>
-  </aside>
-</section>
-<section class="wrap section" id="labs">
-  <div class="section-heading">
-    <div>
-      <h2>Course labs</h2>
-      <p>Start with Lab 00 and work through the three lectures in order. Open a lab to see its example, the expected result, and a change to try.</p>
-    </div>
-    <div class="progress-block">
-      <span id="progress-label" aria-live="polite">0 / 18 labs explored</span>
-      <progress id="course-progress" value="0" max="18" aria-labelledby="progress-label"></progress>
-      <button class="quiet-button" id="reset-progress" type="button" disabled>Reset my progress</button>
-    </div>
-  </div>
-  <div class="curriculum-tools">
-    <label for="lab-search">Find a lab or topic <input id="lab-search" type="search" placeholder="Try 07, few-shot, or retrieval" autocomplete="off"></label>
-    <p id="filter-status" role="status">All 18 labs</p>
-  </div>
-  <div id="lab-list"></div>
-  <noscript><p class="notice">Enable JavaScript to read the expandable lesson notes. You can <a href="notebooks/00_rules_and_llms.ipynb" download>download Lab 00</a>, and the complete sequence is in the <a href="docs/curriculum.md">curriculum guide</a>.</p></noscript>
-</section>
-<section class="wrap section patterns-section" id="patterns">
-  <div class="section-heading"><div><h2>Patterns by lab</h2><p>Find where to practice a pattern from the <a href="https://karthikv1392.github.io/agentic-patterns/">Architectural Patterns for Agentic AI field guide</a>.</p></div></div>
-  <div class="pattern-grid" id="pattern-grid"></div>
-</section>
-<section class="setup-section" id="setup"><div class="wrap section">
-  <div class="section-heading"><div><h2>Set up your first lab</h2><p>Bring basic Python familiarity with functions, lists, dictionaries, and loops.</p></div></div>
-  <ol class="setup-grid">
-    <li><h3>Open Lab 00</h3><p>Make your own copy in Google Colab and choose a CPU runtime.</p></li>
-    <li><h3>Add a model key</h3><p>In Colab’s Secrets panel, add <code>DEEPSEEK_API_KEY</code> and grant the notebook access. The table shows options for other providers.</p></li>
-    <li><h3>Run the numbered steps</h3><p>Run setup once, then run one cell at a time. The note after each numbered step tells you what to check before you move on.</p></li>
-  </ol>
-  <div class="notice providers">
-    <p><strong>Model providers.</strong> The core labs default to DeepSeek. To use another provider where supported, choose it in the notebook and use its matching secret name.</p>
-    <table><thead><tr><th scope="col">PROVIDER</th><th scope="col">Model family</th><th scope="col">Colab secret</th></tr></thead><tbody>
-      <tr><td><code>"freeinference"</code></td><td>Qwen</td><td><code>FREEINFERENCE_<wbr>API_KEY</code></td></tr>
-      <tr><td><code>"deepseek"</code> <span class="default-tag">default</span></td><td>DeepSeek</td><td><code>DEEPSEEK_<wbr>API_KEY</code></td></tr>
-      <tr><td><code>"gemini"</code></td><td>Gemini</td><td><code>GEMINI_<wbr>API_KEY</code></td></tr>
-    </tbody></table>
-    <p class="providers-note">Lab 06 offers a three-provider comparison. Lab 01 uses DeepSeek for its thinking-mode experiment. Each request uses your provider’s quota.</p></div>
-  <p class="setup-links"><a href="docs/api-setup.md">Model API setup ↗</a><a href="docs/instructor-guide.md">Instructor guide ↗</a><a href="README.md">Local setup and repository instructions ↗</a></p>
-</div></section>
-<section class="wrap section" id="topics">
-  <div class="section-heading"><div><h2>Practice by topic</h2><p>Use these entry points to revisit a technique or try a self-study lab.</p></div></div>
-  <div class="topic-grid">
-    <article><span class="tag">Labs 00–02 · Lecture 1</span><h3>LLMs and prompting<br>Answers from sources</h3><p>Ask a model a question, compare several prompts, then give the model relevant notes to use when answering. This last technique is called retrieval-augmented generation (RAG).</p><a class="text-link" href="#lab-00">Begin with the model ↗</a></article>
-    <article><span class="tag">Labs 03–08 · Lectures 2 and 3</span><h3>Foundations of AI agents<br>Reviewed decisions</h3><p>Pass one reply to the next prompt, let a model request Python functions, and follow a loop that uses each result to choose what to do next. Then compare several reviewers, follow a decision in the logs, and use saved feedback on a later case.</p><a class="text-link" href="#lab-03">Start with a prompt chain ↗</a></article>
-    <article><span class="tag">Labs 04, 05, 11, 13</span><h3>Tools, MCP, and A2A</h3><p>Start with local workshop and trail tools. Then expose an API through MCP or send a request to an A2A payment adapter.</p><a class="text-link" href="#lab-04">Connect capabilities ↗</a></article>
-    <article><span class="tag">Labs 12, 14 · Self-study</span><h3>Skills<br>Frameworks</h3><p>Load a Saga-review skill and validate compensations, then use LangGraph to check an additive OrderPlaced contract.</p><a class="text-link" href="#lab-12">Make the pieces reusable ↗</a></article>
-  </div>
+  </section>
 
-</section>
-<section class="resources-section" id="resources"><div class="wrap section">
-  <div class="section-heading"><div><h2>Resources</h2><p>Reference material and further practice for the labs.</p></div></div>
-  <div class="resource-grid">
-    <article><span class="tag">More hands-on practice</span><h3><a href="https://github.com/mkassaf/agentic-ai-learning-lab">Agentic AI Learning Lab ↗</a></h3><p>A browser-based practice app with examples progressing from a single prompt to tool use, reflection, and multi-agent workflows.</p></article>
-    <article><span class="tag">Go deeper with LangGraph</span><h3><a href="https://github.com/mkassaf/langgraph-complete-guide">LangGraph Complete Guide ↗</a></h3><p>Continue beyond Lab 14 with Python examples covering chatbots, ReAct agents, supervisor patterns, and research workflows.</p></article>
-    <article><span class="tag">LLMs & retrieval</span><h3><a href="https://developers.openai.com/api/reference/chat-completions/overview">Chat Completions ↗</a></h3><p>The message-response format used by the compatible API adapter. Pair it with the original <a href="https://arxiv.org/abs/2005.11401">RAG paper</a> and <a href="https://doc.freeinference.org/">FreeInference documentation</a>.</p></article>
-    <article><span class="tag">Agents & patterns</span><h3><a href="https://www.anthropic.com/research/building-effective-agents">Building effective agents ↗</a></h3><p>Workflows, agents, chaining, routing, parallelization, and evaluator–optimizer patterns. For action/observation loops, see <a href="https://arxiv.org/abs/2210.03629">ReAct</a>; for councils, <a href="https://arxiv.org/abs/2305.14325">multiagent debate</a>.</p></article>
-    <article><span class="tag">Tools & MCP</span><h3><a href="https://modelcontextprotocol.io/docs/getting-started/intro">Model Context Protocol ↗</a></h3><p>The standard for connecting AI applications to tools, data, and other context. Lab 04 builds tools by hand; self-study Lab 11 uses the MCP SDK.</p></article>
-    <article><span class="tag">Agent communication</span><h3><a href="https://a2a-protocol.org/latest/">A2A Protocol ↗</a></h3><p>Capability discovery and communication between agents. Self-study Lab 13 discovers a local payment-adapter agent and sends a synthetic provider payload across a real A2A interface.</p></article>
-    <article><span class="tag">Reusable capabilities</span><h3><a href="https://agentskills.io/home">Agent Skills ↗</a></h3><p>An open format for packaging procedural instructions and supporting resources. Read the <a href="https://agentskills.io/specification">format specification</a> before extending your skill.</p></article>
-    <article><span class="tag">Frameworks</span><h3><a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph ↗</a></h3><p>State, nodes, and edges for orchestration. Self-study Lab 14 starts with just two nodes; use the guide to explore larger workflows.</p></article>
-  </div>
-</div></section>
+  <section class="wrap section" id="labs">
+    <h2>Course labs</h2>
+    <p class="course-format">Three 90-minute lectures, followed by nine self-study labs.</p>
+    <div class="curriculum-tools">
+      <div class="lab-filter">
+        <label for="lab-search">Find a lab or topic</label>
+        <input id="lab-search" type="search" placeholder="e.g. 07 or retrieval" autocomplete="off">
+        <p id="filter-status" role="status"></p>
+      </div>
+      <div class="progress-block">
+        <div>
+          <span id="progress-label" aria-live="polite">0 / 18 labs explored</span>
+          <progress id="course-progress" value="0" max="18" aria-labelledby="progress-label"></progress>
+        </div>
+        <button class="quiet-button" id="reset-progress" type="button" disabled>Reset progress</button>
+      </div>
+    </div>
+    <div id="lab-list"></div>
+    <noscript><p class="notice">Enable JavaScript to preview the labs here or open the <a href="docs/curriculum.md">curriculum guide</a>.</p></noscript>
+  </section>
+
+  <section class="setup-section" id="setup">
+    <div class="wrap section">
+      <h2>Colab setup</h2>
+      <p>You’ll need basic Python and a model API key.</p>
+      <ol class="setup-steps">
+        <li>Open Lab 00 in Colab, save a copy, and choose a CPU runtime.</li>
+        <li>Add <code>DEEPSEEK_API_KEY</code> in Colab Secrets and grant the notebook access.</li>
+        <li>Run the setup cell, then the numbered cells in order.</li>
+      </ol>
+      <p class="section-links"><a href="docs/api-setup.md">API keys and other providers</a> <a href="README.md">Local setup</a></p>
+      <h3>About the course helpers</h3>
+      <p>We built a small Python course toolkit to keep the labs focused on agent concepts. Its <code>make_ask()</code> helper configures a model provider and creates <code>ask(prompt)</code>, which sends a prompt and returns the model’s response. The toolkit also handles API keys, request limits, and basic tracing.</p>
+      <p>The same ideas—prompting, chaining, tools, evaluation, and feedback—can be applied with other frameworks or SDKs. Their setup and method names will differ.</p>
+    </div>
+  </section>
+
+  <section class="wrap section" id="resources">
+    <h2>Resources</h2>
+    <ul class="section-links">
+      <li><a href="docs/curriculum.md">Curriculum</a></li>
+      <li><a href="docs/instructor-guide.md">Instructor guide</a></li>
+      <li><a href="docs/sources.md">Sources</a></li>
+      <li><a href="https://github.com/mkassaf/agentic-ai-learning-lab">Agentic AI Learning Lab ↗</a></li>
+      <li><a href="https://github.com/mkassaf/langgraph-complete-guide">LangGraph Complete Guide ↗</a></li>
+    </ul>
+    <details class="pattern-index" id="patterns">
+      <summary>Patterns by lab</summary>
+      <p>Find labs for patterns from the <a href="https://karthikv1392.github.io/agentic-patterns/">Architectural Patterns for Agentic AI field guide</a>.</p>
+      <div class="pattern-grid" id="pattern-grid"></div>
+    </details>
+  </section>
 </main>
-<footer class="wrap"><p><strong>Agentic AI, Step by Step</strong><br>Prepared by Mustafa Assaf</p><p>Progress is saved only in this browser.<br><a href="docs/curriculum.md">Curriculum</a> · <a href="docs/sources.md">Sources</a> · <a href="README.md">Repository guide</a></p></footer>
+<footer class="wrap">
+  <p>Prepared by <strong>Mustafa Assaf</strong></p>
+  <p>Progress is saved in this browser.</p>
+</footer>
 </body>
 </html>

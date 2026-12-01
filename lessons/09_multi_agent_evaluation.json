@@ -21,11 +21,19 @@
     },
     {
       "type": "markdown",
+      "source": "The cell defines eight synthetic answers across two scenarios. The next step scores these fixtures."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · Compute explicit measures\nThe loops visit each system and each scenario. Count matching labels and valid citations, then add the illustrative calls and seconds. The numbers demonstrate accounting; they are not actual provider measurements."
     },
     {
       "type": "code",
       "source": "scores = {}\nfor system in systems:\n    result = {\"correct\": 0, \"citation_valid\": 0, \"calls\": 0, \"seconds\": 0}\n    for scenario in expert:\n        if (system, scenario) not in runs:\n            raise ValueError(\"Every system must answer every scenario.\")\n        option, citations, answer, calls, seconds = runs[(system, scenario)]\n        if option == expert[scenario]:\n            result[\"correct\"] += 1\n        if citations and set(citations) <= SOURCES:\n            result[\"citation_valid\"] += 1\n        result[\"calls\"] += calls\n        result[\"seconds\"] += seconds\n    result[\"seconds\"] = round(result[\"seconds\"], 1)\n    scores[system] = result\n    print(\"SYNTHETIC\", system, result)"
+    },
+    {
+      "type": "markdown",
+      "source": "Look for four SYNTHETIC rows. DeepSeek and Council each match both expected labels."
     },
     {
       "type": "markdown",
@@ -37,6 +45,10 @@
     },
     {
       "type": "markdown",
+      "source": "Each answer receives true, false, or None. None signals an unusable judge reply."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 4 · Calibrate against human ratings\n\nA four-answer sample only demonstrates calibration. The example requires a valid Boolean verdict for every calibration answer and at least 75% agreement. A real evaluation needs a representative calibration set, error analysis, and a separate rating set."
     },
     {
@@ -45,11 +57,19 @@
     },
     {
       "type": "markdown",
+      "source": "Read the agreement count and any disagreements. The judge metric is available only when this calibration passes."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 5 · Compare with the best single-model fixture\n\nSelect the strongest baseline by label agreement and then valid citations. A system's judge metric remains `None` if the judge is untrusted or any verdict for that system is missing. Compare judge scores only when both systems have complete ratings. This prints a comparison of fixtures, not a claim that any named model or council won an experiment.\n\nThe baseline is chosen by correct answers first and valid citation IDs second; a tie keeps the system listed earlier. These two illustrative cases are too few to establish a real ranking."
     },
     {
       "type": "code",
       "source": "for system in systems:\n    count, complete = 0, True\n    for (name, scenario), verdict in judged.items():\n        if name == system:\n            if verdict is None:\n                complete = False\n            elif verdict:\n                count += 1\n    scores[system][\"names_cost\"] = count if trusted and complete else None\nbest = systems[0]\nfor system in systems[1:3]:\n    current = (scores[system][\"correct\"], scores[system][\"citation_valid\"])\n    previous = (scores[best][\"correct\"], scores[best][\"citation_valid\"])\n    if current > previous:\n        best = system\nfor metric in (\"correct\", \"citation_valid\", \"names_cost\", \"calls\", \"seconds\"):\n    print(f\"{metric:<15} council {scores['Council'][metric]!s:<6} {best} fixture {scores[best][metric]}\")\nwins = []\nfor metric in (\"correct\", \"citation_valid\", \"names_cost\"):\n    council_value, baseline_value = scores[\"Council\"][metric], scores[best][metric]\n    if council_value is not None and baseline_value is not None and council_value > baseline_value:\n        wins.append(metric)\nratio = scores[\"Council\"][\"calls\"] / scores[best][\"calls\"]\nprint(\"Fixture comparison: council wins on\", wins, \"with\", ratio, \"times the illustrative calls.\")"
+    },
+    {
+      "type": "markdown",
+      "source": "Compare label and citation counts alongside calls. The printed figures describe fixtures rather than measured performance."
     },
     {
       "type": "markdown",

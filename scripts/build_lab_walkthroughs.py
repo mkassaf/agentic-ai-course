@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build compact, large-type walkthroughs shared by labs 00–08 and the site."""
+"""Build compact, large-type walkthroughs shared by labs 00–17 and the site."""
 from html import escape
 from pathlib import Path
 
@@ -14,6 +14,15 @@ WALKS = [
     ('Park or museum?', [('Propose', 'Three reviewers see the same facts.'), ('Challenge', 'Ask how the evidence supports a vote.'), ('Revise and count', 'Count valid proposals before and after.')], 'Keep the earlier reply and the challenge.'),
     ('Trace a locker choice', [('Outcome', 'The large locker fits.'), ('Proposal', 'The small locker is too narrow.'), ('Saved fact', 'The box is 35 cm wide.')], 'Change the box width and compare traces.'),
     ('Remember a local rule', [('Review', 'Groups use the rinse station.'), ('Save with conditions', 'Group session and washable paint.'), ('Recall for a later group', 'Sink changes to rinse station.')], 'A solo session still uses the sink.'),
+    ('Compare two systems', [('Same cases', 'Support search and order lookup.'), ('Score each answer', 'Check labels and citation IDs.'), ('Compare the trade-off', 'Review calls and judge agreement.')], 'The answers and timings are synthetic.'),
+    ('Choose a route', [('Read the case', 'A payment may already have succeeded.'), ('Select a route', 'Send uncertain cases for review.'), ('Count mistakes', 'Compare routes with human labels.')], 'A skipped review can be costly.'),
+    ('Discover and call tools', [('Own the data', 'Orders exposes a lookup.'), ('Discover tools', 'Read each tool name and schema.'), ('Call and validate', 'Save a decision or reject bad input.')], 'Rejected calls leave the log unchanged.'),
+    ('Load a skill', [('Read a catalog', 'See the available skill names.'), ('Select and load', 'Choose instructions for the task.'), ('Check the result', 'Validate the compensation order.')], 'Only the chosen instructions are loaded.'),
+    ('Delegate a translation', [('Provider message', 'Receive a payment in provider format.'), ('Discover an agent', 'Find the payment adapter by its card.'), ('Send and translate', 'Return the internal payment format.')], 'Order reads the internal format.'),
+    ('Connect a graph', [('Describe a change', 'Add an optional event field.'), ('Choose and check', 'Generate a contract and validate it.'), ('Retry if needed', 'Stop after two attempts.')], 'Existing consumers still need total.'),
+    ('Frame the decision', [('Describe the brief', 'Checkout depends on several services.'), ('Build scenarios', 'Name a quality and a measure.'), ('Compare reviews', 'Count proposals and confidence.')], 'Check assumptions in every scenario.'),
+    ('Learn from feedback', [('Split the cases', 'Keep feedback and test cases apart.'), ('Update trust', 'Score reviewers on feedback.'), ('Measure again', 'Compare votes on held-out cases.')], 'The test cases never update weights.'),
+    ('Weight a decision', [('Compare options', 'Score a queue and an event log.'), ('Set priorities', 'Give each criterion a weight.'), ('Reweight', 'See how the ranking changes.')], 'The optional model scores evidence.'),
 ]
 
 

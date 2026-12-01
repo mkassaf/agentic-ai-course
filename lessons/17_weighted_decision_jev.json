@@ -9,11 +9,15 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Compare a task queue and event log\n\nA plain average weights every criterion equally. A task queue distributes work among competing workers; an event log can retain events for independent subscribers. The scores are teaching fixtures.\n\nThe cell ends with a semantics side-note, not a scoring input: the record key keeps one order's events together under a stable partition mapping, while eventId identifies a fact for deduplication. Neither is an architecture score."
+      "source": "## Step 1 · Compare a task queue and event log\n\nA plain average weights every criterion equally. A task queue distributes work among competing workers; an event log can retain events for independent subscribers. The scores are teaching fixtures.\n\nThe cell also prints one Kafka record to pin down its vocabulary — the key keeps one order's events together under a stable partition mapping, while eventId identifies a fact for deduplication. That print is semantics, not a scoring input: neither field is an architecture score."
     },
     {
       "type": "code",
       "source": "criteria = [\"Task distribution\", \"Replay\", \"Simplicity\", \"Fan-out\"]\nqueue = [4, 0, 4, 1]\nlog = [2, 4, 1, 4]\nrecord = {\"key\": \"order-17\", \"eventId\": \"evt-9001\", \"eventType\": \"OrderPlaced\"}\nprint(\"Partition grouping:\", record[\"key\"], \"| deduplication:\", record[\"eventId\"])\n\naverages = {}\nfor name, scores in [(\"Task queue\", queue), (\"Event log\", log)]:\n    averages[name] = sum(scores) / len(scores)\n    print(name, \"average:\", averages[name])"
+    },
+    {
+      "type": "markdown",
+      "source": "The queue average should be 2.25 and the event-log average 2.75. These are illustrative scores."
     },
     {
       "type": "markdown",
@@ -25,11 +29,19 @@
     },
     {
       "type": "markdown",
+      "source": "With simplicity prioritized, the task queue should win. Compare the weighted totals with the earlier averages."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 3 · Explore replay and subscriber priorities\n\nKeep the same facts and scores, but give Replay weight 3 and Fan-out weight 2. The winner flips. Reweighting needs no new model call; changing the real workload requires reassessing scores too.\n\nThe last calculation recalls Kafka consumer groups: with four partitions and five consumers in one group, only four can own a partition at once. Adding an independent subscriber group gives that group its own progress; it does not raise this group's partition limit."
     },
     {
       "type": "code",
       "source": "weights_2 = [1, 3, 0, 2]\ntable2 = []\nfor name, scores in [(\"Task queue\", queue), (\"Event log\", log)]:\n    total = 0\n    for score, weight in zip(scores, weights_2):\n        total += score * weight\n    result = total / sum(weights_2)\n    table2.append((name, result))\n    print(name, round(result, 2))\nif table2[0][1] > table2[1][1]:\n    print(\"Winner:\", table2[0][0])\nelif table2[1][1] > table2[0][1]:\n    print(\"Winner:\", table2[1][0])\nelse:\n    print(\"Tie\")\npartitions, consumers = 4, 5\nprint(\"Active consumers in this group:\", min(partitions, consumers))"
+    },
+    {
+      "type": "markdown",
+      "source": "With replay prioritized, the event log should win. Four partitions allow at most four active consumers in that group."
     },
     {
       "type": "markdown",
@@ -41,11 +53,19 @@
     },
     {
       "type": "markdown",
+      "source": "The evidence contains two options and four criteria. Read the descriptions before requesting scores."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 5 · Score once, reweight in code\n\nOne request asks independent option–criterion questions together. The cell reads a key, makes this request, and combines the returned scores with the Python matrix from Step 3 (the replay and fan-out weights). Typed output guarantees a shape, not the correctness of an architecture recommendation."
     },
     {
       "type": "code",
       "source": "questions = {}\nfor option in state[\"options\"]:\n    for criterion in criteria:\n        question_id = f\"{option}:{criterion}\"\n        question = f\"How well does {option} support {criterion}, as defined in state?\"\n        questions[question_id] = Score(instructions=question, criteria=rubric)\nwith TypeSafeClient(api_key=secret(\"TYPESAFE_API_KEY\")) as client:\n    resp = client.system_one(state=state, questions=questions)\n\nfor option in state[\"options\"]:\n    total = 0\n    for criterion, weight in zip(criteria, weights_2):\n        score = resp.scores[f\"{option}:{criterion}\"].score\n        total += score * weight\n    print(option, round(total / sum(weights_2), 2))"
+    },
+    {
+      "type": "markdown",
+      "source": "Compare both weighted totals. The scoring model can vary, and the same scores are reused when priorities change."
     },
     {
       "type": "markdown",

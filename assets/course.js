@@ -656,6 +656,10 @@ const labs = [
       "readings": [
         "Microservices & Their Patterns · slides 25, 27, 28, 29, 30"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-09-walkthrough.svg",
+      "alt": "Same cases: Support search and order lookup.. Score each answer: Check labels and citation IDs.. Compare the trade-off: Review calls and judge agreement.. The answers and timings are synthetic."
     }
   },
   {
@@ -732,6 +736,10 @@ const labs = [
         "Microservices & Their Patterns · slides 38, 39, 41",
         "Microservices Lecture 2 - Condensed DDD · slides 52"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-10-walkthrough.svg",
+      "alt": "Read the case: A payment may already have succeeded.. Select a route: Send uncertain cases for review.. Count mistakes: Compare routes with human labels.. A skipped review can be costly."
     }
   },
   {
@@ -810,6 +818,10 @@ const labs = [
         "Microservices & Their Patterns · slides 24, 27, 28, 30",
         "Microservices Lecture 2 - Condensed DDD · slides 32"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-11-walkthrough.svg",
+      "alt": "Own the data: Orders exposes a lookup.. Discover tools: Read each tool name and schema.. Call and validate: Save a decision or reject bad input.. Rejected calls leave the log unchanged."
     }
   },
   {
@@ -884,6 +896,10 @@ const labs = [
         "Microservices & Their Patterns · slides 25, 26, 30",
         "Microservices Lecture 2 - Condensed DDD · slides 54"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-12-walkthrough.svg",
+      "alt": "Read a catalog: See the available skill names.. Select and load: Choose instructions for the task.. Check the result: Validate the compensation order.. Only the chosen instructions are loaded."
     }
   },
   {
@@ -953,6 +969,10 @@ const labs = [
       "readings": [
         "Microservices Lecture 2 - Condensed DDD · slides 26, 27, 28, 31, 66, 74"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-13-walkthrough.svg",
+      "alt": "Provider message: Receive a payment in provider format.. Discover an agent: Find the payment adapter by its card.. Send and translate: Return the internal payment format.. Order reads the internal format."
     }
   },
   {
@@ -1024,6 +1044,10 @@ const labs = [
       "readings": [
         "Microservices Lecture 2 - Condensed DDD · slides 13, 30, 31, 32"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-14-walkthrough.svg",
+      "alt": "Describe a change: Add an optional event field.. Choose and check: Generate a contract and validate it.. Retry if needed: Stop after two attempts.. Existing consumers still need total."
     }
   },
   {
@@ -1102,6 +1126,10 @@ const labs = [
         "Microservices & Their Patterns · slides 38, 39, 41",
         "Microservices Lecture 2 - Condensed DDD · slides 13, 60"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-15-walkthrough.svg",
+      "alt": "Describe the brief: Checkout depends on several services.. Build scenarios: Name a quality and a measure.. Compare reviews: Count proposals and confidence.. Check assumptions in every scenario."
     }
   },
   {
@@ -1180,6 +1208,10 @@ const labs = [
         "Microservices & Their Patterns · slides 39, 41",
         "Microservices Lecture 2 - Condensed DDD · slides 51, 52, 55"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-16-walkthrough.svg",
+      "alt": "Split the cases: Keep feedback and test cases apart.. Update trust: Score reviewers on feedback.. Measure again: Compare votes on held-out cases.. The test cases never update weights."
     }
   },
   {
@@ -1253,6 +1285,10 @@ const labs = [
       "readings": [
         "Microservices Lecture 2 - Condensed DDD · slides 44, 47, 48, 49, 50, 51, 52, 92"
       ]
+    },
+    "visual": {
+      "src": "assets/images/lab-17-walkthrough.svg",
+      "alt": "Compare options: Score a queue and an event log.. Set priorities: Give each criterion a weight.. Reweight: See how the ranking changes.. The optional model scores evidence."
     }
   }
 ];
@@ -1277,27 +1313,22 @@ const patternGuide = [
 const tracks = [
   {
     "id": "lecture-1",
-    "label": "Lecture 1 · 90 minutes",
-    "title": "Ask, check, retrieve",
-    "note": "Compare a café rule with a model, test a prompt, then answer a question from library notes."
+    "label": "Lecture 1",
+    "title": "Ask, check, retrieve"
   },
   {
     "id": "lecture-2",
-    "label": "Lecture 2 · 90 minutes",
-    "title": "Chain, call tools, act",
-    "note": "Build a recipe chain, format a workshop record with tools, and follow a trail clue in an agent loop."
+    "label": "Lecture 2",
+    "title": "Chain, call tools, act"
   },
   {
     "id": "lecture-3",
-    "label": "Lecture 3 · 90 minutes",
-    "title": "Debate, trace, decide",
-    "note": "Run a debate, trace a locker decision to its measurements, and reuse approved studio feedback."
+    "label": "Lecture 3",
+    "title": "Debate, trace, decide"
   },
   {
     "id": "self-study",
-    "label": "Self-study · at your own pace",
-    "title": "Go deeper",
-    "note": "An evaluation against single models, routing, protocols, skills, a framework, framing, a learning experiment, and decision models: what the project needs beyond the lectures. Each lab ends with a challenge for your council."
+    "label": "Self-study"
   }
 ];
 
@@ -1322,12 +1353,6 @@ function updateProgress() {
   document.getElementById('course-progress').value = count;
   resetProgress.disabled = count === 0;
   labs.forEach(lab => document.getElementById(`lab-${lab.id}`).classList.toggle('done', completed.includes(lab.id)));
-  tracks.forEach(track => {
-    const ids = labs.filter(l => l.track === track.id).map(l => l.id);
-    const text = `${ids.filter(id => completed.includes(id)).length} of ${ids.length} explored`;
-    document.querySelectorAll(`[data-track-progress="${track.id}"]`).forEach(el => { el.textContent = text; });
-    document.querySelectorAll(`[data-track-short="${track.id}"]`).forEach(el => { el.textContent = `${ids.filter(id => completed.includes(id)).length} / ${ids.length} done`; });
-  });
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(completed)); } catch (_) { /* Private browsing can disable storage. */ }
 }
 function notebookActions(lab) {
@@ -1338,11 +1363,23 @@ function notebookActions(lab) {
 }
 const chips = names => names.map(name => `<span class="pattern-chip">${esc(name)}</span>`).join('');
 
+const implementationNotes = {
+  '09': 'The course toolkit’s ask(prompt) sends the judge’s rubric to a model. We use a small wrapper to keep attention on comparing and checking results; the same evaluation can use another model SDK.',
+  '10': 'The course toolkit’s ask(prompt) supplies a model-based route alongside Python rules. The wrapper keeps provider setup out of the routing example; other SDKs can provide the same model response.',
+  '11': 'The MCP SDK’s Client lists and calls tools exposed by a local server. We use it to demonstrate tool discovery and exchange; the same pattern can be implemented with another MCP SDK.',
+  '12': 'The course toolkit’s ask(prompt) selects and applies a skill’s instructions. The helper keeps model access concise so the lab can focus on loading and checking the skill; another model SDK can do the same.',
+  '13': 'The course helpers use the A2A SDK to publish an Agent Card and exchange messages locally. This makes discovery and delegation visible; another A2A SDK can implement the same protocol.',
+  '14': 'LangGraph’s StateGraph connects the choose and check steps, while the course toolkit’s ask(prompt) supplies a model response. This makes the workflow explicit; the same steps can be built with another framework or SDK.',
+  '15': 'The course toolkit’s ask(prompt) requests scenarios and structured reviews. We use it to keep provider details brief while examining the message contract; another model SDK can supply the responses.',
+  '16': 'This lab uses Python functions to update trust weights and measure a learning curve. The compact implementation makes the calculations easy to inspect; the same method can be used in another framework.',
+  '17': 'The lab computes a weighted decision matrix in Python and optionally uses the TypeSafe SDK’s Score primitive. This separates the decision calculation from scoring; other tools can supply scores for the same method.'
+};
+
 // A bar of the four sections that stays in view while the lab list scrolls.
 const jump = document.createElement('nav');
 jump.className = 'track-jump';
 jump.setAttribute('aria-label', 'Lectures and self-study');
-jump.innerHTML = tracks.map(track => `<a href="#track-${track.id}"><strong>${esc(track.label.split(' · ')[0])}</strong><small data-track-short="${track.id}"></small></a>`).join('');
+jump.innerHTML = tracks.map(track => `<a href="#track-${track.id}">${esc(track.label)}</a>`).join('');
 list.before(jump);
 
 const trackGroups = {};
@@ -1350,8 +1387,9 @@ tracks.forEach(track => {
   const group = document.createElement('section');
   group.className = 'track';
   group.id = `track-${track.id}`;
-  group.setAttribute('aria-label', `${track.label}: ${track.title}`);
-  group.innerHTML = `<div class="track-heading"><div class="track-meta"><span class="tag">${esc(track.label)}</span><span class="track-progress" data-track-progress="${track.id}"></span></div><h3 tabindex="-1">${esc(track.title)}</h3><p>${esc(track.note)}</p></div>`;
+  const heading = track.title ? `${track.label} · ${track.title}` : track.label;
+  group.setAttribute('aria-labelledby', `heading-${track.id}`);
+  group.innerHTML = `<h3 class="track-heading" id="heading-${track.id}" tabindex="-1">${esc(heading)}</h3>`;
   list.appendChild(group);
   trackGroups[track.id] = group;
 });
@@ -1365,16 +1403,23 @@ labs.forEach((lab, i) => {
   ].join(' ')).join(' ');
   const prev = labs[i - 1], next = labs[i + 1];
   const pager = `<nav class="lab-pager" aria-label="Neighbouring labs">${prev ? `<a href="#lab-${prev.id}"><small>← Lab ${prev.id}</small>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="next" href="#lab-${next.id}"><small>Lab ${next.id} →</small>${esc(next.title)}</a>` : ''}</nav>`;
-  detail.innerHTML = `<summary><span class="lab-number" aria-hidden="true"><span class="num">${number(i)}</span><span class="tick">✓</span></span><div><h3><span class="visually-hidden">Lab ${number(i)}: </span>${esc(lab.title)}</h3><p>${chips(lab.patterns)}<span class="lab-subtitle">${esc(lab.subtitle)}</span></p></div><span class="lab-time">${lab.steps} core steps${lab.warmups ? `<span>${lab.warmups} warm-up${lab.warmups === 1 ? "" : "s"}</span>` : ""}${lab.optional_examples ? `<span>${lab.optional_examples} optional cell${lab.optional_examples === 1 ? "" : "s"}</span>` : ""}</span><span class="expand-icon" aria-hidden="true">+</span></summary>`
+  const stepCounts = [
+    `${lab.steps} core steps`,
+    lab.warmups ? `${lab.warmups} warm-up${lab.warmups === 1 ? '' : 's'}` : '',
+    lab.optional_examples ? `${lab.optional_examples} optional cell${lab.optional_examples === 1 ? '' : 's'}` : '',
+  ].filter(Boolean);
+  detail.innerHTML = `<summary><span class="lab-number" aria-hidden="true"><span class="num">${number(i)}</span><span class="tick">✓</span></span><div><h4><span class="visually-hidden">Lab ${number(i)}: </span>${esc(lab.title)}</h4><p>${esc(lab.subtitle)}</p></div><span class="expand-icon" aria-hidden="true">+</span></summary>`
     + `<div class="lab-body"><div class="lab-lead"><p class="lab-intro">${esc(lab.idea)}</p>${notebookActions(lab)}</div>`
-    + `<section class="lab-context" aria-label="The idea in context"><div><h4>The idea in context</h4>${lab.background.map(text => `<p>${esc(text)}</p>`).join('')}</div>`
-    + `<aside class="key-terms"><h4>Key terms</h4><dl>${lab.terms.map(([term, meaning]) => `<dt>${esc(term)}</dt><dd>${esc(meaning)}</dd>`).join('')}</dl></aside></section>`
+    + `<div class="lab-meta"><span>${stepCounts.join(' · ')}</span>${chips(lab.patterns)}</div>`
+    + (implementationNotes[lab.id] ? `<p class="lab-implementation"><strong>How it’s built.</strong> ${esc(implementationNotes[lab.id])}</p>` : '')
+    + `<section class="lab-context" aria-label="The idea in context"><div><h5>The idea in context</h5>${lab.background.map(text => `<p>${esc(text)}</p>`).join('')}</div>`
+    + `<aside class="key-terms"><h5>Key terms</h5><dl>${lab.terms.map(([term, meaning]) => `<dt>${esc(term)}</dt><dd>${esc(meaning)}</dd>`).join('')}</dl></aside></section>`
     + (lab.visual
       ? `<figure class="lab-walkthrough"><img loading="lazy" decoding="async" src="${esc(lab.visual.src)}" alt="${esc(lab.visual.alt)}"></figure><details class="lab-extra"><summary>Explore the full workflow</summary><figure class="lab-diagram" data-diagram="${lab.id}"></figure></details>`
-      : `<h4 class="diagram-heading">How the lab works</h4><figure class="lab-diagram" data-diagram="${lab.id}"></figure>`)
+      : `<h5 class="diagram-heading">How the lab works</h5><figure class="lab-diagram" data-diagram="${lab.id}"></figure>`)
     + `${lab.picture ? `<figure class="sampling-figure"><a href="${esc(lab.picture.src)}"><img loading="lazy" decoding="async" src="${esc(lab.picture.src)}" alt="${esc(lab.picture.alt)}"></a><figcaption>${esc(lab.picture.caption)} Select the image to enlarge it.</figcaption></figure>` : ""}`
     + `${lab.tool ? `<p class="sampling-tool-link"><a class="text-link" href="${esc(lab.tool.src)}" target="_blank" rel="noopener">${esc(lab.tool.label)} ↗</a> · Adjust the settings and explore the resulting probabilities.</p>` : ""}`
-    + `<div class="lesson-grid"><div><h4>What you will learn</h4><ul>${lab.objectives.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div><div><h4>Walk through an example</h4><p>${esc(lab.example)}</p></div><div><h4>Make it your own</h4><p>${esc(lab.exercise)}</p></div><div><h4>Expected output &amp; check</h4><p>${esc(lab.checks)}</p></div></div>`
+    + `<div class="lesson-grid"><div><h5>What you will learn</h5><ul>${lab.objectives.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div><div><h5>Walk through an example</h5><p>${esc(lab.example)}</p></div><div><h5>Make it your own</h5><p>${esc(lab.exercise)}</p></div><div><h5>Expected output &amp; check</h5><p>${esc(lab.checks)}</p></div></div>`
     + `<p class="lesson-takeaway"><strong>Takeaway.</strong> ${esc(lab.bridge)}</p>`
     + `<div class="lab-actions"><label class="completion"><input type="checkbox" data-lab="${lab.id}" ${completed.includes(lab.id) ? 'checked' : ''}> I explored lab ${number(i)}</label>${pager}</div>`
     + `${configured ? '' : '<p class="publish-note">Download this notebook and upload it to Colab, or configure the repository links.</p>'}</div>`;
@@ -1431,7 +1476,7 @@ function filterLabs(query) {
   });
   filterStatus.textContent = tokens.length
     ? (visible ? `${visible} ${visible === 1 ? 'lab' : 'labs'} found` : 'No matches. Try a topic or lab number.')
-    : `All ${labs.length} labs`;
+    : '';
 }
 
 searchInput.addEventListener('input', () => filterLabs(searchInput.value));
@@ -1453,7 +1498,7 @@ function prepareTarget(hash) {
 function followHash() {
   const target = prepareTarget(location.hash);
   if (!target) return;
-  const heading = target.querySelector(':scope > summary, .track-heading > h3');
+  const heading = target.querySelector(':scope > summary, :scope > .track-heading');
   heading?.focus({preventScroll: true});
   target.scrollIntoView({block: 'start'});
 }

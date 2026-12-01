@@ -21,11 +21,19 @@
     },
     {
       "type": "markdown",
+      "source": "The feedback and test lists should have no cases in common. Only feedback cases can change trust weights."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · Three synthetic reviewers\n\nThe Optimist always allows retries. The Criticality reviewer allows them only for critical work, confusing importance with safety. The Contract reviewer reads idempotency, but deliberately slips on one feedback case. These fixtures make correlated mistakes and calibration visible without claiming any model behaves this way."
     },
     {
       "type": "code",
       "source": "answers = {\"Optimist\": {}, \"Criticality\": {}, \"Contract\": {}}\nfor name, idempotent, critical in scenarios:\n    answers[\"Optimist\"][name] = \"retry permitted\"\n    if critical:\n        answers[\"Criticality\"][name] = \"retry permitted\"\n    else:\n        answers[\"Criticality\"][name] = \"no blind retry\"\n    if idempotent:\n        answers[\"Contract\"][name] = \"retry permitted\"\n    else:\n        answers[\"Contract\"][name] = \"no blind retry\"\nanswers[\"Contract\"][\"Recommendations read\"] = \"no blind retry\"  # deliberate synthetic slip\nfor name, given in answers.items():\n    correct = 0\n    for case in test:\n        if given[case] == expert[case]:\n            correct += 1\n    print(name, \"correct on\", correct, \"of\", len(test), \"held-out cases\")"
+    },
+    {
+      "type": "markdown",
+      "source": "Compare each reviewer’s held-out correct count. These labels are synthetic examples for the exercise."
     },
     {
       "type": "markdown",
@@ -37,11 +45,19 @@
     },
     {
       "type": "markdown",
+      "source": "The weights reflect each reviewer’s first two feedback cases. Compare the correct counts and resulting weights."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 4 · Measure after each feedback round\nFor each round, calculate the weights from feedback only. Then use those weights to vote on the held-out cases. A tied vote is escalated. Print every result, even if it stays flat or gets worse. Round 0 keeps one equal vote per reviewer: at zero evidence the smoothing formula would leave every weight at 0 and escalate every case, so the curve starts from an unweighted majority."
     },
     {
       "type": "code",
       "source": "curve = []\nfor k in range(len(feedback) + 1):\n    weights = {}\n    for reviewer, given in answers.items():\n        correct = 0\n        for case in feedback[:k]:\n            if given[case] == expert[case]:\n                correct += 1\n        trust = (correct + 1) / (k + 2)\n        if k == 0:\n            weights[reviewer] = 1.0\n        else:\n            weights[reviewer] = max(0.0, 2 * trust - 1)\n    decisions, correct_count = [], 0\n    for case in test:\n        votes = {\"retry permitted\": 0.0, \"no blind retry\": 0.0}\n        for reviewer, given in answers.items():\n            votes[given[case]] += weights[reviewer]\n        if round(votes[\"retry permitted\"], 9) == round(votes[\"no blind retry\"], 9):\n            decision = \"escalate\"\n        elif votes[\"retry permitted\"] > votes[\"no blind retry\"]:\n            decision = \"retry permitted\"\n        else:\n            decision = \"no blind retry\"\n        decisions.append(decision)\n        if decision == expert[case]:\n            correct_count += 1\n    curve.append(correct_count)\n    print(\"round\", k, \":\", correct_count, \"/\", len(test), \"weights:\", weights, \"escalated:\", decisions.count(\"escalate\"))\nprint(\"Learning curve:\", curve, \"| score change:\", curve[-1] - curve[0])"
+    },
+    {
+      "type": "markdown",
+      "source": "Follow the learning curve and escalations across rounds. The held-out test set remains fixed throughout."
     },
     {
       "type": "markdown",

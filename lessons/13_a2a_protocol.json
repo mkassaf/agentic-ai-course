@@ -24,6 +24,10 @@
     },
     {
       "type": "markdown",
+      "source": "The translated payment should include order 101 and 4200 EUR minor units."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · Discover the translator and send a message\n\nThe helper uses the official A2A SDK to publish the Agent Card and exchange JSON-RPC messages over an in-process HTTP transport. The client discovers the card and sends text containing JSON; only the adapter knows the provider's field names. The helper is course code, not an A2A SDK method.\n\nThe helper starts an in-process A2A server and discovers its Agent Card. No real payment is sent or charged.\n\nThe A2A helper needs a function that handles the incoming message, so this example passes `payment_adapter`. The function validates and translates the data; the SDK handles the protocol exchange."
     },
     {
@@ -32,11 +36,19 @@
     },
     {
       "type": "markdown",
+      "source": "The discovered agent returns the same internal payment through an A2A message. Check its order ID and total."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 3 · Keep provider changes outside Order\n\nOrder consumes the internal contract, not the foreign payload. Bad inputs should be rejected at the boundary; a failed translation cannot invent a total or mark an order paid. Test a string or boolean amount, malformed currencies, a pending payment, and a non-object JSON value. This classroom adapter supports only eur and usd; a real adapter needs an agreed currency catalog and minor-unit rules."
     },
     {
       "type": "code",
       "source": "bad_payloads = []\nfor value in (\"4200\", True):\n    bad_payloads.append({**provider_payment, \"amount_received\": value})\nfor value in (None, \"\", 123):\n    bad_payloads.append({**provider_payment, \"currency\": value})\nbad_payloads.append({**provider_payment, \"status\": \"pending\"})\nbad_payloads.append([])\nfor payload in bad_payloads:\n    _, reply = await talk_over_a2a(payment_adapter, json.dumps(payload), **ADAPTER)\n    result = json.loads(reply)\n    print(result)\n    assert \"error\" in result\n\norder = {\"id\": payment[\"order_id\"], \"paid_total\": payment[\"total\"]}\nprint(\"Order sees:\", order)\nassert order[\"paid_total\"][\"minor_units\"] == 4200"
+    },
+    {
+      "type": "markdown",
+      "source": "The Order record uses the internal total. Provider-specific field names stay inside the adapter."
     },
     {
       "type": "markdown",

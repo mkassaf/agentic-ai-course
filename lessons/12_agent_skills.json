@@ -21,11 +21,19 @@
     },
     {
       "type": "markdown",
+      "source": "The printed fields contain the skill name and description. The body contains the instructions to load later."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · Build a small catalog\n\nThe other procedures review bounded contexts and read patterns. The model sees only names and descriptions during selection. It has not yet received any compensation instructions."
     },
     {
       "type": "code",
       "source": "read_pattern_skill = \"\"\"---\nname: read-pattern-review\ndescription: Choose API composition for ID lookups or CQRS for searchable cross-service views.\n---\nUse owner APIs or published events, never read another service's private tables.\"\"\"\nboundary_skill = \"\"\"---\nname: boundary-review\ndescription: Review ShopEasy boundaries using business language and data ownership.\n---\nPrefer business capabilities, cohesive models, private data, and independent changes.\"\"\"\nskills = {}\nfor text in [adr_skill, read_pattern_skill, boundary_skill]:\n    fields, body = read_skill(text)\n    skills[fields[\"name\"]] = {\"description\": fields[\"description\"], \"body\": body}\ncatalog_lines = []\nfor name, skill in skills.items():\n    catalog_lines.append(f\"- {name}: {skill['description']}\")\ncatalog = \"\\n\".join(catalog_lines)\nprint(catalog)"
+    },
+    {
+      "type": "markdown",
+      "source": "Read the catalog and compare the short descriptions. The full instructions stay separate until selection."
     },
     {
       "type": "markdown",
@@ -37,6 +45,10 @@
     },
     {
       "type": "markdown",
+      "source": "The chosen name should be a known skill. Inspect the loaded instructions before using them."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 4 · Check shape and compensation order\n\nThe checker requires three labelled lines, the expected decision, and exactly the expected ordered actions. It rejects `reject order; release stock`, because that is not reverse completion order. A successful checkout must contain `none`, not an unnecessary compensation. A human still checks the completeness of the supplied saga model.\n\nThe checker verifies the labels and the exact compensation order. It does not execute the compensation or establish that the business policy is correct."
     },
     {
@@ -45,11 +57,19 @@
     },
     {
       "type": "markdown",
+      "source": "The deliberately reversed compensation order should produce a problem. The checker also requires the expected sections."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 5 · Review failed and successful checkouts\n\nBoth cases completed `create order`, `verify customer`, and `reserve stock` before authorization. On failure, reverse only the completed writes. On success, do not compensate anything. The model receives the case and skill, not the expected answer; the checker uses those labels only after generation. One repair is allowed after a broken response, then the run stops."
     },
     {
       "type": "code",
       "source": "cases = [(\"Payment failed\", \"compensate\", [\"release stock\", \"reject order\"]),\n         (\"Payment succeeded\", \"complete\", [])]\nformat_note = \"Use exactly Context:, Decision:, Consequence:. Decision contains only compensate or complete.\"\nfor case, expected, actions in cases:\n    prompt = f\"{skills[choice]['body']}\\n{format_note}\\nCompleted: create order, verify customer, reserve stock. {case}.\"\n    for attempt in range(2):\n        adr = ask(prompt)\n        problems = adr_problems(adr, expected, actions)\n        if not problems:\n            break\n        prompt += f\"\\nYour last reply: {adr}\\nFix these problems: {problems}. Return only three lines.\"\n    print(f\"{adr}\\n-> {problems or 'passes'}\\n\")\n    assert not problems, problems"
+    },
+    {
+      "type": "markdown",
+      "source": "Inspect both reviews and the validator output. A passing result has no remaining problems."
     },
     {
       "type": "markdown",

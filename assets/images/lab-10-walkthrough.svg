@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="470" viewBox="0 0 520 470" role="img" aria-labelledby="title desc"><title id="title">Choose a route</title><desc id="desc">Read the case: A payment may already have succeeded.. Select a route: Send uncertain cases for review.. Count mistakes: Compare routes with human labels.. A skipped review can be costly.</desc>
+<rect width="520" height="470" rx="18" fill="#f3f5f7"/>
+<g font-family="Arial, sans-serif" fill="#1a1a1a">
+<text x="260" y="42" text-anchor="middle" font-size="26" font-weight="bold">Choose a route</text>
+<rect x="24" y="65" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
+<text x="44" y="97" font-size="24" font-weight="bold">1. Read the case</text>
+<text x="44" y="130" font-size="23">A payment may already have succeeded.</text>
+<path d="M260 159v18m-6-6 6 6 6-6" fill="none" stroke="#108a00" stroke-width="3"/>
+<rect x="24" y="185" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
+<text x="44" y="217" font-size="24" font-weight="bold">2. Select a route</text>
+<text x="44" y="250" font-size="23">Send uncertain cases for review.</text>
+<path d="M260 279v18m-6-6 6 6 6-6" fill="none" stroke="#108a00" stroke-width="3"/>
+<rect x="24" y="305" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
+<text x="44" y="337" font-size="24" font-weight="bold">3. Count mistakes</text>
+<text x="44" y="370" font-size="23">Compare routes with human labels.</text>
+<text x="260" y="440" text-anchor="middle" font-size="21">A skipped review can be costly.</text>
+</g></svg>

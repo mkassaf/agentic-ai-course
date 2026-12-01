@@ -21,11 +21,19 @@
     },
     {
       "type": "markdown",
+      "source": "The incomplete example should produce validation problems. A useful scenario includes a quality and a measurable response."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 2 · Generate three scenarios\n\nKeep the supplied measurements separate from proposed acceptance targets. One second is an illustrative Inventory budget, not a timeout for Payments, whose p99 is already 1.5 seconds. A production budget must be measured and agreed. The framing itself is gated too: a reply that is not a JSON list of three scenarios stops the step with a message, not a traceback."
     },
     {
       "type": "code",
       "source": "prompt = (f\"Brief: {brief}\\nFrame 3 quality scenarios using {QUALITIES}. Use only the supplied facts and targets. \"\n          'Reply with a JSON list of objects containing quality, stimulus, response, measure. Each measure must contain at least one numeric digit; use 0 for zero. No code fences.')\ntry:\n    scenarios = json.loads(ask(prompt))\nexcept json.JSONDecodeError:\n    scenarios = None\nif not isinstance(scenarios, list) or len(scenarios) != 3:\n    raise ValueError(\"Quality gate: expected a JSON list of three scenarios. Rerun this cell to ask again.\")\nfor scenario in scenarios:\n    problems = scenario_problems(scenario)\n    print(scenario, problems)\n    if problems:\n        raise ValueError(f\"Scenario needs review: {problems}\")"
+    },
+    {
+      "type": "markdown",
+      "source": "Read all three generated scenarios and their checks. Review whether the measures are supported by the brief."
     },
     {
       "type": "markdown",
@@ -37,6 +45,10 @@
     },
     {
       "type": "markdown",
+      "source": "The malformed proposal should report missing or invalid fields. The same contract will check each reviewer."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 4 · Four reviewers use the same contract\n\nThese names are stances, not different jobs: each reviews the complete resilience choice. All four use the selected model with different role prompts; any malformed proposal is rejected. Passing this contract does not verify the three marks; inspect each claim against the checkout exercise."
     },
     {
@@ -45,11 +57,19 @@
     },
     {
       "type": "markdown",
+      "source": "Each reviewer prints an option or its validation problems. Only valid proposals enter the comparison."
+    },
+    {
+      "type": "markdown",
       "source": "## Step 5 · Compare votes and confidence\n\nSelf-reported confidence is a claim, not measured trust. One confident unsafe answer must not bypass a safety rule. In a real implementation, independently reject non-idempotent blind retries before executing any payment action.\n\nA sum of self-reported confidence is a teaching illustration, not a calibrated probability or a substitute for evidence."
     },
     {
       "type": "code",
       "source": "votes, confidence = {}, {}\nfor proposal in accepted.values():\n    option = proposal[\"option\"]\n    votes[option] = votes.get(option, 0) + 1\n    confidence[option] = round(confidence.get(option, 0) + proposal[\"confidence\"], 2)\nprint(\"votes:\", votes, \"| confidence sums:\", confidence)"
+    },
+    {
+      "type": "markdown",
+      "source": "Compare the vote counts with confidence sums. Both summarize accepted proposals and neither proves the winning option is correct."
     },
     {
       "type": "markdown",
