@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Decide between a park and a museum\n\nYou're helping a group choose an activity for a rainy afternoon. The park is free and the museum costs €5. Start with those facts, then see what happens when reviewers challenge a proposal and vote again."
+      "source": "## Decide between a park and a museum\n\nYou're helping a group choose an activity for a rainy afternoon. The museum costs €20, and the €25 budget must also cover lunch. Review the facts, then see what happens when reviewers challenge a proposal and vote again."
     },
     {
       "type": "markdown",
@@ -17,11 +17,11 @@
     },
     {
       "type": "code",
-      "source": "question = \"Which place works for our afternoon outing?\"\noptions = (\"park\", \"museum\")\nsources = {\n    \"R2\": \"The park is outdoors and free.\",\n    \"R3\": \"The museum is indoors and costs 5 euros.\",\n    \"C1\": \"It will rain all afternoon.\",\n    \"C2\": \"Both places are open. We can spend up to 5 euros.\",\n}\nfor source_id, fact in sources.items():\n    print(f\"[{source_id}] {fact}\")"
+      "source": "question = \"Which place works for our afternoon outing?\"\noptions = (\"park\", \"museum\")\nsources = {\n    \"R2\": \"The park is outdoors and free.\",\n    \"R3\": \"The museum is indoors and costs 20 euros.\",\n    \"C1\": \"It will rain all afternoon.\",\n    \"C2\": \"Both places are open. We can spend up to 25 euros for everything including lunch.\",\n}\nfor source_id, fact in sources.items():\n    print(f\"[{source_id}] {fact}\")"
     },
     {
       "type": "markdown",
-      "source": "`[C1]` forecasts rain and `[C2]` sets the €5 budget. Decide how much each fact matters before you give the reviewers their priorities."
+      "source": "`[C1]` forecasts rain and `[C2]` sets a €25 total budget including lunch. The museum leaves €5 for lunch, but the facts do not say what lunch costs. Consider what is known and what still needs checking."
     },
     {
       "type": "markdown",
