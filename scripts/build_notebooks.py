@@ -118,7 +118,17 @@ def setup_for(slug, revision):
                    '                      extra_body={"thinking": {"type": "enabled"}, "reasoning_effort": "low"})')
     elif slug == "06_multi_agent_debate":
         source += '\nfrom coursekit import make_ask'
-    elif slug in ("02_rag_systems", "04_why_tools", "05_react_agent"):
+    elif slug == "04_why_tools":
+        source += ('\nif not find_spec("langgraph") or not find_spec("langchain_openai"):\n'
+                   '    %pip install -q "langgraph==1.0.2" "langchain-openai==1.3.2"\n'
+                   'from coursekit import Client, PROVIDERS, secret\n'
+                   'PROVIDER = "deepseek"  # or "gemini" or "freeinference"\n'
+                   'settings = PROVIDERS[PROVIDER]\n'
+                   'key = secret(settings["secret_name"])\n'
+                   'client = Client(model=settings["model"], family=settings["family"],\n'
+                   '                base_url=settings["base_url"], api_key=key,\n'
+                   '                max_calls=100, max_tokens=256, extra_body=settings.get("extra_body"))')
+    elif slug in ("02_rag_systems", "05_react_agent"):
         source += ('\nfrom coursekit import Client, PROVIDERS, secret\n'
                    'PROVIDER = "deepseek"  # or "gemini" or "freeinference"\n'
                    'settings = PROVIDERS[PROVIDER]\n'
@@ -236,7 +246,7 @@ def build(lesson, revision, diagrams, site_lab):
             heading = built.source.splitlines()[0]
             if "microservice" in heading and heading.startswith("## Optional"):
                 built.source += "\n\n" + review_note(lesson).replace("## Think about the example", "### Think about the example", 1)
-            elif number == "02" and heading.startswith("## Exercise"):
+            elif number in ("02", "04", "05") and heading.startswith("## Exercise"):
                 cells.append(source_cell("markdown", review_note(lesson)))
         if cell.get("optional"):
             built.metadata["tags"] = ["optional"]

@@ -266,25 +266,25 @@ const labs = [
     "file": "04_why_tools",
     "track": "lecture-2",
     "pattern": "Tool-using agent",
-    "title": "Tool calling: an agent with three tools",
-    "subtitle": "Look up, validate, and format a workshop record",
-    "topics": "tools tool calling agent JSON validation HTML community center workshops optional microservices",
-    "idea": "Let the model request small Python functions.",
+    "title": "Tool calling: weather and time",
+    "subtitle": "Give a model real weather and time tools",
+    "topics": "tools tool calling weather time LangGraph descriptions",
+    "idea": "Give a model tools to access current information.",
     "objectives": [
-      "Call lookup, validation and formatting tools.",
-      "Inspect the requested actions and results."
+      "Compare a model answer with real tool results.",
+      "Use descriptions to help a model choose a LangGraph tool."
     ],
-    "example": "Look up Pottery, check its fields, then format HTML.",
-    "exercise": "Request Gardening, then ask for Dancing to see a missing-record result.",
-    "checks": "Expect checked HTML with Garden club as the owner.",
+    "example": "Get Rome’s current temperature and local time.",
+    "exercise": "Ask the LangGraph example for the current temperature.",
+    "checks": "The model should request the weather tool and return its result.",
     "bridge": "The model requests; Python decides what runs.",
-    "steps": 6,
+    "steps": 4,
     "warmups": 0,
     "patterns": [
       "Tool-using agent"
     ],
     "background": [
-      "Python checks the requested workshop name and tool order before running each function."
+      "Open-Meteo provides modelled current temperature; the clock uses the local system time."
     ],
     "terms": [
       [
@@ -321,43 +321,43 @@ const labs = [
       ],
       "questions": [
         "Why should a service expose its data through an interface rather than let other services access its database directly?",
-        "What does checking that a service record has required fields tell you, and what does it not prove?"
+        "What does a published service interface let another service do without accessing its database directly?"
       ],
       "readings": [
         "Microservices & Their Patterns · slides 24, 27, 28, 30",
         "Microservices Lecture 2 - Condensed DDD · slides 32"
       ]
     },
-    "optional_examples": 1,
+    "optional_examples": 0,
     "visual": {
       "src": "assets/images/lab-04-walkthrough.svg",
-      "alt": "Look up the Pottery workshop, check its required fields, and format the record as HTML."
+      "alt": "Ask without tools, get weather and time, and select a tool in LangGraph."
     }
   },
   {
     "id": "05",
     "file": "05_react_agent",
     "title": "ReAct agents: reason, act, observe",
-    "subtitle": "Follow a trail clue with an action-and-observation loop",
-    "topics": "react agent loop trail clue observation JSON finish guard turn budget optional microservices circuit breaker",
+    "subtitle": "Check stock and choose what to do next",
+    "topics": "react agent loop stock price delivery observation tools",
     "idea": "Use each observation to choose the next action.",
     "objectives": [
-      "Run a bounded ReAct loop.",
-      "Require observed facts before finishing."
+      "Compare a direct answer with a tool observation.",
+      "Choose the next tool using an observation."
     ],
-    "example": "Read the trailhead, follow its clue to the pond, and report LILY.",
-    "exercise": "Point the trailhead clue to the lookout and rerun.",
-    "checks": "A lookup must start at the trailhead. Changing the clue should lead to SKY at the lookout.",
+    "example": "Check stock, then check the price or delivery date.",
+    "exercise": "Set stock to zero and rerun the loop.",
+    "checks": "An out-of-stock item should lead to the delivery date.",
     "bridge": "The agent receives observations between turns.",
     "track": "lecture-2",
     "pattern": "One-Step Tool Agent in a ReAct loop",
-    "steps": 6,
+    "steps": 3,
     "warmups": 0,
     "patterns": [
       "One-Step Tool Agent"
     ],
     "background": [
-      "The agent may finish once Python has recorded the required lookups. The loop allows five turns."
+      "The model chooses actions using earlier observations; the loop allows four turns."
     ],
     "terms": [
       [
@@ -365,8 +365,8 @@ const labs = [
         "The result returned by an action."
       ],
       [
-        "Finish guard",
-        "A rule that checks whether the agent may stop."
+        "Action",
+        "A tool request or a decision to finish."
       ]
     ],
     "review": {
@@ -387,16 +387,16 @@ const labs = [
       ],
       "questions": [
         "Why can retries make a slow dependency worse?",
-        "Which observed metric triggered the circuit breaker in this example?"
+        "How can an observation about a failing dependency help an agent decide whether to use a circuit breaker?"
       ],
       "readings": [
         "Microservices & Their Patterns · slides 38, 39, 40, 41"
       ]
     },
-    "optional_examples": 1,
+    "optional_examples": 0,
     "visual": {
       "src": "assets/images/lab-05-walkthrough.svg",
-      "alt": "Follow the trailhead clue to the pond and read its sign before reporting the code LILY."
+      "alt": "Check stock, choose the price or delivery tool, and answer the customer."
     }
   },
   {

@@ -5,96 +5,51 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Follow the trailhead clue\n\nYou are at a park trailhead looking for today’s code. The first sign points to a stop, and the sign there gives the code. Give the agent a way to read a sign and use what it finds to choose where to look next. This repeating action and observation is the **ReAct** loop."
+      "source": "## Check a shop’s stock\n\nCompare a direct answer, one tool call, and a short loop that uses a tool result to decide what to do next."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · One-Step Tool Agent in a ReAct loop\n\nThe model gives a short reason and one action on each turn. Python runs allowed actions, returns observations and controls when the loop can stop."
+      "source": "## Pattern · ReAct\n\nReAct repeats **reason → act → observe**: the model chooses an action, Python returns a result, and the model uses that result on the next turn."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Store the trail clues\n\nThe agent will start at the trailhead. Read the local data to predict which stop it should visit next."
+      "source": "## Step 1 · Answer without a tool\n\nThe model can answer a general question directly."
     },
     {
       "type": "code",
-      "source": "destination = \"pond\"\ncodes = {\"pond\": \"LILY\", \"lookout\": \"SKY\"}\nsigns = {\n    \"trailhead\": f\"Visit the {destination} to find today's trail code.\",\n}\nfor place, code in codes.items():\n    signs[place] = f\"Today's trail code is {code}.\"\n\nprint(\"Trailhead sign:\", signs[\"trailhead\"])\nexpected_code = codes[destination]"
+      "source": "print(client.ask(\"What color is a clear daytime sky? Reply in one word.\"))"
     },
     {
       "type": "markdown",
-      "source": "`Trailhead sign:` gives you the clue. Next, expose that same text through the sign-reading tool."
+      "source": "There is no action or observation in this answer."
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Make a tool the agent can call\n\n`read_sign()` returns text or an error. The agent sees the results of its lookups one at a time."
+      "source": "## Step 2 · Act once and observe\n\nCheck how many notebooks the shop has. The tool result is an observation that the model can use in its answer."
     },
     {
       "type": "code",
-      "source": "def read_sign(place):\n    if place not in signs:\n        return {\"error\": \"No sign at that stop. Use an exact stop name from the trail map.\"}\n    return {\"text\": signs[place]}\n\nprint(\"Tool observation:\", read_sign(\"trailhead\"))"
+      "source": "def check_stock():\n    return \"2 notebooks in stock\"\n\nobservation = check_stock()\nprint(\"Action: check_stock\")\nprint(\"Observation:\", observation)\nprint(\"Answer:\", client.ask(f\"{observation}. How many notebooks are available?\"))"
     },
     {
       "type": "markdown",
-      "source": "`Tool observation:` shows the same clue under the `text` key. Next, define how the model asks to read that sign."
+      "source": "The observation gives the model the answer. Next, let it choose actions across several turns."
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Ask for one action per turn\n\nA turn must contain three nonempty strings: a short reason, an action and its input. Python returns a readable error when the request does not match."
+      "source": "## Step 3 · Choose the next tool\n\nA customer wants a notebook. First check stock. If it is available, check the price; otherwise, check the delivery date. The model sees each result before choosing its next action. The loop stops after four turns."
     },
     {
       "type": "code",
-      "source": "import json\n\naction_system = \"\"\"Give a short reason with one action per turn. Reply with JSON only:\n{\"reason\": \"one short reason\", \"action\": \"look_up\", \"input\": \"exact item name\"}\n{\"reason\": \"one short reason\", \"action\": \"finish\", \"input\": \"answer\"}\nBase your answer on tool observations. Use no code fences.\n\"\"\"\n\ndef read_step(reply):\n    try:\n        step = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    fields = (\"reason\", \"action\", \"input\")\n    if isinstance(step, dict) and all(isinstance(step.get(key), str) and step[key].strip() for key in fields):\n        return step\n    return {}\n\nsample_step = '{\"reason\": \"Find the first clue\", \"action\": \"look_up\", \"input\": \"trailhead\"}'\nprint(\"Parsed action:\", read_step(sample_step))"
+      "source": "import json\ndef check_stock(): return \"2 notebooks in stock\"\ndef check_price(): return \"A notebook costs 5 euros\"\ndef check_delivery(): return \"More notebooks arrive Friday\"\n\ntools = {\"check_stock\": check_stock, \"check_price\": check_price,\n         \"check_delivery\": check_delivery}\nhistory = []\nfor turn in range(4):\n    prompt = (\"A customer wants a notebook. First check_stock. \"\n              \"If in stock, check_price; otherwise check_delivery. \"\n              \"Then finish with an answer. Choose one action per turn. \"\n              'Reply in JSON: {\"action\": \"tool name or finish\", \"answer\": \"if finished\"}. '\n              f\"Previous actions and observations: {json.dumps(history)}\")\n    try:\n        step = json.loads(client.ask(prompt))\n        action = step.get(\"action\")\n    except (ValueError, AttributeError):\n        print(\"Could not read the model's action. Try again.\")\n        break\n    print(\"Action:\", action)\n    if action == \"finish\":\n        print(\"Answer:\", step.get(\"answer\"))\n        break\n    observation = tools[action]() if action in tools else \"Unknown action.\"\n    print(\"Observation:\", observation)\n    history.append({\"action\": action, \"observation\": observation})\nelse:\n    print(\"Stopped after four turns.\")"
     },
     {
       "type": "markdown",
-      "source": "`Parsed action:` identifies the requested lookup and its input, `trailhead`. Next, decide when Python will let the agent finish."
+      "source": "Look for `check_stock`, then `check_price`, then an answer based on both observations. Model responses may vary, so check the trace."
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Enforce the finish condition\n\nRequire the first lookup to be the starting point. Record successful lookups in the required order. Looking up an unrelated stop can return a sign, while the evidence required to finish stays incomplete."
-    },
-    {
-      "type": "code",
-      "source": "def apply_action(step, read, checked, required):\n    if not step:\n        return {\"error\": \"Return one JSON action with nonempty reason, action, and input strings.\"}\n    action = step[\"action\"]\n    value = step[\"input\"].strip()\n    if action == \"finish\":\n        if len(checked) == len(required):\n            return {\"finished\": value}\n        return {\"error\": \"Read the required evidence before finishing.\"}\n    if action == \"look_up\":\n        if required and not checked and value != required[0]:\n            return {\"error\": f\"Start by looking up {required[0]}.\"}\n        observation = read(value)\n        if len(checked) < len(required) and value == required[len(checked)] and \"error\" not in observation:\n            checked.append(value)\n        return observation\n    return {\"error\": \"Choose look_up or finish.\"}\n\nguess = {\"reason\": \"I have a guess\", \"action\": \"finish\", \"input\": expected_code}\nprint(\"Early finish:\", apply_action(guess, read_sign, [], required=(\"trailhead\", destination)))"
-    },
-    {
-      "type": "markdown",
-      "source": "`Read the required evidence before finishing` shows that a guessed code cannot end the run. The loop will send this feedback back like any other observation."
-    },
-    {
-      "type": "markdown",
-      "source": "## Step 5 · Feed each observation back to the model\n\nStart with an empty history. Send the goal and the growing history each turn. Python accepts a finish request once it has recorded the required evidence. The loop returns the answer and trace, or stops after five attempts."
-    },
-    {
-      "type": "code",
-      "source": "def run_react(goal, read, required):\n    checked, history = [], []\n    for turn in range(1, 6):\n        reply = client.ask(f\"Goal: {goal}\\nHistory: {json.dumps(history)}\", system=action_system)\n        step = read_step(reply)\n        observation = apply_action(step, read, checked, required)\n        print(f\"Turn {turn}: {step or reply}\")\n        print(\"  Observation:\", observation)\n        history.append({\"step\": step, \"observation\": observation})\n        if \"finished\" in observation:\n            return observation[\"finished\"], history\n    return None, history"
-    },
-    {
-      "type": "markdown",
-      "source": "The loop is ready. In the next cell, watch the `Observation:` lines to see what the model can use on each new turn."
-    },
-    {
-      "type": "markdown",
-      "source": "## Step 6 · Run the trail and check the code\n\nExpect a lookup at the trailhead, a lookup at the pond, and a finish with `LILY`. The evidence check lets the agent finish. A separate assertion compares its answer with the fixture to check that it read the code correctly. If the loop runs out of turns, read its observations before rerunning."
-    },
-    {
-      "type": "code",
-      "source": "trail_goal = (\n    \"Find today's trail code. First look up the trailhead. Follow its sign to the correct stop, \"\n    \"read that sign, then finish with only the code. Trail map: trailhead, pond, lookout.\"\n)\nanswer, history = run_react(trail_goal, read_sign, required=(\"trailhead\", destination))\nprint(\"Answer:\", answer)\nprint(\"Expected:\", expected_code)\nassert answer == expected_code, \"Inspect the trace for missing evidence or a wrong code.\""
-    },
-    {
-      "type": "markdown",
-      "source": "The pond observation supplies `Answer: LILY` in the default run. Change only the destination in the exercise and see whether the next lookup changes."
-    },
-    {
-      "type": "markdown",
-      "source": "## Exercise · Make the observation change the route\n\n1. In Step 1, set `destination = \"lookout\"` and rerun that cell. This changes the trailhead clue and updates `expected_code`.\n2. Leave `trail_goal` as written and rerun Step 6. Check that the first lookup still reads the trailhead, the next lookup reads the lookout, and `Answer:` shows `SKY`."
-    },
-    {
-      "type": "markdown",
-      "source": "## Optional · Use ReAct to check a microservice dependency\n\nRun Steps 1–5 first. Use one simulated Inventory record. Read it before choosing a policy. The 50% threshold is an exercise rule."
-    },
-    {
-      "type": "code",
-      "source": "metrics = {\"Inventory\": {\"failure_rate\": 0.7}}\n\ndef read_metrics(name):\n    return metrics.get(name, {\"error\": \"Use the exact dependency name: Inventory.\"})\n\nresilience_goal = (\n    \"Look up Inventory's metrics. If failure_rate is at least 0.5, finish with 'circuit breaker'. \"\n    \"Otherwise finish with 'no change'.\"\n)\nrecommendation, _ = run_react(resilience_goal, read_metrics, required=(\"Inventory\",))\nprint(\"Recommendation:\", recommendation)\nassert recommendation == \"circuit breaker\", \"Inspect the recorded metrics and policy.\"",
-      "optional": true
+      "source": "## Exercise · Try an out-of-stock item\n\nChange `2 notebooks in stock` to `0 notebooks in stock` in Step 3 and rerun it. Look for `check_delivery` and the Friday delivery date in the answer."
     }
   ],
   "review": {
@@ -115,7 +70,7 @@
     ],
     "questions": [
       "Why can retries make a slow dependency worse?",
-      "Which observed metric triggered the circuit breaker in this example?"
+      "How can an observation about a failing dependency help an agent decide whether to use a circuit breaker?"
     ]
   }
 }

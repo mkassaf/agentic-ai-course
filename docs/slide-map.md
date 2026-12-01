@@ -10,7 +10,7 @@ Slide numbers include each deck's title slide and appendices. The PowerPoint fil
 | 01 · Prompting and small evaluations | API gateway; Backend for frontend (BFF); Client-specific APIs | Microservices & Their Patterns: 33, 35 |
 | 02 · RAG: ground answers in retrieved knowledge | Retrieval; Grounding; Citation checking | — |
 | 03 · Prompt chaining with quality gates | Event storming; Bounded contexts and ubiquitous language; Business capability vs technical-layer decomposition | Microservices Lecture 2 - Condensed DDD: 9, 10, 11, 17, 18, 21, 26, 32, 60, 70, 72, 73 |
-| 04 · Tool calling: an agent with three tools | Database per service; Service-owned data; Published interface | Microservices & Their Patterns: 24, 27, 28, 30; Microservices Lecture 2 - Condensed DDD: 32 |
+| 04 · Tool calling: weather and time | Database per service; Service-owned data; Published interface | Microservices & Their Patterns: 24, 27, 28, 30; Microservices Lecture 2 - Condensed DDD: 32 |
 | 05 · ReAct agents: reason, act, observe | Cascading failure; Circuit breakers | Microservices & Their Patterns: 38, 39, 40, 41 |
 | 06 · Multi-agent debate: propose, challenge, agree | Polling and published events; Freshness and operational cost | Microservices & Their Patterns: 27, 28, 30 |
 | 07 · Observability, tracing, and swappable agents | Correlation IDs across services; Structured event logs | Microservices & Their Patterns: 46, 48; Microservices Lecture 2 - Condensed DDD: 30, 31 |

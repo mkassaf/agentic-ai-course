@@ -1,100 +1,67 @@
 {
   "slug": "04_why_tools",
-  "title": "Tool calling: an agent with three tools",
+  "title": "Tool calling: weather and time",
   "section": "Lecture 2: Chain, call tools, act",
   "cells": [
     {
       "type": "markdown",
-      "source": "## Make a workshop catalog card\n\nA community center needs an HTML card for its Pottery workshop. Find the record, check its fields, and turn it into a card. Then let the model request the same tools and watch Python run them."
+      "source": "## Ask about the weather and time\n\nSee what a model says without live data, then give it tools for Rome’s current temperature and local time. Finally, use those tools in LangGraph."
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Tool-using agent\n\nA **tool** is a function the model can request. Here the model writes one short JSON object per turn. Python reads each request and decides whether to run the function."
+      "source": "## Pattern · Tool-using agent\n\nA tool is a function a model can request. The application runs it and returns its result. A description tells the model when to use each tool."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Look up a workshop\n\nTry `\"pottery\"` and `\"dancing\"`. A missing catalog entry returns an empty dictionary."
+      "source": "## Step 1 · Ask without tools\n\nThe model has no live weather or clock in this example. See whether it acknowledges that it cannot know the current answer. Its response may vary."
     },
     {
       "type": "code",
-      "source": "workshops = {\n    \"pottery\": {\"name\": \"Pottery\", \"owner\": \"Arts team\", \"description\": \"Make a clay bowl.\"},\n    \"gardening\": {\"name\": \"Gardening\", \"owner\": \"Garden club\", \"description\": \"Grow herbs in pots.\"},\n}\n\ndef lookup_record(catalog, name):\n    return catalog.get(name.strip().lower(), {}).copy()\n\nprint(\"Pottery:\", lookup_record(workshops, \"pottery\"))\nprint(\"Dancing:\", lookup_record(workshops, \"dancing\"))"
+      "source": "print(client.ask(\"What are the current temperature and local time in Rome? If you cannot access live data, say so.\"))"
     },
     {
       "type": "markdown",
-      "source": "`Pottery:` has three fields and `Dancing: {}` has none. Next, test what happens when a record exists but a field is missing."
+      "source": "A confident answer is not proof of current conditions. Next, fetch the information from tools."
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Validate the record\n\nRequire a name, owner, and description. Each value has to be text with at least one non-space character."
+      "source": "## Step 2 · Create two real tools\n\n`get_weather()` requests current modelled temperature from [Open-Meteo](https://open-meteo.com/en/docs). `get_time()` reads the computer clock in Rome’s time zone. The weather request needs internet access."
     },
     {
       "type": "code",
-      "source": "def validate_record(data):\n    for field in (\"name\", \"owner\", \"description\"):\n        if not isinstance(data.get(field), str) or not data[field].strip():\n            return f\"Invalid: missing {field}\"\n    return \"Valid\"\n\nprint(\"Complete:\", validate_record(lookup_record(workshops, \"pottery\")))\nprint(\"Incomplete:\", validate_record({\"name\": \"Pottery\"}))"
+      "source": "import json\nfrom datetime import datetime\nfrom urllib.request import urlopen\nfrom zoneinfo import ZoneInfo\n\ndef get_weather():\n    url = (\"https://api.open-meteo.com/v1/forecast?latitude=41.90&longitude=12.50\"\n           \"&current=temperature_2m&timezone=Europe%2FRome\")\n    with urlopen(url, timeout=15) as response:\n        current = json.load(response)[\"current\"]\n    return f\"Rome: {current['temperature_2m']} °C at {current['time']} local time\"\n\ndef get_time():\n    return datetime.now(ZoneInfo(\"Europe/Rome\")).strftime(\"Rome: %Y-%m-%d %H:%M:%S %Z\")\n\nprint(\"Weather:\", get_weather())\nprint(\"Time:\", get_time())"
     },
     {
       "type": "markdown",
-      "source": "Compare `Complete: Valid` with `Incomplete: Invalid: missing owner`. Only the complete Pottery record goes into the formatter."
+      "source": "These are real tool results, so their values change. The weather timestamp shows when the returned modelled conditions apply; the clock uses the machine’s system time."
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Format the checked record\n\nMake a heading and two paragraphs. `escape()` makes characters such as `<` safe to display as text."
+      "source": "## Step 3 · Combine the tools\n\nFor a more useful answer, fetch both results and ask the model for a short suggestion about going for a walk. The model should base its suggestion on the returned data."
     },
     {
       "type": "code",
-      "source": "from html import escape\n\ndef format_html(data):\n    name = escape(data[\"name\"])\n    owner = escape(data[\"owner\"])\n    description = escape(data[\"description\"])\n    return f\"<h2>{name}</h2><p>Owner: {owner}</p><p>{description}</p>\"\n\nrecord = lookup_record(workshops, \"pottery\")\nif validate_record(record) == \"Valid\":\n    print(format_html(record))"
+      "source": "weather = get_weather()\nlocal_time = get_time()\nprint(\"Tool results:\", weather, \"|\", local_time)\nprint(\"Answer:\", client.ask(\n    f\"Using only these current Rome facts: {weather}; {local_time}. \"\n    \"Give a short suggestion for a walk. Do not invent rain or other weather facts.\"\n))"
     },
     {
       "type": "markdown",
-      "source": "`<h2>Pottery</h2>` is the same name wrapped in a heading tag. Next, describe the tools that produced this HTML so the model can request them."
+      "source": "Compare the answer with the tool results. Temperature alone does not tell us whether it is raining."
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Describe the tools and read requests\n\nThe system message specifies the allowed requests. The user question will supply the catalog entry. If the reply is invalid JSON, return an empty request so Python can report the problem."
+      "source": "## Step 4 · Let LangGraph run the chosen tool\n\nThe model sees two tool descriptions and chooses one for the question. LangGraph’s `ToolNode` executes the requested function. The descriptions are Python docstrings: they tell the model what each tool returns. This step uses a provider and model that support tool calling."
     },
     {
       "type": "code",
-      "source": "import json\n\ncatalog_system = \"\"\"You turn a requested catalog record into HTML.\nSend one JSON object per turn. Use only these actions:\n{\"tool\": \"lookup_record\", \"name\": \"the requested name\"}\n{\"tool\": \"validate_record\"}\n{\"tool\": \"format_html\"}\nRequest lookup, then validation, then formatting.\nPython keeps the record and handles errors and the final output. Use no code fences.\n\"\"\"\n\ndef read_action(reply):\n    try:\n        action = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    return action if isinstance(action, dict) else {}\n\nsample_request = '{\"tool\": \"lookup_record\", \"name\": \"Pottery\"}'\nprint(\"Parsed request:\", read_action(sample_request))"
+      "source": "from langchain_core.tools import tool\nfrom langchain_openai import ChatOpenAI\nfrom langgraph.graph import StateGraph, MessagesState, START, END\nfrom langgraph.prebuilt import ToolNode\n@tool\ndef weather_in_rome() -> str:\n    \"\"\"Get the current temperature in Rome, in degrees Celsius.\"\"\"\n    return get_weather()\n@tool\ndef time_in_rome() -> str:\n    \"\"\"Get the current local date and time in Rome.\"\"\"\n    return get_time()\ntools = [weather_in_rome, time_in_rome]\nfor t in tools:\n    print(t.name, \":\", t.description)\nmodel = ChatOpenAI(model=settings[\"model\"], base_url=settings[\"base_url\"],\n                   api_key=key, extra_body=settings.get(\"extra_body\"))\nquestion = \"What is the current local time in Rome?\"\nchoice = model.bind_tools(tools).invoke(question)\nprint(\"Model requested:\", choice.tool_calls)\nif choice.tool_calls:\n    builder = StateGraph(MessagesState)\n    builder.add_node(\"tools\", ToolNode(tools))\n    builder.add_edge(START, \"tools\")\n    builder.add_edge(\"tools\", END)\n    result = builder.compile().invoke({\"messages\": [choice]})\n    print(\"Tool result:\", result[\"messages\"][-1].content)\nelse:\n    print(\"The model did not request a tool; try the question again.\")"
     },
     {
       "type": "markdown",
-      "source": "`Parsed request:` shows both the tool name and the workshop name. Next, give Python rules for deciding which request it will run."
+      "source": "For the time question, look for `time_in_rome` in the requested tool calls. The model makes the selection; the LangGraph node executes it. Clear descriptions help, but do not guarantee the right choice."
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Decide which requests Python will run\n\nKeep the name of the next allowed tool in `next_tool`. A successful lookup or validation advances the sequence. An out-of-order request receives feedback and leaves `next_tool` unchanged."
-    },
-    {
-      "type": "code",
-      "source": "def run_catalog_tool(action, next_tool, catalog, target, record):\n    if action.get(\"tool\") != next_tool:\n        return next_tool, record, f\"Request {next_tool} next as JSON.\"\n    if next_tool == \"lookup_record\":\n        name = action.get(\"name\")\n        if not isinstance(name, str) or name.strip().lower() != target.strip().lower():\n            return next_tool, record, f\"Look up the requested name: {target}.\"\n        record = lookup_record(catalog, name)\n        if not record:\n            return None, record, f\"Record not found: {target}\"\n        return \"validate_record\", record, record\n    if next_tool == \"validate_record\":\n        result = validate_record(record)\n        return (\"format_html\" if result == \"Valid\" else None), record, result\n    return None, record, format_html(record)\n\nnext_tool, _, _ = run_catalog_tool(read_action(sample_request), \"lookup_record\", workshops, \"Pottery\", {})\nprint(\"Next tool after Pottery lookup:\", next_tool)"
-    },
-    {
-      "type": "markdown",
-      "source": "`Next tool after Pottery lookup: validate_record` shows how one allowed request advances the sequence. Next, let the model propose the requests."
-    },
-    {
-      "type": "markdown",
-      "source": "## Step 6 · Let the model request tools\n\nSend earlier tool results back with the question. Stop when Python returns checked HTML or a record error. The loop gives the agent six turns, including any rejected requests."
-    },
-    {
-      "type": "code",
-      "source": "def show_record(catalog, target):\n    question = f\"Show the {target} catalog entry as HTML.\"\n    next_tool, record, history = \"lookup_record\", {}, []\n    for turn in range(1, 7):\n        reply = client.ask(f\"Question: {question}\\nPrevious results: {json.dumps(history)}\",\n                           system=catalog_system)\n        action = read_action(reply)\n        next_tool, record, result = run_catalog_tool(action, next_tool, catalog, target, record)\n        print(f\"Turn {turn}: {reply} → {result}\")\n        if next_tool is None:\n            return result\n        history.append({\"request\": reply, \"result\": result})\n    return \"No result after six turns. Inspect the trace.\"\n\ntarget = \"Pottery\"\nfinal_output = show_record(workshops, target)\nprint(\"Final output:\", final_output)"
-    },
-    {
-      "type": "markdown",
-      "source": "Check that `Final output:` contains the same Pottery heading you formatted by hand. In the exercise, keep the tools fixed and change the workshop."
-    },
-    {
-      "type": "markdown",
-      "source": "## Exercise · Request a different workshop\n\n1. Change `target` to `\"Gardening\"` and rerun Step 6. Check that `Final output:` includes Gardening and Garden club.\n2. Change `target` to `\"Dancing\"` and rerun Step 6 again. Find `Record not found: Dancing` and notice where the tool sequence ends."
-    },
-    {
-      "type": "markdown",
-      "source": "## Optional · Use the same tools with a microservice catalog\n\nRun Steps 1–6 first. Reuse the same tools on two service records. Expect the checked HTML to show Inventory and the stock team."
-    },
-    {
-      "type": "code",
-      "source": "services = {\n    \"orders\": {\"name\": \"Orders\", \"owner\": \"Sales team\", \"description\": \"Manage orders.\"},\n    \"inventory\": {\"name\": \"Inventory\", \"owner\": \"Stock team\", \"description\": \"Track stock.\"},\n}\nprint(\"Final output:\", show_record(services, \"Inventory\"))",
-      "optional": true
+      "source": "## Exercise · Ask about temperature\n\nChange the question in Step 4 to ask for Rome’s current temperature. Rerun the cell and check that the model requests `weather_in_rome` and that the tool returns a temperature."
     }
   ],
   "review": {
@@ -122,7 +89,7 @@
     ],
     "questions": [
       "Why should a service expose its data through an interface rather than let other services access its database directly?",
-      "What does checking that a service record has required fields tell you, and what does it not prove?"
+      "What does a published service interface let another service do without accessing its database directly?"
     ]
   }
 }

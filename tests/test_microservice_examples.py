@@ -1,4 +1,4 @@
-"""Check the Lab 04 workshop tools and the Lab 05 trail agent."""
+"""Exercise the tool examples using predictable model responses."""
 import contextlib
 import io
 import json
@@ -10,122 +10,77 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def code_cells(slug):
     lesson = json.loads((ROOT / 'lessons' / f'{slug}.json').read_text())
-    return [cell['source'] for cell in lesson['cells'] if cell['type'] == 'code' and not cell.get('optional')]
+    return [cell['source'] for cell in lesson['cells'] if cell['type'] == 'code']
 
 
 class Client:
     def __init__(self, replies):
         self.replies = iter(replies)
-        self.calls = []
+        self.prompts = []
 
-    def ask(self, prompt, *, system):
-        self.calls.append((prompt, system))
+    def ask(self, prompt, **kwargs):
+        self.prompts.append(prompt)
         return next(self.replies)
 
 
-def run_cells(cells, client=None):
-    namespace = {'client': client}
-    with contextlib.redirect_stdout(io.StringIO()):
-        for cell in cells:
-            exec(cell, namespace)
-    return namespace
+class SimpleToolExamples(unittest.TestCase):
+    def test_weather_and_time_tools(self):
+        from unittest.mock import patch
+        response = io.BytesIO(b'{"current": {"temperature_2m": 18.5, "time": "2026-01-01T12:00"}}')
+        output = io.StringIO()
+        with patch('urllib.request.urlopen', return_value=response), contextlib.redirect_stdout(output):
+            ns = {}
+            exec(code_cells('04_why_tools')[1], ns)
+        self.assertIn('18.5 °C', output.getvalue())
+        self.assertIn('2026-01-01T12:00', output.getvalue())
+        self.assertIn('Rome:', ns['get_time']())
 
+    def test_langgraph_executes_requested_tool(self):
+        from unittest.mock import patch
+        from langchain_core.messages import AIMessage
+        class FakeModel:
+            def __init__(self, **kwargs): pass
+            def bind_tools(self, tools):
+                self.tools = tools
+                return self
+            def invoke(self, question):
+                self_test.assertIn('local date and time', self.tools[1].description)
+                return AIMessage(content='', tool_calls=[{'name': 'time_in_rome', 'args': {}, 'id': '1'}])
+        self_test = self
+        output = io.StringIO()
+        with patch('langchain_openai.ChatOpenAI', FakeModel), contextlib.redirect_stdout(output):
+            exec(code_cells('04_why_tools')[3], {
+                'get_weather': lambda: '18 °C', 'get_time': lambda: '12:00',
+                'settings': {'model': 'fake', 'base_url': 'https://example.com'}, 'key': 'fake'})
+        self.assertIn('Tool result: 12:00', output.getvalue())
 
-class ToolAgentTests(unittest.TestCase):
-    cells = code_cells('04_why_tools')
+    def test_react_passes_observations_to_next_turn(self):
+        client = Client(['{"action":"check_stock"}', '{"action":"check_price"}',
+                         '{"action":"finish","answer":"5 euros"}'])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            exec(code_cells('05_react_agent')[2], {'client': client})
+        self.assertIn('Answer: 5 euros', out.getvalue())
+        self.assertIn('2 notebooks in stock', client.prompts[1])
+        self.assertIn('A notebook costs 5 euros', client.prompts[2])
 
-    def test_lookup_validation_and_html_escaping(self):
-        ns = run_cells(self.cells[:3])
-        data = ns['lookup_record'](ns['workshops'], ' POTTERY ')
-        self.assertEqual(data['name'], 'Pottery')
-        self.assertEqual(ns['lookup_record'](ns['workshops'], 'missing'), {})
-        self.assertEqual(ns['validate_record']({'name': 'Only'}), 'Invalid: missing owner')
-        data['name'] = '<script>'
-        self.assertIn('&lt;script&gt;', ns['format_html'](data))
-        self.assertEqual(ns['workshops']['pottery']['name'], 'Pottery')
+    def test_out_of_stock_observation_reaches_delivery_choice(self):
+        code = code_cells('05_react_agent')[2].replace('2 notebooks in stock', '0 notebooks in stock')
+        client = Client(['{"action":"check_stock"}', '{"action":"check_delivery"}',
+                         '{"action":"finish","answer":"Friday"}'])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            exec(code, {'client': client})
+        self.assertIn('0 notebooks in stock', client.prompts[1])
+        self.assertIn('More notebooks arrive Friday', client.prompts[2])
+        self.assertIn('Answer: Friday', out.getvalue())
 
-    def test_wrong_order_and_wrong_workshop_are_returned_to_the_model(self):
-        client = Client([
-            '{"tool":"format_html"}', '{"tool":"lookup_record","name":"Gardening"}',
-            '{"tool":"lookup_record","name":"Pottery"}', '{"tool":"validate_record"}',
-            '{"tool":"format_html"}',
-        ])
-        ns = run_cells(self.cells, client)
-        self.assertEqual(ns['final_output'], ns['format_html'](ns['workshops']['pottery']))
-        self.assertEqual({system for _, system in client.calls}, {ns['catalog_system']})
-        self.assertIn('Request lookup_record next as JSON.', client.calls[1][0])
-        self.assertIn('Look up the requested name: Pottery.', client.calls[2][0])
-        self.assertIn('Make a clay bowl.', client.calls[3][0])
-        self.assertIn('Valid', client.calls[4][0])
-
-    def test_bad_json_retries_and_missing_record_stops(self):
-        client = Client(['bad JSON', '{"tool":"lookup_record","name":"Dancing"}'])
-        cells = [*self.cells[:-1], self.cells[-1].replace('target = "Pottery"', 'target = "Dancing"')]
-        ns = run_cells(cells, client)
-        self.assertEqual(ns['final_output'], 'Record not found: Dancing')
-        self.assertIn('Request lookup_record next as JSON.', client.calls[1][0])
-        self.assertEqual(len(client.calls), 2)
-
-    def test_invalid_record_stops_before_formatting(self):
-        incomplete = self.cells[0].replace('"owner": "Arts team"', '"owner": ""')
-        client = Client(['{"tool":"lookup_record","name":"Pottery"}', '{"tool":"validate_record"}'])
-        ns = run_cells([incomplete, *self.cells[1:]], client)
-        self.assertEqual(ns['final_output'], 'Invalid: missing owner')
-        self.assertEqual(len(client.calls), 2)
-
-
-class ReActObservationTests(unittest.TestCase):
-    cells = code_cells('05_react_agent')
-
-    @staticmethod
-    def step(action, value):
-        return json.dumps({'reason': 'test', 'action': action, 'input': value})
-
-    def test_premature_finish_becomes_an_observation_and_can_be_repaired(self):
-        client = Client([
-            self.step('finish', 'LILY'), self.step('look_up', 'trailhead'),
-            self.step('look_up', 'pond'), self.step('finish', 'LILY'),
-        ])
-        ns = run_cells(self.cells, client)
-        self.assertEqual(ns['answer'], 'LILY')
-        self.assertIn('Read the required evidence', client.calls[1][0])
-        self.assertIn('Visit the pond', client.calls[2][0])
-        self.assertIn("Today's trail code is LILY.", client.calls[3][0])
-
-    def test_wrong_stop_and_failed_lookup_do_not_unlock_finish(self):
-        client = Client([
-            'bad JSON', self.step('look_up', 'trailhead'), self.step('look_up', 'unknown'),
-            self.step('look_up', 'lookout'), self.step('finish', 'SKY'),
-        ])
-        ns = run_cells(self.cells[:-1], client)
-        with contextlib.redirect_stdout(io.StringIO()):
-            answer, history = ns['run_react']('Find the code.', ns['read_sign'], ('trailhead', 'pond'))
-        self.assertIsNone(answer)
-        self.assertEqual(len(history), 5)
-        self.assertIn('Return one JSON action', client.calls[1][0])
-        self.assertIn('No sign at that stop', client.calls[3][0])
-        self.assertIn('Read the required evidence', history[-1]['observation']['error'])
-
-    def test_start_guard_withholds_the_destination_code_until_trailhead(self):
-        client = Client([
-            self.step('look_up', 'pond'), self.step('look_up', 'trailhead'),
-            self.step('look_up', 'pond'), self.step('finish', 'LILY'),
-        ])
-        ns = run_cells(self.cells, client)
-        self.assertIn('Start by looking up trailhead.', client.calls[1][0])
-        self.assertNotIn('LILY', client.calls[1][0])
-        self.assertIn('Visit the pond', client.calls[2][0])
-        self.assertIn('LILY', client.calls[3][0])
-        self.assertEqual(ns['answer'], 'LILY')
-
-    def test_one_input_changes_the_expected_route_and_code(self):
-        client = Client([
-            self.step('look_up', 'trailhead'), self.step('look_up', 'lookout'), self.step('finish', 'SKY'),
-        ])
-        cells = [self.cells[0].replace('destination = "pond"', 'destination = "lookout"'), *self.cells[1:]]
-        ns = run_cells(cells, client)
-        self.assertEqual(ns['answer'], 'SKY')
-        self.assertIn('Visit the lookout', client.calls[1][0])
+    def test_react_stops_after_four_turns(self):
+        client = Client(['{"action":"check_stock"}'] * 4)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            exec(code_cells('05_react_agent')[2], {'client': client})
+        self.assertIn('Stopped after four turns.', out.getvalue())
 
 
 if __name__ == '__main__':
