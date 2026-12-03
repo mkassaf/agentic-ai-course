@@ -80,7 +80,7 @@ The state describes task-queue versus event-log choices and eight option–crite
 
 ## LangGraph traces in Lab 07
 
-The Python example runs on its own. The LangGraph example uses `DEEPSEEK_API_KEY` to make two model requests and prints each stage of the trace in the notebook. Nothing reaches [LangSmith](https://smith.langchain.com/) by default: tracing is off unless a run opts in. The optional LangSmith cell saves `LANGSMITH_API_KEY` in Colab Secrets, sets `LANGSMITH_TRACING=true` before re-running the graph, and uploads that run to the project `lab-07-lockers`.
+The Python example runs on its own. The LangGraph example uses `DEEPSEEK_API_KEY` to make two model requests and prints each stage of the trace in the notebook. Nothing reaches [LangSmith](https://smith.langchain.com/) by default: tracing is off unless a run opts in. The optional LangSmith cell saves `LANGSMITH_API_KEY` in Colab Secrets and turns tracing on with `langsmith.configure()` before re-running the graph under the project `lab-07-lockers`. Do not use `os.environ["LANGSMITH_TRACING"]` mid-notebook: langsmith caches its first environment read, so a value set after an earlier untraced run is silently ignored, while `configure()` applies immediately.
 
 ## Calls, errors, and limits
 
