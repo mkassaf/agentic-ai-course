@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Learn which retry reviewer to trust\n**Start with a problem:** Equal votes can give too much influence to reviewers that repeatedly make the same mistake.\n\n**In this lab:** Use separate feedback to adjust weights and held-out cases to observe the effect. Small synthetic examples cannot establish real model trust.\n\n**New:** weight a council's votes using agreement with human feedback, and print the resulting learning-curve values for disjoint held-out cases.\n\nThe domain question revisits resilience: **is a retry permitted by the operation's idempotency contract?** An idempotent read may be retried within a bounded timeout/backoff policy; a non-idempotent payment must not be blindly repeated. Criticality alone does not make a retry safe. These labels test eligibility, not a full retry or reconciliation policy.\n\nAll answers below are **synthetic fixtures**, not recorded model measurements. No model calls, Kafka broker, payment operation, or API key is used."
+      "source": "## Use feedback to weight reviewer votes\n\nThree reviewers advise whether operations can be retried. Two can make the same unsafe mistake, so counting every vote equally may hide a useful reviewer.\n\nUse six labelled feedback cases to adjust reviewer weights. After each round, evaluate the vote on four separate test cases and inspect the learning curve."
     },
     {
       "type": "markdown",
@@ -13,7 +13,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Split the benchmark once\n\nEach operation supplies its idempotency contract and whether it is critical. The human labels follow the example's retry restriction. Six cases provide feedback; four remain held out. Never use their labels to update trust or choose weights.\n\nEach tuple contains a case name, whether the operation is idempotent, and whether it is critical. These are synthetic examples, not measured model answers."
+      "source": "## Step 1 · Split the benchmark once\n\nCreate ten labelled retry cases. The first six form the feedback set; the last four form the test set. Check the printed names and keep the two sets separate throughout the experiment."
     },
     {
       "type": "code",
@@ -25,7 +25,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Three synthetic reviewers\n\nThe Optimist always allows retries. The Criticality reviewer allows them only for critical work, confusing importance with safety. The Contract reviewer reads idempotency, but deliberately slips on one feedback case. These fixtures make correlated mistakes and calibration visible without claiming any model behaves this way."
+      "source": "## Step 2 · Three synthetic reviewers\n\nCompare three synthetic reviewers on the held-out cases. Optimist always retries, Criticality confuses importance with retry safety, and Contract follows idempotency with one deliberate feedback mistake."
     },
     {
       "type": "code",
@@ -37,7 +37,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Calculate weights from the first two feedback cases\nCount each reviewer's correct answers on the feedback seen so far. Smoothing starts trust at 0.5 with no evidence, and the formula turns that agreement into a nonnegative weight. Two cases are enough to see the point: the always-retry Optimist keeps the highest weight, while the Criticality reviewer and Contract's deliberate slip each drop to zero. The formula is a teaching choice, not a universal trust score."
+      "source": "## Step 3 · Calculate weights from the first two feedback cases\n\nUse the first two feedback cases to calculate each reviewer's agreement. Smoothing limits the effect of tiny samples, then the code turns agreement into a nonnegative vote weight."
     },
     {
       "type": "code",
@@ -49,7 +49,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Measure after each feedback round\nFor each round, calculate the weights from feedback only. Then use those weights to vote on the held-out cases. A tied vote is escalated. Print every result, even if it stays flat or gets worse. Round 0 keeps one equal vote per reviewer: at zero evidence the smoothing formula would leave every weight at 0 and escalate every case, so the curve starts from an unweighted majority."
+      "source": "## Step 4 · Measure after each feedback round\n\nRepeat the calculation as each feedback case arrives. At each round, apply the weights to the same held-out cases and count correct votes. A tie is escalated; round zero uses equal votes."
     },
     {
       "type": "code",
@@ -100,6 +100,12 @@
     "title": "Learn from feedback",
     "explanation": "Two reviewers give answers to the same three questions. Compare each with known feedback before assigning more weight. These are synthetic answers, not evidence about real models.",
     "code": "questions = ['Is an apple a fruit?', 'Is a carrot a fruit?', 'Is a pear a fruit?']\nprint('Feedback questions:', questions)\nexpected = [\"yes\", \"no\", \"yes\"]\nreviewer_a = [\"yes\", \"no\", \"yes\"]\nreviewer_b = [\"yes\", \"yes\", \"no\"]\ncorrect_a, correct_b = 0, 0\nfor index in range(len(expected)):\n    if reviewer_a[index] == expected[index]:\n        correct_a += 1\n    if reviewer_b[index] == expected[index]:\n        correct_b += 1\nprint(\"Reviewer A:\", correct_a, \"/ 3\")\nprint(\"Reviewer B:\", correct_b, \"/ 3\")",
-    "bridge": "Next, turn feedback into weights and evaluate the votes on separate cases."
+    "bridge": "Next, turn feedback into weights and evaluate the votes on separate cases.",
+    "extra_steps": [
+      {
+        "explanation": "Change Reviewer B's second answer to the expected answer and count again. The score rises from one to two out of three.",
+        "code": "reviewer_b[1] = \"no\"\nprint(\"Reviewer B after correction:\", sum(answer == target for answer, target in zip(reviewer_b, expected)), \"/\", len(expected))"
+      }
+    ]
   }
 }

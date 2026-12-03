@@ -10,6 +10,8 @@ Single-provider model labs default to **DeepSeek**. The teaching adapter support
 2. In Colab’s **Secrets** panel, create the secret for your selected provider and grant notebook access. Never paste a key into a code cell.
 3. Choose the provider in the setup cell, run setup, then run the examples in order.
 
+An API key is a credential from the service that runs the model. The **Providers and the council** table below matches each `PROVIDER` setting to the name you enter in Colab Secrets. If you see a hidden key prompt in Colab, check that the secret name matches and that the notebook has permission to read it. Then rerun setup. If you see `NameError` after restarting the runtime, rerun setup and the earlier cells that define the missing name.
+
 ```python
 PROVIDER = "deepseek"  # or "gemini" or "freeinference"
 ask = make_ask(provider=PROVIDER)
@@ -60,7 +62,7 @@ ask = make_ask(provider=PROVIDER)
 
 Or use `PROVIDER = "gemini"` with `GEMINI_API_KEY`. You do not need a FreeInference key when using either directly. These presets use the providers' [OpenAI-compatible DeepSeek API](https://api-docs.deepseek.com/) and [Google compatibility endpoint](https://aistudio.google.com/docs/openai).
 
-Lab 06 uses three reviewer roles on DeepSeek by default. To try three model families, add the FreeInference and Gemini keys in Colab Secrets and set `use_three_families = True` in Step 2. The architecture council project requires three model families.
+In Lab 06 the agents share one provider for the three core examples. The optional CrewAI example uses `DEEPSEEK_API_KEY`. The architecture council project requires three model families.
 
 ## DeepSeek Harness preview (Lab 00)
 
@@ -76,9 +78,9 @@ The first matrix uses explicitly illustrative numbers. Steps 4–5 use the pinne
 
 The state describes task-queue versus event-log choices and eight option–criterion questions. TypeSafe returns typed scores; Python owns weighting and eligibility. Confidence describes the returned distribution, not a guarantee of good architecture. See the [Score](https://docs.typesafe.ai/primitives/score) and [Python SDK](https://docs.typesafe.ai/sdk/python) references.
 
-## Optional: LangSmith traces (Lab 07)
+## LangGraph traces in Lab 07
 
-Lab 07 writes a local log in its core steps. To also see the council run in [LangSmith](https://smith.langchain.com/), save an API key as `LANGSMITH_API_KEY` in Colab Secrets and run the optional tracing cell after the core exercise. The external trace includes the case and reviewer replies. Use classroom data when enabling it.
+The Python example runs on its own. The LangGraph example uses `DEEPSEEK_API_KEY` to make two model requests and prints each stage of the trace in the notebook.
 
 ## Calls, errors, and limits
 

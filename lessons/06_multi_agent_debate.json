@@ -1,112 +1,94 @@
 {
   "slug": "06_multi_agent_debate",
-  "title": "Multi-agent debate: propose, challenge, agree",
+  "title": "Multi-agent cooperation: handoff, vote, roles, debate",
   "section": "Lecture 3: Debate, trace, decide",
   "cells": [
     {
       "type": "markdown",
-      "source": "## Decide between a park and a museum\n\nYou're helping a group choose an activity for a rainy afternoon. The museum costs €20, and the €25 budget must also cover lunch. Review the facts, then see what happens when reviewers challenge a proposal and vote again."
+      "source": "## One rainy afternoon, four ways to cooperate\n\nYou have €25 **per person**, including lunch. The park is free and outdoors. The museum costs €20 and keeps you dry. Rain is forecast all afternoon. Which outing would you choose? What would you want to know about lunch first?\n\nAn **agent** in this lab is a model given a job, such as checking costs. The same model can play several jobs, one after another. Python controls **who sees whose answer**. After Setup, you can run each numbered section on its own.\n\n| Section | What happens | What you get |\n| --- | --- | --- |\n| 1 · Three agents | Each agent reads the notes left by the agents before it. | A plan that builds on the group's work. |\n| 2 · Voting | Three reviewers see the facts and cast separate ballots. | A decision if two reviewers choose the same place. |\n| 3 · Roles | A fact checker, a writer, and an editor each own one part. | One group message that matches the facts. |\n| 4 · Debate | A critic reads a proposal, and the proposer reads the criticism. | A recommendation that answers the criticism. |"
     },
     {
       "type": "markdown",
-      "source": "## Pattern · Debate-Based Cooperation\n\nReviewers propose independently, then respond to one another. The chair counts valid proposals and keeps any dissent."
-    },
-    {
-      "type": "markdown",
-      "source": "## Step 1 · Read the facts\n\nPredict a choice from the weather, the settings, and the budget. The short IDs let reviewers cite the facts they relied on."
+      "source": "## Step 1 · Multi-agent cooperation: one goal, three agents\n\nReach one goal — choosing the outing — with three agents instead of one. Each agent has a small job: the **budget reviewer** calculates the money left for lunch, the **comfort reviewer** reads that note and adds what the rain means, and the **planner** reads both notes and recommends a place. Notice the Python variables: `budget_note` and `comfort_note` carry each agent's work into the next agent's prompt."
     },
     {
       "type": "code",
-      "source": "question = \"Which place works for our afternoon outing?\"\noptions = (\"park\", \"museum\")\nsources = {\n    \"R2\": \"The park is outdoors and free.\",\n    \"R3\": \"The museum is indoors and costs 20 euros.\",\n    \"C1\": \"It will rain all afternoon.\",\n    \"C2\": \"Both places are open. We can spend up to 25 euros for everything including lunch.\",\n}\nfor source_id, fact in sources.items():\n    print(f\"[{source_id}] {fact}\")"
+      "source": "budget_note = ask(f\"{outing}\\nYou are the budget reviewer. In one sentence, calculate what is left for lunch at each place.\")\ncomfort_note = ask(f\"{outing}\\nYou are the comfort reviewer. The budget note says: {budget_note}\\n\"\n                   \"In one sentence, say how the rain affects each place.\")\nplan = ask(f\"{outing}\\nYou are the planner. Use both notes to recommend an outing in two sentences.\"\n           f\"\\nBudget note: {budget_note}\\nComfort note: {comfort_note}\")\n\nprint(\"1. Budget reviewer:\", budget_note)\nprint(\"2. Comfort reviewer:\", comfort_note)\nprint(\"3. Planner:\", plan)"
     },
     {
       "type": "markdown",
-      "source": "`[C1]` forecasts rain and `[C2]` sets a €25 total budget including lunch. The museum leaves €5 for lunch, but the facts do not say what lunch costs. Consider what is known and what still needs checking."
+      "source": "A possible chain is: “The park leaves €25 for lunch and the museum leaves €5.” → “Only the museum keeps you dry, but €5 is a thin lunch.” → “Choose the museum only if lunch costs €5 or less; otherwise choose the park with raincoats.” Which note did the planner rely on most? One agent could not have seen all three jobs at once — that is the point of splitting the goal."
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Set different review priorities\n\nEach reviewer gets one priority. The default compares three roles on DeepSeek. Set `use_three_families = True` to run the same reviewers on FreeInference, DeepSeek and Gemini if you have all three keys."
+      "source": "## Step 2 · Voting-Based Cooperation\n\nAsk three agents to choose a place. Each sees the same facts and a different priority. Each replies before seeing anyone else's vote. Python counts the ballots. With three voters, a place needs **two votes** to win."
     },
     {
       "type": "code",
-      "source": "use_three_families = False\npriorities = {\n    \"Budget reviewer\": \"Prefer the lower-cost choice when it meets the requirements.\",\n    \"Comfort reviewer\": \"Prefer the choice that works reliably under the stated conditions.\",\n    \"Activity reviewer\": \"Prefer the most useful experience within the stated limits.\",\n}\nproviders = (\"freeinference\", \"deepseek\", \"gemini\") if use_three_families else (\"deepseek\",) * 3\nclients = {provider: make_ask(provider=provider) for provider in dict.fromkeys(providers)}\nreviewers = dict(zip(priorities, providers))\nprint(\"Reviewer providers:\", reviewers)"
+      "source": "votes = []\nfor role in [\"Budget reviewer\", \"Comfort reviewer\", \"Activity reviewer\"]:\n    reply = ask(f\"{outing}\\nYou are the {role}. Choose for the group. Reply with just park or museum.\")\n    vote = reply.strip().lower()\n    print(role, \"voted:\", vote)\n    votes.append(vote)\n\npark_votes = votes.count(\"park\")\nmuseum_votes = votes.count(\"museum\")\nprint(f\"Count: park {park_votes}, museum {museum_votes}\")\nif park_votes >= 2:\n    print(\"Decision: park\")\nelif museum_votes >= 2:\n    print(\"Decision: museum\")\nelse:\n    print(\"No majority. Ask the group to decide.\")"
     },
     {
       "type": "markdown",
-      "source": "`Reviewer providers` maps each role to a model provider. Keep the facts fixed while you collect the reviewers' answers independently."
+      "source": "For example, `park, museum, museum` gives the museum two votes. Your ballots may differ. If someone replies with an unlisted choice, it earns no vote for either place. You can always see both the ballots and the count."
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Collect independent proposals\n\nAsk for a choice, a short reason and evidence IDs. Each reviewer gets the same facts and their own priority. The other proposals stay out of these first requests."
+      "source": "## Step 3 · Role-Based Cooperation\n\nNow the agents do not answer the same question. Each owns **one part of a single deliverable**: a message that tells the group what to do. The **fact checker** lists only the costs, the **writer** turns them into a message, and the **editor** compares the draft with the facts and fixes any wrong number. Unlike the vote, every reply becomes part of the final product."
     },
     {
       "type": "code",
-      "source": "import json\nfrom collections import Counter\n\nresponse_format = 'Return JSON only: {\"option\":\"one listed option\",\"claim\":\"one sentence\",\"evidence\":[\"source IDs\"]}.'\n\ndef ask_reviewer(name, sources, task):\n    facts = \"\\n\".join(f\"[{source_id}] {fact}\" for source_id, fact in sources.items())\n    prompt = f\"Priority: {priorities[name]}\\nFacts:\\n{facts}\\nUse only the listed facts for claims.\\n{task}\"\n    return clients[reviewers[name]](prompt)\n\ndef read_proposal(reply):\n    try:\n        proposal = json.loads(reply)\n    except json.JSONDecodeError:\n        return {}\n    return proposal if isinstance(proposal, dict) else {}\n\ndef collect_proposals(question, options, sources):\n    task = f\"{question} Choose one of {options}. {response_format}\"\n    proposals = {}\n    for name in reviewers:\n        proposals[name] = read_proposal(ask_reviewer(name, sources, task))\n        print(name, \"proposes\", proposals[name])\n    return proposals\n\nproposals = collect_proposals(question, options, sources)"
+      "source": "facts = ask(f\"{outing}\\nYou are the fact checker. In two bullet points, list the total cost per person at each place.\")\ndraft = ask(f\"{outing}\\nYou are the writer. Write a two-sentence message to the group choosing one place, using these facts.\"\n            f\"\\nFacts: {facts}\")\nmessage = ask(f\"{outing}\\nYou are the editor. Check the draft message against the facts. \"\n              f\"Fix any wrong number and return only the final message.\\nFacts: {facts}\\nDraft: {draft}\")\n\nprint(\"Fact checker:\", facts)\nprint(\"Writer:\", draft)\nprint(\"Editor:\", message)"
     },
     {
       "type": "markdown",
-      "source": "Look for `option`, `claim`, and `evidence` in the replies printed after `proposes`. These fields help you choose what to challenge."
+      "source": "The editor sees both the facts and the draft, so it can catch a made-up cost before the message goes out. Does your final message contain only numbers from the facts? Try changing the writer's instruction to “choose the park” and see whether the editor keeps the costs honest."
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Choose what to challenge\n\nCheck for an allowed choice, a reason and known evidence IDs. Read the cited facts to decide whether they support the reason. Challenge proposals with missing or invalid fields first. If all pass, challenge a dissenting proposal or pick the first one when everyone agrees."
+      "source": "## Step 4 · Debate-Based Cooperation\n\nLet two agents read and respond to each other. The planner proposes an outing. The critic questions one assumption in that proposal. The planner then answers the criticism and may keep or change the recommendation. Follow the three printed lines in order."
     },
     {
       "type": "code",
-      "source": "def valid_proposal(proposal, options, sources):\n    claim, evidence = proposal.get(\"claim\"), proposal.get(\"evidence\")\n    return (proposal.get(\"option\") in options and isinstance(claim, str) and bool(claim.strip())\n            and isinstance(evidence, list) and bool(evidence)\n            and all(isinstance(item, str) and item in sources for item in evidence))\n\ndef challenge_targets(proposals, options, sources):\n    invalid = [name for name, proposal in proposals.items() if not valid_proposal(proposal, options, sources)]\n    if invalid or not proposals:\n        return invalid\n    leading_option = Counter(proposal[\"option\"] for proposal in proposals.values()).most_common(1)[0][0]\n    dissent = [name for name, proposal in proposals.items() if proposal[\"option\"] != leading_option]\n    return (dissent or list(proposals))[:1]\n\ntargets = challenge_targets(proposals, options, sources)\nprint(\"Proposals to challenge:\", targets)"
+      "source": "def debate(brief):\n    proposal = ask(f\"{brief}\\nYou are the planner. Recommend one option and give one reason in a sentence.\")\n    challenge = ask(f\"{brief}\\nYou are the critic. Read the proposal: {proposal}\\n\"\n                    \"Ask one question about an assumption the planner made.\")\n    revision = ask(f\"{brief}\\nYou are the planner. Your proposal: {proposal}\\nThe critic asks: {challenge}\\n\"\n                   \"Answer the question and give your final recommendation in two sentences.\")\n    print(\"1. Proposal:\", proposal)\n    print(\"2. Challenge:\", challenge)\n    print(\"3. Revision:\", revision)\n\ndebate(outing)"
     },
     {
       "type": "markdown",
-      "source": "Find the target under `Proposals to challenge`. The outing facts stay the same while a different reviewer questions the target's evidence."
+      "source": "One possible exchange is “Visit the museum to stay dry.” → “Can we buy lunch with the €5 left?” → “Check the lunch price first. Choose the museum if lunch fits the budget.” The place stayed the same, but the critic uncovered a condition the first proposal missed."
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Request a challenge and one revision\n\nA different reviewer asks for missing evidence or tests how a cited fact supports the reason. The proposal's author gets one revision. Keep both versions so you can see what changed."
+      "source": "## Exercise · Add the lunch price\n\nPredict how the vote, the roles, and the debate might change if lunch costs €7 per person. In Setup, add `Lunch costs 7 euros per person.` to the `outing` string. Rerun Setup, then Steps 2, 3 and 4. With the new price, what does the tally tell you? Which line of the debate explains the trade-off?"
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · Try the debate on a reporting microservice\n\nRun Step 4 to define `debate`. Now pass it a software design question. The same planner and critic can examine how quickly data needs to arrive and what happens if an event is delivered twice."
     },
     {
       "type": "code",
-      "source": "def revise_proposals(proposals, targets, question, options, sources):\n    updated, transcript = proposals.copy(), []\n    for name in targets:\n        critic = next(peer for peer in reviewers if peer != name)\n        proposal = proposals[name]\n        challenge = ask_reviewer(critic, sources, f\"Question: {question}\\nProposal: {proposal}\\n\"\n                                 \"Ask one question about a missing citation or how a cited fact supports the claim.\")\n        task = (f\"Question: {question}\\nEarlier proposal: {proposal}\\nChallenge: {challenge}\\n\"\n                f\"Choose from {options}. Revise or defend your answer. {response_format}\")\n        revision = read_proposal(ask_reviewer(name, sources, task))\n        updated[name] = revision\n        transcript.append({\"critic\": critic, \"target\": name, \"challenge\": challenge,\n                           \"before\": proposal, \"after\": revision})\n    return updated, transcript\n\nupdated, transcript = revise_proposals(proposals, targets, question, options, sources)\nprint(\"Revisions recorded:\", len(transcript))"
-    },
-    {
-      "type": "markdown",
-      "source": "`Revisions recorded` tells you how many replies have a second version. Count votes from the original proposals, then count them again using the revisions."
-    },
-    {
-      "type": "markdown",
-      "source": "## Step 6 · Compare votes before and after revision\n\nCount one eligible proposal per registered reviewer. A choice needs more than half of all registered reviewers. If it falls short, ask a person to decide. Read the other proposals even when a choice wins."
-    },
-    {
-      "type": "code",
-      "source": "def tally(proposals, options, sources):\n    accepted = {name: proposals[name] for name in reviewers\n                if name in proposals and valid_proposal(proposals[name], options, sources)}\n    votes = Counter(p[\"option\"] for p in accepted.values())\n    winner, count = votes.most_common(1)[0] if votes else (None, 0)\n    if count * 2 <= len(reviewers):\n        return {\"kind\": \"escalation\", \"option\": None, \"votes\": dict(votes), \"dissent\": {}}\n    dissent = {name: p for name, p in accepted.items() if p[\"option\"] != winner}\n    return {\"kind\": \"decision\", \"option\": winner, \"votes\": dict(votes), \"dissent\": dissent}\n\ninitial = tally(proposals, options, sources)\noutcome = tally(updated, options, sources)\nprint(\"Votes before revision:\", initial[\"votes\"])\nprint(\"After revision:\", outcome)"
-    },
-    {
-      "type": "markdown",
-      "source": "Compare `Votes before revision` with the `votes` under `After revision`. If the tally stays the same, look for a change in reasoning in the next step."
-    },
-    {
-      "type": "markdown",
-      "source": "## Step 7 · Inspect the challenge and evidence\n\nRead the original proposal, the challenge and the revision together. Check the actual facts behind the cited IDs. The tally can stay the same even when the reasoning improves."
-    },
-    {
-      "type": "code",
-      "source": "for turn in transcript:\n    print(f\"{turn['critic']} challenges {turn['target']}: {turn['challenge']}\")\n    print(\"Before:\", turn[\"before\"])\n    print(\"After:\", turn[\"after\"])\n    if valid_proposal(turn[\"after\"], options, sources):\n        for source_id in turn[\"after\"][\"evidence\"]:\n            print(f\"[{source_id}] {sources[source_id]}\")"
-    },
-    {
-      "type": "markdown",
-      "source": "Read the `Before` and `After` claims alongside one of the quoted facts. In the exercise, keep the outing fixed and remove one reviewer's evidence."
-    },
-    {
-      "type": "markdown",
-      "source": "## Exercise · Make a proposal fail the evidence check\n\n1. After running through Step 7, run `proposals[\"Comfort reviewer\"][\"evidence\"] = []` in a new cell.\n2. Rerun Steps 4–7 starting at the challenge check. This keeps the original reviewer replies in place.\n3. Compare the vote count before and after revision. Read one cited fact to decide whether it supports the repaired claim."
-    },
-    {
-      "type": "markdown",
-      "source": "## Optional · Debate a reporting microservice design\n\nRun Steps 1–7 first. Compare five-minute polling with subscribing to published events. Use the same debate, and read the trade-off raised in the challenge."
-    },
-    {
-      "type": "code",
-      "source": "reporting_question = \"How should Reporting receive order status changes?\"\nreporting_options = (\"polling\", \"published events\")\nreporting_sources = {\n    \"S1\": \"Reporting must show a changed order status within one minute.\",\n    \"S2\": \"The polling option requests updates from Orders every five minutes.\",\n    \"S3\": \"Orders already publishes status events within ten seconds.\",\n    \"S4\": \"An event consumer needs monitoring and must handle duplicate events.\",\n}\ndraft = collect_proposals(reporting_question, reporting_options, reporting_sources)\nreporting_targets = challenge_targets(draft, reporting_options, reporting_sources)\nrevised, debate = revise_proposals(draft, reporting_targets, reporting_question, reporting_options, reporting_sources)\nprint(\"Challenge:\", debate[0][\"challenge\"])\nprint(\"Decision:\", tally(revised, reporting_options, reporting_sources))",
+      "source": "reporting = (\"Reporting must show order changes within one minute. It can poll Orders every five minutes, \"\n             \"or subscribe to events that arrive within ten seconds and may be duplicated. \"\n             \"Should Reporting poll or subscribe?\")\ndebate(reporting)",
       "optional": true
+    },
+    {
+      "type": "markdown",
+      "source": "## Step 5 · Another example: the same debate with CrewAI\n\nFrameworks wire the patterns together for you. This section repeats the Step 4 debate with [CrewAI](https://docs.crewai.com/en/concepts/tasks): an `Agent` is a reviewer with a role, a `Task` is an assignment, and the `Crew` runs the assignments in order. Watch how `context` gives each reviewer the earlier replies it needs.\n\nThis time the café has confirmed that lunch costs **€7 per person**. Can the group still afford the museum? Run **Setup**, then run the two cells below. The first installs CrewAI and connects it to DeepSeek with your `DEEPSEEK_API_KEY`. The second is the entire example."
+    },
+    {
+      "type": "code",
+      "source": "%pip install -q \"crewai==1.15.48\"\n\nimport os\nos.environ[\"CREWAI_DISABLE_TELEMETRY\"] = \"true\"\n\nfrom crewai import Agent, Crew, LLM, Process, Task\nfrom coursekit import PROVIDERS, secret\n\npreset = PROVIDERS[\"deepseek\"]\ncrew_model = LLM(model=preset[\"model\"], custom_openai=True,\n                 base_url=preset[\"base_url\"], api_key=secret(preset[\"secret_name\"]),\n                 max_tokens=1024, timeout=60, extra_body=preset.get(\"extra_body\"))",
+      "optional": true
+    },
+    {
+      "type": "markdown",
+      "source": "The planner proposes, the budget reviewer challenges, and the planner gets the last word — the same three messages as in Step 4, now orchestrated by the Crew."
+    },
+    {
+      "type": "code",
+      "source": "brief = f\"{outing}\\nThe café confirms that lunch costs 7 euros per person.\"\nplanner = Agent(role=\"Outing planner\", goal=\"Recommend an outing that works in the rain\",\n                backstory=\"You plan trips for this group.\", llm=crew_model, max_iter=2)\ncritic = Agent(role=\"Budget reviewer\", goal=\"Check that admission and lunch fit the budget\",\n               backstory=\"You check the cost per person.\", llm=crew_model, max_iter=2)\n\nproposal = Task(agent=planner, description=f\"{brief} Recommend a place and explain why.\",\n                expected_output=\"One sentence with a choice and a reason.\")\nchallenge = Task(agent=critic, context=[proposal], description=f\"{brief} Question the proposal's cost.\",\n                 expected_output=\"One question using the price of lunch.\")\nrevision = Task(agent=planner, context=[proposal, challenge], description=f\"{brief} Answer the critic and decide.\",\n                expected_output=\"Two sentences explaining the final choice and its total cost.\")\n\ncrew = Crew(agents=[planner, critic], tasks=[proposal, challenge, revision],\n            process=Process.sequential, tracing=False)\ncrew.kickoff()\nfor label, task in [(\"Proposal\", proposal), (\"Challenge\", challenge), (\"Revision\", revision)]:\n    print(f\"{label}: {task.output.raw}\")",
+      "optional": true
+    },
+    {
+      "type": "markdown",
+      "source": "Check the revision against the facts. The museum plus lunch costs €27 per person, which exceeds the €25 budget. The park plus lunch costs €7, with rain still to consider. Did the critic catch both costs, and did the planner use that observation?\n\nYou have now run four cooperation patterns twice: once with plain Python and `ask`, once with a framework. When you add a fifth pattern, ask what each agent sees, and the design usually follows."
     }
   ],
   "review": {

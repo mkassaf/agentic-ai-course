@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Evaluate recommendations against architecture scenarios\n**Start with a problem:** A council’s convincing answer does not show whether it is better than a single model.\n\n**In this lab:** Compare both on the same cases using explicit checks. This lab’s answers and timings are teaching fixtures, not measurements.\n\n**New:** compare single-model and council answers on the *same* labelled cases. In these examples, broad support search suggests CQRS; a small order-details lookup by ID suggests API composition.\n\nThe table below contains **invented teaching fixtures**, including call counts and timings. They were not measured from Qwen, DeepSeek, Gemini, or a council, and must not be reported as model benchmarks. Only the judge calls a model. For a real experiment, collect fresh answers, actual wall-clock time, token usage, and human ratings from every system.\n\nWe distinguish label agreement, valid citation IDs, and a stated downside. A valid ID does not prove that a source supports the claim."
+      "source": "## Compare answers on the same questions\n\nA support team needs broad customer-history search. Another team needs the details of one order. A council and three individual systems each recommend an approach for both requests.\n\nCompare their answers using the same labels, citation checks, and cost measures. The answers, call counts, and timings below are synthetic teaching data. A model judges one narrow aspect of the supplied answers."
     },
     {
       "type": "markdown",
@@ -13,7 +13,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Two scenarios and synthetic answers\n\nThe expected labels are introductory choices for these two cases, not unique answers to every real architecture problem. Each tuple holds the option, citations, explanation, illustrative calls, and illustrative seconds.\n\nEach `runs` entry is a five-item tuple: `(option, citations, answer, calls, seconds)`. The key is `(system, scenario)`, so every answer can be compared against the same scenario."
+      "source": "## Step 1 · Two scenarios and synthetic answers\n\nTwo requests each have an expected teaching label. Support search uses CQRS and a small order lookup uses API composition. Four systems each have a supplied answer for both requests.\n\nEach entry in runs holds the option, citations, explanation, calls, and seconds. Calls and seconds are invented to practice the comparison."
     },
     {
       "type": "code",
@@ -25,7 +25,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Compute explicit measures\nThe loops visit each system and each scenario. Count matching labels and valid citations, then add the illustrative calls and seconds. The numbers demonstrate accounting; they are not actual provider measurements."
+      "source": "## Step 2 · Compute explicit measures\n\nVisit both requests for each system. Count answers matching the expected label and answers with at least one known citation ID. Add the illustrative calls and seconds. A known ID alone cannot establish that a source supports a claim."
     },
     {
       "type": "code",
@@ -37,7 +37,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Ask a judge one narrow question\nFor each example answer, ask a model whether it names a downside. The loop sends and reads each request directly. A judge can be wrong; Step 4 compares it with human ratings. Each reply must be one JSON object with a Boolean `names_cost`. Missing or invalid verdicts are flagged and kept as `None`, so a formatting slip does not become a negative rating or stop the remaining judgments."
+      "source": "## Step 3 · Ask a judge one narrow question\n\nAsk a model one question about each answer: does it name a downside? The reply must contain a Boolean names_cost in JSON. Invalid replies become None so they remain visible when the scores are calculated."
     },
     {
       "type": "code",
@@ -49,7 +49,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Calibrate against human ratings\n\nA four-answer sample only demonstrates calibration. The example requires a valid Boolean verdict for every calibration answer and at least 75% agreement. A real evaluation needs a representative calibration set, error analysis, and a separate rating set."
+      "source": "## Step 4 · Calibrate against human ratings\n\nCompare four judge verdicts with supplied human ratings. This classroom gate requires every verdict to be valid and at least three of the four to agree. A real calibration needs more representative examples and a separate evaluation set."
     },
     {
       "type": "code",
@@ -61,7 +61,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Compare with the best single-model fixture\n\nSelect the strongest baseline by label agreement and then valid citations. A system's judge metric remains `None` if the judge is untrusted or any verdict for that system is missing. Compare judge scores only when both systems have complete ratings. This prints a comparison of fixtures, not a claim that any named model or council won an experiment.\n\nThe baseline is chosen by correct answers first and valid citation IDs second; a tie keeps the system listed earlier. These two illustrative cases are too few to establish a real ranking."
+      "source": "## Step 5 · Compare with the best single-model fixture\n\nChoose the single-system fixture with the most matching labels, using valid citation IDs to break a tie. Compare it with the council across the available measures. A judge score is unavailable when calibration fails or a verdict is missing."
     },
     {
       "type": "code",
@@ -120,6 +120,12 @@
     "title": "Evaluate answers against known answers",
     "explanation": "Before comparing systems, define the same questions and expected answers for each. These are made-up answers used to demonstrate scoring; they are not model performance measurements.",
     "code": "questions = ['What is 2 + 2?', 'What colour is a clear sky?']\nprint('Questions:', questions)\nexpected = [\"4\", \"blue\"]\nsample_a = [\"4\", \"blue\"]\nsample_b = [\"5\", \"blue\"]\ncorrect_a, correct_b = 0, 0\nfor index in range(len(expected)):\n    if sample_a[index] == expected[index]:\n        correct_a += 1\n    if sample_b[index] == expected[index]:\n        correct_b += 1\nprint(\"Sample A correct:\", correct_a, \"/ 2\")\nprint(\"Sample B correct:\", correct_b, \"/ 2\")",
-    "bridge": "Apply the same comparison to architecture answers, then consider evidence, cost, and judge calibration."
+    "bridge": "Apply the same comparison to architecture answers, then consider evidence, cost, and judge calibration.",
+    "extra_steps": [
+      {
+        "explanation": "Change Sample B's first answer to 4, then count its matches again. Both samples should now score two out of two.",
+        "code": "sample_b[0] = \"4\"\nprint(\"Sample B after correction:\", sum(answer == target for answer, target in zip(sample_b, expected)), \"/\", len(expected))"
+      }
+    ]
   }
 }

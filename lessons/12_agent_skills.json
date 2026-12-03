@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Package a saga review as a skill\n**Start with a problem:** Repeating every procedure in every prompt makes instructions harder to maintain and can include material irrelevant to the task.\n\n**In this lab:** Choose a relevant skill from short descriptions, load its procedure, and check the proposed saga actions.\n\n**New:** an agent sees skill names and descriptions, selects one, then loads only its body: **progressive disclosure**. A skill is a reusable procedure, not a guarantee that a model follows it.\n\nThe domain exercise revisits checkout sagas. When payment fails, compensate completed local writes in reverse order: release reserved stock, then reject the pending order. A completed read needs no undo, and a failed authorization is not a completed charge to refund. If payment succeeds, keep the completed order. Sagas provide no isolation: other services may see intermediate states."
+      "source": "## Choose instructions for a failed checkout\n\nA checkout created an order and reserved stock before payment failed. A reviewer needs a procedure for deciding which completed actions to undo and in what order.\n\nCompare short skill descriptions, load the matching instructions, and check the proposed compensation. The result is a review proposal and does not execute business actions."
     },
     {
       "type": "markdown",
@@ -13,7 +13,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Read an inline SKILL.md example\n\nThe visible text stands in for `SKILL.md`. The small parser handles our controlled header format. The skill explains the domain procedure; a later checker verifies its proposed actions.\n\nA skill has a small header between `---` markers and an instruction body. The helper splits those parts; this example uses a deliberately simple header format."
+      "source": "## Step 1 · Read an inline SKILL.md example\n\nRead a short SKILL.md example. Its header contains a name and description; the body holds the procedure. The parser is deliberately limited to this controlled example."
     },
     {
       "type": "code",
@@ -25,7 +25,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Build a small catalog\n\nThe other procedures review bounded contexts and read patterns. The model sees only names and descriptions during selection. It has not yet received any compensation instructions."
+      "source": "## Step 2 · Build a small catalog\n\nBuild a catalog of three skills. The catalog contains names and descriptions, while each full instruction body remains available for loading after selection."
     },
     {
       "type": "code",
@@ -37,7 +37,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Select before loading\n\nThe model sees the catalog and picks a skill name. Our code accepts only a known name before revealing any instructions: a reply that names no listed skill is asked once more, and a second miss stops the step with a visible message rather than loading the wrong procedure. The task here is a failed checkout, so `saga-adr` is the relevant skill."
+      "source": "## Step 3 · Select before loading\n\nGive the model the failed-checkout task and the catalog. Accept only a known skill name. If the first response is unknown, ask once more; a second miss stops the step. The relevant skill is saga-adr."
     },
     {
       "type": "code",
@@ -49,7 +49,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Check shape and compensation order\n\nThe checker requires three labelled lines, the expected decision, and exactly the expected ordered actions. It rejects `reject order; release stock`, because that is not reverse completion order. A successful checkout must contain `none`, not an unnecessary compensation. A human still checks the completeness of the supplied saga model.\n\nThe checker verifies the labels and the exact compensation order. It does not execute the compensation or establish that the business policy is correct."
+      "source": "## Step 4 · Check shape and compensation order\n\nTest a proposed review before asking the model for its own. The checker requires the labelled sections, the expected decision, and compensation in reverse completion order. Releasing stock must come before rejecting the order."
     },
     {
       "type": "code",
@@ -61,7 +61,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Review failed and successful checkouts\n\nBoth cases completed `create order`, `verify customer`, and `reserve stock` before authorization. On failure, reverse only the completed writes. On success, do not compensate anything. The model receives the case and skill, not the expected answer; the checker uses those labels only after generation. One repair is allowed after a broken response, then the run stops."
+      "source": "## Step 5 · Review failed and successful checkouts\n\nReview a failed checkout and a successful checkout. The model receives the case and loaded skill; the checker receives the expected actions. If the first proposal fails, the model gets the problems and can repair it within the attempt limit."
     },
     {
       "type": "code",
@@ -112,6 +112,12 @@
     "title": "Use a reusable instruction",
     "explanation": "A skill contains instructions for a particular task. Here we select a small instruction manually and include it in a model prompt. The full exercise adds a catalog, model selection, and validation.",
     "code": "skill = \"Explain a term using one short sentence and a simple example.\"\ntask = \"Explain what a rainbow is.\"\nprint(\"Loaded instruction:\", skill)\nprint(\"Answer:\", ask(f\"Instructions: {skill}\\nTask: {task}\"))",
-    "bridge": "Next, select and load a skill for reviewing a saga."
+    "bridge": "Next, select and load a skill for reviewing a saga.",
+    "extra_steps": [
+      {
+        "explanation": "Keep the loaded instruction and try a different term. Check the answer for both a short explanation and an example.",
+        "code": "task = \"Explain what an echo is.\"\nprint(\"New task:\", task)\nprint(\"Answer:\", ask(f\"Instructions: {skill}\\nTask: {task}\"))"
+      }
+    ]
   }
 }

@@ -13,8 +13,8 @@
   "03": "Choose a dish (vegetarian lunch), then List ingredients (use the dish reply), then Check JSON, then Write a recipe (use checked ingredients), then Check JSON (three cooking steps).",
   "04": "Question (show Pottery), then Agent requests (system lists tools), then Look up (workshop record), then Validate (required fields), then Format HTML (escaped text).",
   "05": "Goal (find the trail code), then Reason + action (one JSON request), then Guards (required signs read), then Run the tool (read the named sign), then Observation (clue or code). Then back to Reason + action: repeat · at most 5 turns.",
-  "06": "Outing facts (weather, places, budget), then Three proposals (one priority per reviewer), then Evidence IDs (check known sources), then Challenge and revise (one revision per target), then Compare votes (before and after), then Review dissent (escalate if no majority).",
-  "07": "Box and lockers (save their widths), then Reviewer registry (model or Python rule), then Log proposals (links to saved facts), then Record outcome (majority or escalation), then Follow citations (one run in council.log).",
+  "06": "Outing facts (rain, entry fees, lunch budget), then Handoff (budget note to planner) or Vote (three independent choices) or Debate (propose, challenge, revise), then Compare (plan, majority, final argument).",
+  "07": "Box width (35 cm), then Model call 1 (requests widths), then Run tool (returns 30 and 50 cm), then Model call 2 (recommends a locker).",
   "08": "Initial suggestion (wash brushes at the sink), then Simulated review (coordinator gives feedback), then Model revises (uses the working note), then Save approved advice (group + washable paint), then Recall (match both conditions), then Compare replies (before vs after recall). Then back to Simulated review: at most two revisions.",
   "09": "Synthetic run fixtures (4 systems × 2 cases), then Correct · citation IDs (calls · seconds), then LLM judge (names a cost?), then Calibrate (agree with human ≥ 75%), then Council vs best (wins, and at what cost)."
 }

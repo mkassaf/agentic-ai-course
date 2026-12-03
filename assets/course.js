@@ -402,37 +402,52 @@ const labs = [
   {
     "id": "06",
     "file": "06_multi_agent_debate",
-    "title": "Multi-agent debate: propose, challenge, agree",
-    "subtitle": "Propose, challenge, revise, and vote",
-    "topics": "multi-agent debate independent proposals evidence revision vote escalation dissent model families",
-    "idea": "Compare original votes with votes after a challenge.",
+    "title": "Multi-agent cooperation: handoff, vote, roles, debate",
+    "subtitle": "Try four ways for agents to plan an outing",
+    "topics": "multi-agent agents roles handoff role-based fact checker writer editor deliverable voting debate independent ballots majority proposal challenge revision CrewAI",
+    "idea": "Follow what each agent receives and what the group does with its answer.",
     "objectives": [
-      "Collect independent proposals from three roles.",
-      "Challenge a proposal and count revised votes."
+      "Run one goal through three agents in turn.",
+      "Count three independent votes.",
+      "Combine the work of three roles into one message.",
+      "Use a challenge to revise a proposal."
     ],
-    "example": "Choose park or museum for a rainy afternoon.",
-    "exercise": "Remove one reviewer's evidence and rerun the challenge.",
-    "checks": "Watch an invalid vote return if the revision cites valid evidence.",
-    "bridge": "The original proposal and its revision stay in the transcript.",
+    "example": "Choose a free outdoor park or a €20 indoor museum on a rainy day with €25 for admission and lunch.",
+    "exercise": "Add a €7 lunch price and compare the vote with the revised proposal.",
+    "checks": "Find the notes the planner received in Step 1, the majority in Step 2, the editor's fix in Step 3, and the reply to the challenge in Step 4.",
+    "bridge": "In the final CrewAI section, a framework runs the same debate for you.",
     "track": "lecture-3",
     "pattern": "Debate-Based Cooperation",
-    "steps": 7,
+    "steps": 5,
     "warmups": 0,
     "patterns": [
-      "Debate-Based Cooperation",
-      "Voting-Based Cooperation"
+      "Voting-Based Cooperation",
+      "Role-Based Cooperation",
+      "Debate-Based Cooperation"
     ],
     "background": [
-      "Every reviewer receives the same facts. The default uses three roles on DeepSeek."
+      "The agents share one model and the same outing facts. Their jobs and the messages they receive differ."
     ],
     "terms": [
       [
-        "Proposal",
-        "A choice with a reason and evidence."
+        "Agent",
+        "A model given a role and a job."
       ],
       [
-        "Dissent",
-        "A different view kept in the record."
+        "Handoff",
+        "One agent passes its answer to another."
+      ],
+      [
+        "Role",
+        "One agent's fixed job in a shared deliverable, such as editor."
+      ],
+      [
+        "Vote",
+        "One agent’s choice between the options."
+      ],
+      [
+        "Challenge",
+        "A question about a proposal or one of its assumptions."
       ]
     ],
     "review": {
@@ -457,43 +472,41 @@ const labs = [
     },
     "visual": {
       "src": "assets/images/lab-06-walkthrough.svg",
-      "alt": "Three reviewers propose park or museum, challenge a proposal, then count valid votes."
+      "alt": "Four ways to choose an outing: hand notes down a chain of agents, count independent votes, combine the work of three roles, or debate a proposal."
     },
-    "optional_examples": 1
+    "optional_examples": 3
   },
   {
     "id": "07",
     "file": "07_observe_trace_swap",
-    "title": "Observability, tracing, and swappable agents",
-    "subtitle": "Trace a locker recommendation back to its measurements",
-    "topics": "observability tracing logs trace ID message ID fact snapshot registry adapter rule reviewer LangSmith",
-    "idea": "Link a decision to the facts used at the time.",
+    "title": "Tracing a workflow: Python and LangGraph",
+    "subtitle": "Follow a locker recommendation from question to answer",
+    "topics": "observability trace LangGraph graph nodes tool call model messages",
+    "idea": "Follow what happened at each step of a run.",
     "objectives": [
-      "Record facts, proposals and outcomes as JSON lines.",
-      "Register a Python reviewer and compare two traces."
+      "Trace the checks made by a Python rule.",
+      "Follow two model calls and a tool result in LangGraph."
     ],
-    "example": "The 35 cm box needs the large locker.",
-    "exercise": "Shrink the box to 25 cm and find both runs in the saved log.",
-    "checks": "Load both trace IDs. The new trace shows 25 cm and the original still shows 35 cm.",
-    "bridge": "Follow the outcome's links to proposals and then to measurements.",
+    "example": "Find the smallest locker that can fit a 35 cm box.",
+    "exercise": "Shrink the box to 25 cm and compare the two traces.",
+    "checks": "Find the requested tool, the two returned locker widths, and the final recommendation.",
+    "bridge": "The second model call uses the tool result to answer the question.",
     "track": "lecture-3",
-    "steps": 7,
+    "steps": 2,
     "warmups": 0,
-    "patterns": [
-      "Registry & Adapter"
-    ],
-    "optional_examples": 2,
+    "patterns": [],
+    "optional_examples": 0,
     "background": [
-      "Every event has a message ID. Create a fresh log at setup, then use trace IDs to replay individual runs."
+      "The same box and locker widths are used in both examples."
     ],
     "terms": [
       [
-        "Trace ID",
-        "Groups records from one run."
+        "Trace",
+        "A record of what happened during one run."
       ],
       [
-        "Message ID",
-        "Identifies one record."
+        "Tool result",
+        "The data returned after a tool runs."
       ]
     ],
     "review": {
@@ -524,7 +537,7 @@ const labs = [
     },
     "visual": {
       "src": "assets/images/lab-07-walkthrough.svg",
-      "alt": "Trace a large locker recommendation from the outcome to a reviewer proposal to the saved 35 cm measurement."
+      "alt": "The first model call requests the locker sizes, a tool returns the measurements, and a second model call chooses a locker."
     }
   },
   {
@@ -607,7 +620,7 @@ const labs = [
     "bridge": "Use actual run logs and repeated scenarios for the project experiment.",
     "track": "self-study",
     "steps": 5,
-    "warmups": 1,
+    "warmups": 2,
     "optional_examples": 2,
     "patterns": [],
     "background": [
@@ -681,7 +694,7 @@ const labs = [
     "track": "self-study",
     "pattern": "Routing",
     "steps": 4,
-    "warmups": 1,
+    "warmups": 2,
     "patterns": [
       "Routing"
     ],
@@ -761,7 +774,7 @@ const labs = [
     "track": "self-study",
     "pattern": "Registry & Adapter",
     "steps": 5,
-    "warmups": 1,
+    "warmups": 2,
     "patterns": [
       "Registry & Adapter"
     ],
@@ -843,7 +856,7 @@ const labs = [
     "track": "self-study",
     "pattern": "Skill Library Evolution",
     "steps": 5,
-    "warmups": 1,
+    "warmups": 2,
     "patterns": [
       "Skill Library Evolution"
     ],
@@ -921,7 +934,7 @@ const labs = [
     "track": "self-study",
     "pattern": "Registry & Adapter",
     "steps": 3,
-    "warmups": 1,
+    "warmups": 2,
     "patterns": [
       "Registry & Adapter"
     ],
@@ -994,7 +1007,7 @@ const labs = [
     "track": "self-study",
     "pattern": "Generator–Critic Loop",
     "steps": 4,
-    "warmups": 1,
+    "warmups": 2,
     "patterns": [
       "Generator–Critic Loop"
     ],
@@ -1069,7 +1082,7 @@ const labs = [
     "bridge": "Timeouts, retries, breakers, bulkheads, and fallback solve different failure problems.",
     "pattern": "Passive Goal Creator and a contract",
     "steps": 5,
-    "warmups": 1,
+    "warmups": 2,
     "patterns": [
       "Passive Goal Creator"
     ],
@@ -1151,7 +1164,7 @@ const labs = [
     "bridge": "Trust estimates on a tiny dataset are fragile; a rising demo curve is not evidence about real models.",
     "pattern": "Voting-Based Cooperation",
     "steps": 4,
-    "warmups": 1,
+    "warmups": 2,
     "patterns": [
       "Voting-Based Cooperation"
     ],
@@ -1232,7 +1245,7 @@ const labs = [
     "checks": "Check the weighted arithmetic, key roles, and consumer count; TypeSafe judgements can differ.",
     "bridge": "Preferences belong in weights; mandatory replay is an eligibility condition. Partition keys, event IDs, and consumer offsets solve different problems.",
     "steps": 5,
-    "warmups": 1,
+    "warmups": 2,
     "patterns": [],
     "background": [
       "A weighted matrix exposes the assumptions behind a choice. Code combines the scores; a scoring model supplies judgements rather than implementing broker guarantees.",

@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Frame checkout resilience before the council votes\n**Start with a problem:** Reviewers may interpret a request to make checkout “fast” differently and return answers that are hard to compare.\n\n**In this lab:** Define measurable scenarios and a common proposal shape before comparing the responses.\n\n**New:** a chair turns a broad goal into measurable quality scenarios, and every architect replies through one proposal contract.\n\nWe revisit the checkout exercise: Inventory is usually 50 ms but can take 5 seconds; Payments has p99 1.5 seconds and the charge is not idempotent; Recommendations is optional. Measurements describe different dependencies, so do not use one timeout or retry policy for all of them. The numerical acceptance targets below are classroom assumptions to discuss, not extra claims from the example."
+      "source": "## Turn a vague goal into a reviewable proposal\n\nA team asks for checkout to be fast and resilient. Reviewers need concrete scenarios before they can discuss the same decision.\n\nDescribe checkout dependencies, generate measurable scenarios, and check four reviewers' proposals against a shared message format. The targets are classroom assumptions to discuss with stakeholders."
     },
     {
       "type": "markdown",
@@ -13,7 +13,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Name qualities and check scenario structure\n\nThe quality labels are a small shared vocabulary. Each scenario needs a stimulus, response, and numerical measure. A number makes a target discussable; a schema check cannot prove the target is feasible.\n\nThe brief combines case facts and explicit classroom targets. Ask a stakeholder to confirm targets before treating them as real requirements.\n\nThe small validator is reused for each scenario, so every response receives the same checks."
+      "source": "## Step 1 · Name qualities and check scenario structure\n\nRead the checkout brief and the allowed quality labels. Each scenario needs a stimulus, a response, and a numeric measure. Test the checker with an incomplete example before asking the model to create scenarios."
     },
     {
       "type": "code",
@@ -25,7 +25,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Generate three scenarios\n\nKeep the supplied measurements separate from proposed acceptance targets. One second is an illustrative Inventory budget, not a timeout for Payments, whose p99 is already 1.5 seconds. A production budget must be measured and agreed. The framing itself is gated too: a reply that is not a JSON list of three scenarios stops the step with a message, not a traceback."
+      "source": "## Step 2 · Generate three scenarios\n\nAsk for three scenarios based on the brief. Parse the response as a JSON list and check each item. The stated targets are exercise assumptions; verify whether the model preserved the supplied facts."
     },
     {
       "type": "code",
@@ -37,7 +37,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Define a proposal contract\n\nEvery proposal names an option, a confidence, one mark per scenario, and a claim. Marks use scenario indices because two scenarios may share a quality label. A boolean is not accepted as confidence even though Python treats it as an integer.\n\nThe contract checks the reply shape, not the truth of a claim. A high confidence number does not make an unsafe option acceptable.\n\nThe proposal validator is also reused for every reviewer; its checks are written as ordinary `if` statements."
+      "source": "## Step 3 · Define a proposal contract\n\nDefine the fields every reviewer must return: an option, numerical confidence, one mark per scenario, and a claim. Run an incomplete example through the checker to see which fields need attention."
     },
     {
       "type": "code",
@@ -49,7 +49,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Four reviewers use the same contract\n\nThese names are stances, not different jobs: each reviews the complete resilience choice. All four use the selected model with different role prompts; any malformed proposal is rejected. Passing this contract does not verify the three marks; inspect each claim against the checkout exercise."
+      "source": "## Step 4 · Four reviewers use the same contract\n\nAsk four reviewers with different priorities to use the same proposal format. Each uses the selected model. Reject malformed replies before comparing the accepted ones, and inspect the claims against the scenario."
     },
     {
       "type": "code",
@@ -61,7 +61,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Compare votes and confidence\n\nSelf-reported confidence is a claim, not measured trust. One confident unsafe answer must not bypass a safety rule. In a real implementation, independently reject non-idempotent blind retries before executing any payment action.\n\nA sum of self-reported confidence is a teaching illustration, not a calibrated probability or a substitute for evidence."
+      "source": "## Step 5 · Compare votes and confidence\n\nCount accepted proposals by option and add their reported confidence. The sums are an illustration of aggregation, not calibrated evidence or permission to retry a non-idempotent payment."
     },
     {
       "type": "code",
@@ -112,6 +112,12 @@
     "title": "Make a vague goal specific",
     "explanation": "A goal like ‘make a room comfortable’ means different things to different people. A concrete target lets reviewers discuss the same outcome. These numbers are examples chosen by a person, not measurements.",
     "code": "vague_goal = \"Make the room comfortable.\"\nframed_goal = {\"stimulus\": \"room is too warm\", \"response\": \"cool the room\",\n               \"measure\": \"reach 22°C within 30 minutes\"}\nprint(\"Vague:\", vague_goal)\nprint(\"Specific:\", framed_goal)",
-    "bridge": "Frame checkout qualities with explicit scenarios and a common proposal format."
+    "bridge": "Frame checkout qualities with explicit scenarios and a common proposal format.",
+    "extra_steps": [
+      {
+        "explanation": "Keep the same stimulus and response, but use a 20-minute target. This changes the goal the team would evaluate.",
+        "code": "revised_goal = {**framed_goal, \"measure\": \"reach 22°C within 20 minutes\"}\nprint(\"Original:\", framed_goal[\"measure\"])\nprint(\"Revised:\", revised_goal[\"measure\"])"
+      }
+    ]
   }
 }

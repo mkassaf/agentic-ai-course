@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Generate, check, and repair an event contract\n**Start with a problem:** A hand-written workflow can become difficult to follow when a failed contract check needs a retry.\n\n**In this lab:** Connect generation and checking as graph nodes, then use a simple Python loop for a bounded repair.\n\n**New:** LangGraph makes workflow state, nodes, and edges explicit. Our graph proposes a change to ShopEasy's `OrderPlaced` event, checks compatibility, and allows one repair.\n\nThe rule for this exercise is **additive contract evolution**: keep the existing `orderId` and `total` fields with their types. Add a new optional field rather than renaming `total` to `amount`. This notebook uses a tiny type-map notation, not a complete JSON Schema validator or production schema registry."
+      "source": "## Check a proposed event change\n\nPayment already reads an OrderPlaced event with an order ID and total. A team wants to add a field without breaking that existing consumer.\n\nBuild a graph with one node that proposes fields and another that checks them. Run the graph for two changes and allow one repair attempt when a check fails."
     },
     {
       "type": "markdown",
@@ -13,7 +13,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Describe state and two changes\n\nA `TypedDict` documents fields shared by nodes; it does not validate model output at runtime. `CURRENT` is the published event contract. New fields must use our illustrative `optional string` type so existing consumers are not required to supply them.\n\n`State` names the information passed between nodes. `total=False` allows a run to start with only the project; later nodes add the remaining fields."
+      "source": "## Step 1 · Describe state and two changes\n\nDescribe the graph state and the current event contract. Payment expects orderId and total. Each project proposes one optional string field while keeping those existing fields and types."
     },
     {
       "type": "code",
@@ -25,7 +25,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Write generation and checking nodes\nLangGraph requires a function for each node. `choose` sends the current project and feedback to the model; `check` verifies the returned fields. These are the two functions the framework needs, not callbacks you have to build yourself.\n\nThe check protects existing field names and types and requires the new field to be optional. It is a small teaching check, not a complete schema validator. A reply that is not JSON becomes a failed check with feedback rather than a crash, so the repair loop can act on prose just like any other bad contract."
+      "source": "## Step 2 · Write generation and checking nodes\n\nWrite the two nodes. choose asks the model for event fields; check validates them and returns feedback. Test the checker with amount in place of total to see why a rename breaks the contract."
     },
     {
       "type": "code",
@@ -37,7 +37,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Connect the graph\nConnect the two nodes in order: `START → choose → check → END`. Each graph run makes one proposal and checks it. LangGraph can also route a failed check back to `choose` with a conditional edge inside the graph; this lab keeps the bounded retry in visible Python (Step 4) so the attempt cap stays easy to see."
+      "source": "## Step 3 · Connect the graph\n\nConnect START to choose, then check, then END, and print the graph edges. One graph run makes and checks one proposal. The retry remains in the Python loop in the next step."
     },
     {
       "type": "code",
@@ -49,7 +49,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Run, check, and retry\nFor each project, run the graph once. If the check fails, pass the feedback into one more graph run. The loop stops after a successful check or two attempts, then reports the result."
+      "source": "## Step 4 · Run, check, and retry\n\nRun the graph for each proposed addition. If a check fails, pass its feedback into one more graph run. Stop after a successful check or two attempts and inspect the resulting contract."
     },
     {
       "type": "code",
@@ -94,6 +94,12 @@
     "title": "Run a tiny graph",
     "explanation": "A graph connects a node to the next step. This first graph has one deterministic node and uses the real LangGraph library. The later graph adds model generation, checking, and a bounded retry.",
     "code": "from typing import TypedDict\nfrom langgraph.graph import StateGraph, START, END\n\nclass GreetingState(TypedDict):\n    message: str\n\ndef greet(state):\n    return {\"message\": \"Hello, \" + state[\"message\"]}\n\nwarm_graph = StateGraph(GreetingState)\nwarm_graph.add_node(\"greet\", greet)\nwarm_graph.add_edge(START, \"greet\")\nwarm_graph.add_edge(\"greet\", END)\nprint(warm_graph.compile().invoke({\"message\": \"Sam\"}))",
-    "bridge": "Next, connect generation and checking nodes for an event contract."
+    "bridge": "Next, connect generation and checking nodes for an event contract.",
+    "extra_steps": [
+      {
+        "explanation": "Pass a different name through the same graph. The node should return a greeting for Alex.",
+        "code": "print(warm_graph.compile().invoke({\"message\": \"Alex\"}))"
+      }
+    ]
   }
 }

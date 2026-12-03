@@ -8,7 +8,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Give an agent the owning service's tools\n**Start with a problem:** Different agents need a way to find and call approved Orders operations without reading private tables.\n\n**In this lab:** Publish tool names and schemas through MCP and call the owner’s tools. MCP alone does not enforce authorization or data ownership.\n\n**New:** MCP publishes tool descriptions and argument schemas so a client can discover and call them. The microservices lesson is **database ownership**: reporting must not read another service's private tables. It asks the owner through an API or consumes published events instead.\n\nOur small Orders tool server exposes an owner-approved read and a validated decision recorder. The Python dictionary stands in for Orders' private storage. MCP is the agent-facing protocol here; it does not replace the business services' APIs or enforce data ownership by itself. No model key, database server, or deployment is needed."
+      "source": "## Let another component discover Orders tools\n\nReporting needs order details, but Orders owns its data. A client can discover a published tool and ask its owner for the record.\n\nExpose a read tool and a validated decision tool through MCP. Discover their schemas, make calls, and check what happens when a call is invalid."
     },
     {
       "type": "markdown",
@@ -16,7 +16,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Keep the data behind its owner\n\nOnly the Orders server owns `ORDERS`. `get_order` returns a copy of the fields this interface exposes; callers do not receive a database connection or a reference they can mutate. This mirrors database-per-service, so Reporting cannot read Order's private tables directly.\n\nThe MCP SDK requires a Python function for each tool. The decorator registers the function so a client can discover and call it. The `print` at the end of the next cell calls the plain Python function directly; the MCP path — a client discovering and calling the registered tool over the protocol — starts in Step 3."
+      "source": "## Step 1 · Keep the data behind its owner\n\nCreate the Orders data and a lookup tool. Order 101 has a total of 42. The function returns a copy of the allowed fields, so a caller cannot change the dictionary through the returned value."
     },
     {
       "type": "code",
@@ -28,7 +28,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · A validated write tool\n\nThe dictionary `decisions` is only a classroom decision log. The tool accepts just the two exercise requirements and the two pattern labels, so a mistaken call returns an error instead of corrupting state. Which label is *right* for a requirement is a design question about the requirements — not something MCP decides."
+      "source": "## Step 2 · A validated write tool\n\nRegister a second tool that saves a pattern decision in a small in-memory log. It accepts only the exercise's known requirements and labels. The choice itself still needs human reasoning."
     },
     {
       "type": "code",
@@ -40,7 +40,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Discover the schemas\n\nThe client learns tool names, descriptions, and arguments from the server. It does not inspect `ORDERS`. Colab accepts `await` at the top level; the official MCP SDK handles the local protocol exchange.\n\n`list_tools()` asks the MCP server for registered tool names, descriptions, and input schemas. This is an in-process SDK exchange; no service is deployed."
+      "source": "## Step 3 · Discover the schemas\n\nConnect a client to the local MCP server and call list_tools(). The response describes each tool and its arguments, allowing the client to discover how to call it without reading the server's data."
     },
     {
       "type": "code",
@@ -52,7 +52,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Read, then record two pattern decisions\n\nThese are fixed client calls. A model could choose tools as in Lab 05, but this lab isolates the protocol and the boundary. CQRS also costs another read model and eventual consistency; API composition depends on its source services being available.\n\nThe Python code chooses a pattern for each example, then asks the server to save it. The MCP server provides tools here; it is not a model choosing the pattern."
+      "source": "## Step 4 · Read, then record two pattern decisions\n\nCall get_order for order 101. Then record API composition for a single-order lookup and CQRS for customer-history search. The calls are fixed in the notebook so you can focus on the protocol exchange."
     },
     {
       "type": "code",
@@ -64,7 +64,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Reject broken calls without changing state\n\nA tool error comes back as data. A missing required argument fails schema validation before the tool runs. The last assertion checks the important effect: a rejected request cannot overwrite a valid decision."
+      "source": "## Step 5 · Reject broken calls without changing state\n\nTry a missing order, an unsupported decision, and a call missing an argument. Read the returned errors, then check that the earlier valid decision is still in the log."
     },
     {
       "type": "code",
@@ -115,6 +115,12 @@
     "title": "Discover and call one MCP tool",
     "explanation": "An MCP server exposes a greeting tool. A client discovers its name and calls it through the actual local MCP SDK. This warm-up does not use a model or the network.",
     "code": "from mcp.server import MCPServer\nfrom mcp import Client\n\nwarm_server = MCPServer(\"greeting\")\n@warm_server.tool(description=\"Greet a person by name.\")\ndef greet(name: str) -> str:\n    return f\"Hello, {name}!\"\n\nasync with Client(warm_server) as warm_client:\n    tools = await warm_client.list_tools()\n    print(\"Discovered tools:\")\n    for tool in tools.tools:\n        print(tool.name)\n    result = await warm_client.call_tool(\"greet\", {\"name\": \"Sam\"})\n    print(\"Result:\", result.content[0].text)",
-    "bridge": "Apply the same discover-and-call protocol to an Orders owner."
+    "bridge": "Apply the same discover-and-call protocol to an Orders owner.",
+    "extra_steps": [
+      {
+        "explanation": "The client discovered a name before making the call. Print that name again and compare it with the result.",
+        "code": "print(\"Tool selected:\", tools.tools[0].name)\nprint(\"Reply:\", result.content[0].text)"
+      }
+    ]
   }
 }

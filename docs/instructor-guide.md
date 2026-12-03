@@ -4,7 +4,7 @@ Teach the agentic mechanism with the core example, then use an optional architec
 
 ## Before class
 
-Run the README checks and open the Colab notebooks with student-equivalent access. Allow time for the RAG lab to download its small CPU embedding model. For model calls, use Colab Secrets and a configurable provider; do not embed keys in notebooks. Lab 06 uses DeepSeek by default and supports an optional run with Qwen, DeepSeek and Gemini. MCP and the deterministic A2A adapter need no model. Lab 17 uses TypeSafe with a separate key for scoring.
+Run the README checks and open the Colab notebooks with student-equivalent access. Allow time for the RAG lab to download its small CPU embedding model. For model calls, use Colab Secrets and a configurable provider; do not embed keys in notebooks. Lab 06 uses one provider for all roles. The optional CrewAI example uses DeepSeek. MCP and the deterministic A2A adapter need no model. Lab 17 uses TypeSafe with a separate key for scoring.
 
 The source PowerPoints remain class materials. Slide numbers include title slides and appendices. The notebooks contain paraphrased source notes and small adaptations, so their code runs without accessing your local PowerPoint paths. Targets and scores introduced for a classroom exercise must be identified as assumptions, not values measured by the lectures.
 
@@ -18,7 +18,7 @@ The source PowerPoints remain class materials. Slide numbers include title slide
 | 50–75 | Third lab. Leave longer installations running while discussing the source slides. |
 | 75–90 | Explain one architecture trade-off and one agentic guard. Assign remaining exercises as homework. |
 
-Lecture 1 uses Labs 00–02; Lecture 2 uses 03–05; Lecture 3 uses 06–08. For Lab 06, verify the keys for whichever configuration you plan to use and allow time for the proposal and revision calls. External tracing and optional MLflow are extensions, not prerequisites for the three lectures.
+Lecture 1 uses Labs 00–02; Lecture 2 uses 03–05; Lecture 3 uses 06–08. For Lab 06, ask learners to predict which role sees an earlier answer in the handoff, vote, and debate examples. External tracing and optional MLflow are extensions, not prerequisites for the three lectures.
 
 ## Questions worth asking
 

@@ -5,7 +5,7 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Route resilience questions by uncertainty and risk\n**Start with a problem:** Sending every question to a full review can cost time, while an automatic decision can miss an unsafe payment.\n\n**In this lab:** Route clear cases to a simple rule and uncertain or risky cases to review.\n\n**So far:** the human approved retries only for safe effects. **New:** a model router chooses a cheap rule or a careful review queue. ShopEasy's checkout depends on Pricing, Inventory, Payments, and Recommendations.\n\nThe rule gives narrow advice for known idempotent or non-idempotent effects. A case with unknown idempotency or a business consequence that needs judgement goes to the council/human queue. Invalid model output also falls back to review. This lab recommends policies; it sends no requests and charges no cards."
+      "source": "## Decide which cases need review\n\nA Pricing lookup can be retried safely under the example's rules. A payment request may have succeeded even when its reply timed out. Treating both cases alike could create unnecessary work or a duplicate charge.\n\nAsk a router to choose a simple rule or a review queue for five cases. Then compare its choices with human labels and count the estimated calls."
     },
     {
       "type": "markdown",
@@ -13,7 +13,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Inputs and human routes\n\nThese short notes are teaching scenarios created for the exercise, not measured service behaviour. The held-out route labels are used for evaluation, never included in the router's prompt."
+      "source": "## Step 1 · Inputs and human routes\n\nRead the five service cases and their expected routes. A route of rule handles a clear case; review queues a case needing more judgment. The labels are used later for evaluation and are not given to the model."
     },
     {
       "type": "code",
@@ -25,7 +25,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Prepare the policy and routes\nThe rule permits a bounded retry only for known idempotent effects, and it costs no further model calls — the router has already spent the case's one call. The review route adds the case to a queue; its estimate of five calls represents future review work this notebook does not run. Step 4 adds both kinds to the router's own calls."
+      "source": "## Step 2 · Prepare the policy and routes\n\nDefine the two routes and a policy for retries. A known idempotent operation can use a bounded retry; a payment with an unknown effect must be reviewed. The review queue represents future work, estimated at five calls per case."
     },
     {
       "type": "code",
@@ -37,7 +37,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Ask the router for each case\nThe model chooses `rule` or `review` for every case. The loop sends one prompt at a time. If a reply is not valid JSON or does not name an allowed route, the code chooses `review` instead.\n\nThe saved routes are recommendations. The next step applies the rules; the model cannot execute a payment."
+      "source": "## Step 3 · Ask the router for each case\n\nSend each case to the router and ask for JSON naming a route. A missing, malformed, or unrecognized route falls back to review. The model recommends a route; the Python code decides what happens next."
     },
     {
       "type": "code",
@@ -49,7 +49,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Apply routes and count mistakes\nA simple `if` chooses what happens next. The rule never recommends a blind non-idempotent retry; the review path queues the case. Count missed reviews and unnecessary reviews separately, including the estimated cost of queued work."
+      "source": "## Step 4 · Apply routes and count mistakes\n\nRun the selected handler for each case. Compare the route with its human label and count skipped reviews separately from unnecessary reviews. Add the router calls and estimated queued-review calls."
     },
     {
       "type": "code",
@@ -98,6 +98,12 @@
     "title": "Route a request",
     "explanation": "A router sends different requests to different handlers. This example uses a fixed rule; later the model selects a route and code handles unknown outputs safely.",
     "code": "request = \"rainy\"\nif request == \"rainy\":\n    route = \"indoor\"\nelse:\n    route = \"outdoor\"\nhandlers = {\"indoor\": \"Visit the museum\", \"outdoor\": \"Walk in the park\"}\nprint(\"Weather:\", request)\nprint(\"Route:\", route)\nprint(\"Handler result:\", handlers[route])",
-    "bridge": "Now route routine resilience questions to a rule and uncertain cases to review."
+    "bridge": "Now route routine resilience questions to a rule and uncertain cases to review.",
+    "extra_steps": [
+      {
+        "explanation": "Change the weather to sunny and follow the same rule again. The outdoor handler should suggest the park.",
+        "code": "request = \"sunny\"\nroute = \"indoor\" if request == \"rainy\" else \"outdoor\"\nprint(\"Weather:\", request, \"| Route:\", route, \"| Handler result:\", handlers[route])"
+      }
+    ]
   }
 }

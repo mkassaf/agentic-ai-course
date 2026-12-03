@@ -1,73 +1,75 @@
-"""Check the evidence links in the saved locker traces."""
+"""Check the Python trace and the LangGraph tool handoff in Lab 07."""
 import contextlib
+from functools import partial
 import io
 import json
-import os
 from pathlib import Path
-import tempfile
 import unittest
+from unittest.mock import patch
+
+import httpx
+from langchain_openai import ChatOpenAI
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class Lab07LoggingTests(unittest.TestCase):
-    def test_logs_evidence_and_preserves_old_facts_when_a_rule_joins(self):
-        lesson = json.loads((ROOT / 'lessons/07_observe_trace_swap.json').read_text())
-        cells = [cell['source'] for cell in lesson['cells']
-                 if cell['type'] == 'code' and not cell.get('optional')]
-        replies = iter([
-            '{"option":"large","claim":"The box is 35 cm.","cites":["box","large"]}',
-            'Plain text rather than a proposal object.',
-            '{"option":"small","claim":"The box is 25 cm.","cites":["box","small"]}',
-            '{"option":"large","claim":"Unknown evidence.","cites":[{}]}',
+def trace_cells():
+    lesson = json.loads((ROOT / 'lessons/07_observe_trace_swap.json').read_text())
+    return [cell['source'] for cell in lesson['cells'] if cell['type'] == 'code']
+
+
+class Lab07TracingTests(unittest.TestCase):
+    def test_python_trace_checks_small_before_large(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exec(trace_cells()[0], {})
+        self.assertEqual(output.getvalue().splitlines(), [
+            'Input: box width 35 cm',
+            'Check small (30 cm): too narrow',
+            'Check large (50 cm): fits',
+            'Answer: large',
         ])
-        ns = {'ask': lambda prompt: next(replies)}
-        original_cwd = os.getcwd()
-        with tempfile.TemporaryDirectory() as directory:
-            try:
-                os.chdir(directory)
-                with contextlib.redirect_stdout(io.StringIO()):
-                    for source in cells:
-                        exec(source, ns)
-                self.assertEqual(ns['decision']['kind'], 'escalation')
-                first = ns['decision']
-                ns['CASE']['box'] = 25
-                with contextlib.redirect_stdout(io.StringIO()) as output:
-                    for source in cells[3:6]:
-                        exec(source, ns)
-                    ns['show_trace'](first['trace_id'])
-                self.assertIn('35 cm.', output.getvalue())
-                self.assertIn("'width_cm': 35", output.getvalue())
-                self.assertIn("'width_cm': 25", output.getvalue())
-                self.assertEqual(ns['decision']['option'], 'small')
-                self.assertEqual(len(ns['accepted']), 2)
-                self.assertTrue(any(message['sender'] == 'Rulebook' for message in ns['accepted']))
 
-                messages = [json.loads(line) for line in ns['log_path'].read_text().splitlines()]
-                by_id = {message['id']: message for message in messages}
-                self.assertEqual(len(by_id), len(messages))
-                self.assertTrue(all('time' in message for message in messages))
-                self.assertEqual(sum(m['kind'] == 'rejected' for m in messages), 2)
-                outcomes = [m for m in messages if m['kind'] in {'decision', 'escalation'}]
-                self.assertEqual(len(outcomes), 2)
-                self.assertNotEqual(outcomes[0]['trace_id'], outcomes[1]['trace_id'])
-                for outcome in outcomes:
-                    for proposal_id in outcome['cites']:
-                        proposal = by_id[proposal_id]
-                        self.assertEqual(proposal['trace_id'], outcome['trace_id'])
-                        for fact_id in proposal['cites']:
-                            fact = by_id[fact_id]
-                            self.assertEqual(fact['kind'], 'fact')
-                            self.assertEqual(fact['trace_id'], outcome['trace_id'])
-                first_log = ns['log_path']
-                recorded = first_log.read_text()
-                with contextlib.redirect_stdout(io.StringIO()):
-                    exec(cells[1], ns)
-                self.assertNotEqual(ns['log_path'], first_log)
-                self.assertEqual(first_log.read_text(), recorded)
-            finally:
-                os.chdir(original_cwd)
+    def test_langgraph_returns_tool_data_to_second_model_call(self):
+        calls = []
+        result_text = 'Choose the large locker at 50 cm.'
 
+        def respond(request):
+            body = json.loads(request.content)
+            calls.append(body)
+            if len(calls) == 1:
+                message = {'role': 'assistant', 'content': None, 'tool_calls': [{
+                    'id': 'call_widths', 'type': 'function',
+                    'function': {'name': 'get_locker_widths', 'arguments': '{}'},
+                }]}
+                finish_reason = 'tool_calls'
+            else:
+                message = {'role': 'assistant', 'content': result_text}
+                finish_reason = 'stop'
+            return httpx.Response(200, json={
+                'id': f'chat-{len(calls)}', 'model': 'model-for-test', 'created': 0,
+                'object': 'chat.completion',
+                'choices': [{'index': 0, 'message': message, 'finish_reason': finish_reason}],
+            })
 
-if __name__ == '__main__':
-    unittest.main()
+        output = io.StringIO()
+        namespace = {
+            'settings': {'model': 'model-for-test', 'base_url': 'https://example.test/v1'},
+            'key': 'test-key',
+        }
+        with httpx.Client(transport=httpx.MockTransport(respond)) as http_client:
+            with patch('langchain_openai.ChatOpenAI', partial(ChatOpenAI, http_client=http_client)):
+                with contextlib.redirect_stdout(output):
+                    for source in trace_cells():
+                        exec(source, namespace)
+
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0]['tool_choice']['function']['name'], 'get_locker_widths')
+        self.assertNotIn('tools', calls[1])
+        messages = calls[1]['messages']
+        self.assertEqual([msg['role'] for msg in messages], ['user', 'assistant', 'tool'])
+        self.assertEqual(messages[-1]['tool_call_id'], messages[-2]['tool_calls'][0]['id'])
+        self.assertEqual(json.loads(messages[-1]['content']), {'small': 30, 'large': 50})
+        trace = output.getvalue()
+        self.assertLess(trace.index('request_sizes:'), trace.index('lookup:'))
+        self.assertLess(trace.index('lookup:'), trace.index(f'answer: {result_text}'))

@@ -358,21 +358,21 @@ const DIAGRAMS = {
   },
   "06": {
     "stages": [
-      {"k": "data", "t": "Outing facts", "s": "weather, places, budget"},
-      {"k": "model", "t": "Three proposals", "s": "one priority per reviewer"},
-      {"k": "gate", "t": "Evidence IDs", "s": "check known sources"},
-      {"k": "model", "t": "Challenge and revise", "s": "one revision per target"},
-      {"k": "check", "t": "Compare votes", "s": "before and after"},
-      {"k": "human", "t": "Review dissent", "s": "escalate if no majority"}
+      {"k": "data", "t": "Outing facts", "s": "rain, entry fees, lunch budget"},
+      [
+        {"k": "model", "t": "Handoff", "s": "budget note to planner"},
+        {"k": "model", "t": "Vote", "s": "three independent choices"},
+        {"k": "model", "t": "Debate", "s": "propose, challenge, revise"}
+      ],
+      {"k": "human", "t": "Compare", "s": "plan, majority, final argument"}
     ]
   },
   "07": {
     "stages": [
-      {"k": "data", "t": "Box and lockers", "s": "save their widths"},
-      {"k": "model", "t": "Reviewer registry", "s": "model or Python rule"},
-      {"k": "code", "t": "Log proposals", "s": "links to saved facts"},
-      {"k": "check", "t": "Record outcome", "s": "majority or escalation"},
-      {"k": "data", "t": "Follow citations", "s": "one run in council.log"}
+      {"k": "data", "t": "Box width", "s": "35 cm"},
+      {"k": "model", "t": "Model call 1", "s": "requests widths"},
+      {"k": "code", "t": "Run tool", "s": "returns 30 and 50 cm"},
+      {"k": "model", "t": "Model call 2", "s": "recommends a locker"}
     ]
   },
   "08": {

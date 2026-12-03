@@ -20,70 +20,69 @@ def quiet_exec(source, namespace):
 
 
 class LiveRetryTests(unittest.TestCase):
-    def run_debate(self, replies, *, three_families=True):
-        replies = {provider: iter(script) for provider, script in replies.items()}
-        prompts, opened = [], []
+    def run_outing_cell(self, index, replies):
+        prompts = []
+        script = iter(replies)
 
-        def make_ask(*, provider):
-            opened.append(provider)
+        def ask(prompt):
+            prompts.append(prompt)
+            return next(script)
 
-            def ask(prompt):
-                prompts.append((provider, prompt))
-                return next(replies[provider])
-            return ask
+        outing = "It is raining. The park is free, the museum costs €20, and a €25 budget includes a €7 lunch."
+        namespace = {"ask": ask, "outing": outing}
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exec(code_cells("06_multi_agent_debate", core_only=True)[index], namespace)
+        self.assertEqual(len(prompts), len(replies))
+        self.assertIn(outing, prompts[0])
+        return prompts, output.getvalue()
 
-        ns = {"make_ask": make_ask}
-        cells = code_cells("06_multi_agent_debate", core_only=True)
-        if three_families:
-            cells[1] = cells[1].replace("use_three_families = False", "use_three_families = True")
-        for cell in cells:
-            quiet_exec(cell, ns)
-        self.assertEqual(opened, ["freeinference", "deepseek", "gemini"] if three_families else ["deepseek"])
-        return ns, prompts
+    def test_three_agents_hand_their_notes_down_the_chain(self):
+        budget = "The park leaves €25 for lunch and the museum leaves €5."
+        comfort = "Only the museum keeps you dry, but €5 is a thin lunch."
+        plan = "Choose the museum only if lunch costs €5 or less; otherwise the park."
+        prompts, output = self.run_outing_cell(0, [budget, comfort, plan])
+        self.assertIn(budget, prompts[1])
+        self.assertIn(budget, prompts[2])
+        self.assertIn(comfort, prompts[2])
+        positions = [output.index(line) for line in (budget, comfort, plan)]
+        self.assertEqual(positions, sorted(positions))
 
-    def test_debate_challenges_and_repairs_missing_citations(self):
-        ns, prompts = self.run_debate({
-            "freeinference": ['{"option":"museum","claim":"Stay dry inside.","evidence":["R3","C1"]}',
-                              'Which source supports that claim?'],
-            "deepseek": ['{"option":"park","claim":"Free entry.","evidence":["R2"]}'],
-            "gemini": ['{"option":"museum","claim":"Always free.","evidence":[]}',
-                       '{"option":"museum","claim":"The museum fits our budget.","evidence":["R3","C2"]}'],
-        })
-        self.assertEqual(ns["initial"]["votes"], {"museum": 1, "park": 1})
-        self.assertEqual(ns["outcome"]["option"], "museum")
-        self.assertEqual(ns["outcome"]["votes"], {"museum": 2, "park": 1})
-        self.assertEqual(set(ns["outcome"]["dissent"]), {"Comfort reviewer"})
-        self.assertEqual(len(prompts), 5)
-        self.assertIn("Challenge:", prompts[-1][1])
-        self.assertNotEqual(ns["transcript"][0]["critic"], ns["transcript"][0]["target"])
+    def test_voting_keeps_ballots_independent_and_counts_a_majority(self):
+        prompts, museum_result = self.run_outing_cell(1, ["  MUSEUM  ", "museum", "park"])
+        second_prompts, park_result = self.run_outing_cell(1, ["park", "park", "museum"])
+        self.assertEqual(prompts, second_prompts)
+        self.assertEqual(len(set(prompts)), 3)
+        self.assertIn("museum", museum_result.strip().splitlines()[-1].lower())
+        self.assertIn("park", park_result.strip().splitlines()[-1].lower())
 
-    def test_debate_excludes_malformed_and_unsupported_proposals(self):
-        invalid = '{"option":"cinema","claim":"Another activity.","evidence":["R3"]}'
-        valid = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
-        ns, prompts = self.run_debate({
-            "freeinference": [invalid, invalid, "Choose a listed place."],
-            "deepseek": ["Ordinary prose.", "Which fact supports that choice?", invalid],
-            "gemini": [valid],
-        })
-        self.assertEqual(len(prompts), 7)
-        self.assertEqual(ns["outcome"]["kind"], "escalation")
-        self.assertEqual(ns["outcome"]["votes"], {"museum": 1})
-        proposals = {**ns["updated"], "Unregistered reviewer": json.loads(valid)}
-        self.assertEqual(ns["tally"](proposals, ns["options"], ns["sources"]), ns["outcome"])
+    def test_voting_needs_two_matching_valid_ballots(self):
+        for replies in [["museum", "park", "cinema"], ["museum", "cinema", "cinema"]]:
+            with self.subTest(replies=replies):
+                _, output = self.run_outing_cell(1, replies)
+                self.assertIn("no majority", output.strip().splitlines()[-1].lower())
 
-    def test_debate_challenges_a_dissenting_proposal_on_one_model_by_default(self):
-        museum = '{"option":"museum","claim":"Stay dry inside.","evidence":["R3"]}'
-        park = '{"option":"park","claim":"Enjoy a free activity.","evidence":["R2"]}'
-        revision = '{"option":"museum","claim":"Accept the entry fee.","evidence":["R3","C2"]}'
-        ns, prompts = self.run_debate({
-            "deepseek": [museum, park, museum, "Can we afford the entry fee?", revision],
-        }, three_families=False)
-        self.assertEqual(len(prompts), 5)
-        self.assertTrue(all("Earlier proposal:" not in prompt for _, prompt in prompts[:3]))
-        self.assertEqual(ns["targets"], ["Comfort reviewer"])
-        self.assertEqual(ns["proposals"]["Comfort reviewer"]["claim"], "Enjoy a free activity.")
-        self.assertEqual(ns["updated"]["Comfort reviewer"]["claim"], "Accept the entry fee.")
-        self.assertEqual(ns["outcome"]["votes"], {"museum": 3})
+    def test_roles_build_one_message_from_specialised_parts(self):
+        facts = "• Park: 0 euros.\n• Museum: 20 euros."
+        draft = "Let's visit the museum; bring €5 for lunch."
+        message = "Let's visit the museum. Lunch must cost €5 or less."
+        prompts, output = self.run_outing_cell(2, [facts, draft, message])
+        self.assertIn(facts, prompts[1])
+        self.assertIn(facts, prompts[2])
+        self.assertIn(draft, prompts[2])
+        positions = [output.index(line) for line in (facts, draft, message)]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_debate_reviewer_and_author_receive_the_earlier_turns(self):
+        proposal = "Visit the museum for a dry afternoon."
+        challenge = "Does a €7 lunch fit after the entry fee?"
+        revision = "The €27 total exceeds the budget. Choose the park."
+        prompts, output = self.run_outing_cell(3, [proposal, challenge, revision])
+        self.assertIn(proposal, prompts[1])
+        self.assertIn(proposal, prompts[2])
+        self.assertIn(challenge, prompts[2])
+        self.assertLess(output.index(proposal), output.index(challenge))
+        self.assertLess(output.index(challenge), output.index(revision))
 
     def test_a2a_adapter_keeps_provider_fields_out_of_the_internal_model(self):
         ns = {}

@@ -39,7 +39,7 @@ EXAMPLE_CONTEXT = {
     "04": "A microservice owns its data and exposes information through a defined interface. The local service records in this example are illustrative.",
     "05": "A slow dependency can occupy callers while they wait. Retrying adds more requests. A circuit breaker can pause calls to a failing dependency.",
     "06": "Reporting can poll Orders or consume its published events. Compare update frequency with the work of operating an event consumer.",
-    "07": "The gateway and inventory timing records belong to one checkout trace. Their message IDs let a reviewer cite the two measurements.",
+    "07": "The gateway and inventory timing records belong to one checkout trace. The operation labels tell you what each duration measures.",
     "08": "A staging report can serve a labelled cached snapshot under an explicit approval. The environment and operation define where the approval applies.",
     "09": "A small order-details lookup needs data for one ID; a support search must filter across many records. API composition handles small joins; CQRS adds a searchable read model. Event sourcing keeps an event history that can be replayed to recover past state.",
     "10": "A Pricing lookup is a read. A Payments charge can change a customer's balance even if the response times out. A router itself can add model calls before a case reaches review.",
@@ -116,10 +116,9 @@ def setup_for(slug, revision):
                    '    thinking = Client(model=settings["model"], base_url=settings["base_url"],\n'
                    '                      api_key=key, max_calls=100, max_tokens=4096, timeout=120,\n'
                    '                      extra_body={"thinking": {"type": "enabled"}, "reasoning_effort": "low"})')
-    elif slug == "06_multi_agent_debate":
-        source += '\nfrom coursekit import make_ask'
-    elif slug in ("04_why_tools", "05_react_agent"):
-        output_tokens = 1024 if slug == "05_react_agent" else 256
+    elif slug in ("04_why_tools", "05_react_agent", "07_observe_trace_swap"):
+        uses_course_client = slug != "07_observe_trace_swap"
+        course_imports = "Client, PROVIDERS, secret" if uses_course_client else "PROVIDERS, secret"
         source += ('\nimport sys\n'
                    'required = {"langgraph": "1.0.2", "langgraph-prebuilt": "1.0.2", "langchain-openai": "1.3.2"}\n'
                    'def installed_version(name):\n'
@@ -132,13 +131,15 @@ def setup_for(slug, revision):
                    '    %pip install -q "langgraph==1.0.2" "langgraph-prebuilt==1.0.2" "langchain-openai==1.3.2"\n'
                    '    if loaded:\n'
                    '        raise RuntimeError("Packages updated. Restart the runtime, then rerun setup and the lab cells.")\n'
-                   'from coursekit import Client, PROVIDERS, secret\n'
+                   f'from coursekit import {course_imports}\n'
                    'PROVIDER = "deepseek"  # or "gemini" or "freeinference"\n'
                    'settings = PROVIDERS[PROVIDER]\n'
-                   'key = secret(settings["secret_name"])\n'
-                   'client = Client(model=settings["model"], family=settings["family"],\n'
-                   '                base_url=settings["base_url"], api_key=key,\n'
-                   f'                max_calls=100, max_tokens={output_tokens}, extra_body=settings.get("extra_body"))')
+                   'key = secret(settings["secret_name"])')
+        if uses_course_client:
+            output_tokens = 1024 if slug == "05_react_agent" else 256
+            source += ('\nclient = Client(model=settings["model"], family=settings["family"],\n'
+                       '                base_url=settings["base_url"], api_key=key,\n'
+                       f'                max_calls=100, max_tokens={output_tokens}, extra_body=settings.get("extra_body"))')
     elif slug == "02_rag_systems":
         source += ('\nfrom coursekit import Client, PROVIDERS, secret\n'
                    'PROVIDER = "deepseek"  # or "gemini" or "freeinference"\n'
@@ -151,6 +152,11 @@ def setup_for(slug, revision):
         token_budget = ', max_tokens=768' if slug == '15_framing_contract' else ''
         source += ('\nfrom coursekit import make_ask\n'
                    + provider_line + f'ask = make_ask(provider=PROVIDER{token_budget})')
+    if slug == "06_multi_agent_debate":
+        source += ('\n\n# Shared facts for every section in this lab. Edit these for the exercise.\n'
+                   'outing = ("It will rain all afternoon. Both places are open. The park is outdoors and free. "\n'
+                   '          "The museum is indoors and costs 20 euros. Each person has 25 euros for admission and lunch. "\n'
+                   '          "Should we choose the park or the museum?")')
     return source
 
 
@@ -200,8 +206,12 @@ def build(lesson, revision, diagrams, site_lab):
             'to check what changed before continuing. Rerun setup after a restart.\n\n'
         )
         if number == "06":
-            setup_note += ('To use three model families in Step 2, also add `FREEINFERENCE_API_KEY` and '
-                           '`GEMINI_API_KEY`. Each provider uses its own quota.')
+            setup_note += ('Setup defines `outing` (the shared facts) and `ask` (one fresh model request). '
+                           'The default provider is DeepSeek. Each role uses that same provider. '
+                           'The Step 5 CrewAI example also uses your DeepSeek key.')
+        elif number == "07":
+            setup_note = ("## Setup\n\nStep 1 runs as plain Python. For Step 2, use a CPU runtime, add "
+                          "`DEEPSEEK_API_KEY` in Colab Secrets, and run setup. The graph makes two model requests.")
         else:
             setup_note += (
                 'Default: `PROVIDER="deepseek"`. Alternatives: `"gemini"` / `GEMINI_API_KEY`, '
@@ -213,8 +223,6 @@ def build(lesson, revision, diagrams, site_lab):
                            'runs a small model on the CPU.')
         elif number == "02":
             setup_note += '\n\nThe first collection build downloads a small embedding model.'
-        elif number == "07":
-            setup_note += '\n\nOptional external tracing needs a separate `LANGSMITH_API_KEY`.'
     warmup = lesson.get("warmup")
     if int(number) <= 8:
         cells = [source_cell("markdown", intro), source_cell("markdown", overview["source"] + picture),

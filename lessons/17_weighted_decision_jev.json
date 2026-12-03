@@ -5,11 +5,11 @@
   "cells": [
     {
       "type": "markdown",
-      "source": "## Make a communication trade-off explicit\n**Start with a problem:** A simple average treats replay and simplicity as equally important even when the task has different priorities.\n\n**In this lab:** Compare the options with different weights, then consider how a hard requirement limits the choices.\n\n**So far:** agents reviewed microservice boundaries, resilience, and contracts. **New:** a weighted matrix exposes the priorities behind a recommendation.\n\nShopEasy must choose between a **task queue** (workers compete for deliveries) and a **retained event log** such as Kafka (subscriber groups independently read and replay retained records). Compare Task distribution, Replay, Simplicity, and Fan-out.\n\nThe 0–4 scores and weights are **illustrative judgements**, not measurements or universal product rankings. Keep hard constraints separate: if replay is mandatory, a high simplicity score cannot make a non-replayable task queue eligible. A TypeSafe model supplies scores; Python controls the decision."
+      "source": "## Compare a queue with an event log\n\nA team needs to distribute background work. It also wants to explore replay and independent subscribers. A queue and an event log support these goals differently.\n\nStart with illustrative scores, change the weights to reflect two sets of priorities, and compare the winners. The final steps ask a scoring model to assess the supplied evidence."
     },
     {
       "type": "markdown",
-      "source": "## Step 1 · Compare a task queue and event log\n\nA plain average weights every criterion equally. A task queue distributes work among competing workers; an event log can retain events for independent subscribers. The scores are teaching fixtures.\n\nThe cell also prints one Kafka record to pin down its vocabulary — the key keeps one order's events together under a stable partition mapping, while eventId identifies a fact for deduplication. That print is semantics, not a scoring input: neither field is an architecture score."
+      "source": "## Step 1 · Compare a task queue and event log\n\nCompare a task queue and an event log on four criteria using scores from 0 to 4. First calculate a plain average. The scores are teaching fixtures.\n\nThe printed Kafka record also illustrates vocabulary: a record key groups an order's events under a stable partition mapping, while eventId identifies a fact for deduplication."
     },
     {
       "type": "code",
@@ -21,7 +21,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 2 · Weight a simple work-distribution task\nGive Simplicity weight 3 when replay is optional. A loop multiplies each score by its matching weight. Divide by the sum of weights to keep the 0–4 scale. Then compare the two totals with a simple `if`."
+      "source": "## Step 2 · Weight a simple work-distribution task\n\nGive simplicity a weight of 3 for a small work-distribution task. Multiply each score by its weight, divide by the total weight, and compare the two results on the same 0–4 scale."
     },
     {
       "type": "code",
@@ -33,7 +33,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 3 · Explore replay and subscriber priorities\n\nKeep the same facts and scores, but give Replay weight 3 and Fan-out weight 2. The winner flips. Reweighting needs no new model call; changing the real workload requires reassessing scores too.\n\nThe last calculation recalls Kafka consumer groups: with four partitions and five consumers in one group, only four can own a partition at once. Adding an independent subscriber group gives that group its own progress; it does not raise this group's partition limit."
+      "source": "## Step 3 · Explore replay and subscriber priorities\n\nKeep the scores fixed and give replay weight 3 and fan-out weight 2. Compare the new winner with Step 2. The cell also shows that five consumers in one group cannot use more than four partitions at once."
     },
     {
       "type": "code",
@@ -45,7 +45,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 4 · Prepare the evidence the scoring model will judge\n\nThis cell only builds the `state`; the scoring request itself happens in Step 5. All eight judgements use the same ordered rubric. The state supplies the queue and event-log descriptions and what each criterion means. A score remains a judgement, not a benchmark result. This step needs a separate `TYPESAFE_API_KEY` in Colab Secrets; a FreeInference key does not work with TypeSafe."
+      "source": "## Step 4 · Prepare the evidence the scoring model will judge\n\nPrepare descriptions of the two options, four criteria, and a five-level scoring rubric. This builds the evidence for the next step; it does not call the scoring service."
     },
     {
       "type": "code",
@@ -57,7 +57,7 @@
     },
     {
       "type": "markdown",
-      "source": "## Step 5 · Score once, reweight in code\n\nOne request asks independent option–criterion questions together. The cell reads a key, makes this request, and combines the returned scores with the Python matrix from Step 3 (the replay and fan-out weights). Typed output guarantees a shape, not the correctness of an architecture recommendation."
+      "source": "## Step 5 · Score once, reweight in code\n\nSend one TypeSafe request with a question for each option and criterion. Combine the returned scores using the replay and fan-out weights from Step 3. This step needs TYPESAFE_API_KEY; model scores can vary."
     },
     {
       "type": "code",
@@ -107,6 +107,12 @@
     "title": "Give important criteria more weight",
     "explanation": "Two activities have illustrative scores out of five for cost and shelter from rain. Give shelter a higher weight, then compare the totals. These numbers are teaching choices, not measured facts.",
     "code": "walk = {\"cost\": 5, \"shelter\": 1}\nmuseum = {\"cost\": 2, \"shelter\": 5}\nweights = {\"cost\": 1, \"shelter\": 3}\nwalk_score = walk[\"cost\"] * weights[\"cost\"] + walk[\"shelter\"] * weights[\"shelter\"]\nmuseum_score = museum[\"cost\"] * weights[\"cost\"] + museum[\"shelter\"] * weights[\"shelter\"]\nprint(\"Walk:\", walk_score, \"| Museum:\", museum_score)",
-    "bridge": "Use the same idea to compare a task queue and an event log."
+    "bridge": "Use the same idea to compare a task queue and an event log.",
+    "extra_steps": [
+      {
+        "explanation": "Give cost a weight of three and shelter a weight of one. Compare the walk and museum totals again.",
+        "code": "cost_weights = {\"cost\": 3, \"shelter\": 1}\nfor name, scores in [(\"Walk\", walk), (\"Museum\", museum)]:\n    print(name, sum(scores[key] * cost_weights[key] for key in cost_weights))"
+      }
+    ]
   }
 }

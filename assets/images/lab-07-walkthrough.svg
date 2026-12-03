@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="470" viewBox="0 0 520 470" role="img" aria-labelledby="title desc"><title id="title">Trace a locker choice</title><desc id="desc">Outcome: The large locker fits.. Proposal: The small locker is too narrow.. Saved fact: The box is 35 cm wide.. Change the box width and compare traces.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="470" viewBox="0 0 520 470" role="img" aria-labelledby="title desc"><title id="title">Trace a locker choice</title><desc id="desc">Model call 1: Ask for the locker widths.. Tool result: Small: 30 cm. Large: 50 cm.. Model call 2: Use the widths to pick a locker.. Trace the request, result, and answer.</desc>
 <rect width="520" height="470" rx="18" fill="#f3f5f7"/>
 <g font-family="Arial, sans-serif" fill="#1a1a1a">
 <text x="260" y="42" text-anchor="middle" font-size="26" font-weight="bold">Trace a locker choice</text>
 <rect x="24" y="65" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
-<text x="44" y="97" font-size="24" font-weight="bold">1. Outcome</text>
-<text x="44" y="130" font-size="23">The large locker fits.</text>
+<text x="44" y="97" font-size="24" font-weight="bold">1. Model call 1</text>
+<text x="44" y="130" font-size="23">Ask for the locker widths.</text>
 <path d="M260 159v18m-6-6 6 6 6-6" fill="none" stroke="#108a00" stroke-width="3"/>
 <rect x="24" y="185" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
-<text x="44" y="217" font-size="24" font-weight="bold">2. Proposal</text>
-<text x="44" y="250" font-size="23">The small locker is too narrow.</text>
+<text x="44" y="217" font-size="24" font-weight="bold">2. Tool result</text>
+<text x="44" y="250" font-size="23">Small: 30 cm. Large: 50 cm.</text>
 <path d="M260 279v18m-6-6 6 6 6-6" fill="none" stroke="#108a00" stroke-width="3"/>
 <rect x="24" y="305" width="472" height="90" rx="12" fill="white" stroke="#adb8c2"/>
-<text x="44" y="337" font-size="24" font-weight="bold">3. Saved fact</text>
-<text x="44" y="370" font-size="23">The box is 35 cm wide.</text>
-<text x="260" y="440" text-anchor="middle" font-size="21">Change the box width and compare traces.</text>
+<text x="44" y="337" font-size="24" font-weight="bold">3. Model call 2</text>
+<text x="44" y="370" font-size="23">Use the widths to pick a locker.</text>
+<text x="260" y="440" text-anchor="middle" font-size="21">Trace the request, result, and answer.</text>
 </g></svg>
