@@ -410,7 +410,8 @@ const labs = [
       "Run one goal through three agents in turn.",
       "Count three independent votes.",
       "Combine the work of three roles into one message.",
-      "Use a challenge to revise a proposal."
+      "Use a challenge to revise a proposal.",
+      "Loop the debate until the critic replies OK or the round limit is reached."
     ],
     "example": "Choose a free outdoor park or a €20 indoor museum on a rainy day with €25 for admission and lunch.",
     "exercise": "Add a €7 lunch price and compare the vote with the revised proposal.",
@@ -448,6 +449,10 @@ const labs = [
       [
         "Challenge",
         "A question about a proposal or one of its assumptions."
+      ],
+      [
+        "Loop",
+        "Steps that repeat until a stop condition is met."
       ]
     ],
     "review": {

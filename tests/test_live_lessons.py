@@ -73,16 +73,34 @@ class LiveRetryTests(unittest.TestCase):
         positions = [output.index(line) for line in (facts, draft, message)]
         self.assertEqual(positions, sorted(positions))
 
-    def test_debate_reviewer_and_author_receive_the_earlier_turns(self):
+    def test_debate_loops_until_the_critic_agrees(self):
         proposal = "Visit the museum for a dry afternoon."
         challenge = "Does a €7 lunch fit after the entry fee?"
         revision = "The €27 total exceeds the budget. Choose the park."
-        prompts, output = self.run_outing_cell(3, [proposal, challenge, revision])
+        prompts, output = self.run_outing_cell(3, [proposal, challenge, revision, "OK"])
         self.assertIn(proposal, prompts[1])
         self.assertIn(proposal, prompts[2])
         self.assertIn(challenge, prompts[2])
-        self.assertLess(output.index(proposal), output.index(challenge))
-        self.assertLess(output.index(challenge), output.index(revision))
+        self.assertIn(revision, prompts[3])
+        self.assertNotIn(challenge, prompts[3])
+        positions = [output.index(line) for line in (proposal, challenge, revision)]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("the loop stops", output.lower())
+        self.assertIn(f"Final recommendation: {revision}", output)
+
+    def test_debate_can_stop_after_the_first_round(self):
+        proposal = "Visit the park with raincoats."
+        prompts, output = self.run_outing_cell(3, [proposal, "OK"])
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("Round 1: the critic replies OK", output)
+        self.assertIn(f"Final recommendation: {proposal}", output)
+
+    def test_debate_stops_at_the_round_limit(self):
+        replies = ["p1", "q1", "p2", "q2", "p3", "q3", "p4"]
+        _, output = self.run_outing_cell(3, replies)
+        self.assertIn("the group decides", output.lower())
+        self.assertNotIn("the loop stops", output.lower())
+        self.assertIn("Final recommendation: p4", output)
 
     def test_a2a_adapter_keeps_provider_fields_out_of_the_internal_model(self):
         ns = {}
