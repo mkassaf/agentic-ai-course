@@ -339,19 +339,19 @@ const labs = [
     "file": "05_react_agent",
     "title": "ReAct agents: reason, act, observe",
     "subtitle": "Plan Rome and choose what to do next",
-    "topics": "react agent loop Rome weather transport observation tools",
+    "topics": "react agent loop Rome London weather transport observation tools booking",
     "idea": "Use each observation to choose the next action.",
     "objectives": [
       "Compare a direct answer with a tool observation.",
       "Choose the next tool using an observation."
     ],
-    "example": "Plan a Rome visit, then ask a LangGraph agent about weather and time.",
-    "exercise": "Ask for both the temperature and time.",
-    "checks": "Inspect each tool call, observation, and final answer.",
+    "example": "Simulate activity bookings with a LangGraph agent in sunny Rome and rainy London.",
+    "exercise": "Change London’s weather or booking availability and compare the traces.",
+    "checks": "Check whether weather changes the tool calls and whether the answer matches the booking result.",
     "bridge": "The agent receives observations between turns.",
     "track": "lecture-2",
     "pattern": "One-Step Tool Agent in a ReAct loop",
-    "steps": 4,
+    "steps": 5,
     "warmups": 0,
     "patterns": [
       "One-Step Tool Agent"

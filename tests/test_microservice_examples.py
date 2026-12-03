@@ -72,29 +72,65 @@ class SimpleToolExamples(unittest.TestCase):
         self.assertIn('Tool result: 18 °C', output.getvalue())
         self.assertIn('Tool result: 12:00', output.getvalue())
 
-    def test_langgraph_react_feeds_tool_results_to_model(self):
+    def test_langgraph_react_adapts_to_weather_and_booking_results(self):
         from unittest.mock import patch
-        from langchain_core.messages import AIMessage, ToolMessage
-        observations = []
+        from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+        tool_requests = {}
+        weather_results = {}
+        booking_results = {}
+
         class FakeModel:
             def __init__(self, **kwargs): pass
             def bind_tools(self, tools): return self
+
             def invoke(self, messages):
-                if isinstance(messages[-1], ToolMessage):
-                    observations.append(messages[-1].content)
-                    return AIMessage(content="Answer based on observation")
-                name = 'weather_in_rome' if 'temperature' in messages[0].content else 'time_in_rome'
-                return AIMessage(content='', tool_calls=[{'name': name, 'args': {}, 'id': '1'}])
-        response = io.BytesIO(b'{"current":{"temperature_2m":18.5,"time":"2026-01-01T12:00"}}')
+                question = next(message.content for message in messages
+                                if isinstance(message, HumanMessage))
+                city = question.rstrip('.').rsplit(' ', 1)[-1]
+                seen = {message.name: message.content for message in messages
+                        if isinstance(message, ToolMessage)}
+                if 'book_activity' in seen:
+                    booking_results[city] = seen['book_activity']
+                    if 'DEMO-ROME-001' in seen['book_activity']:
+                        return AIMessage(content='Simulated confirmation: DEMO-ROME-001.')
+                    return AIMessage(content='No booking was made. Please book manually.')
+                if 'get_weather' not in seen:
+                    requests = [('get_weather', {'city': city})]
+                elif 'get_indoor_activities' not in seen:
+                    weather_results[city] = seen['get_weather']
+                    requests = [('get_indoor_activities', {'city': city})]
+                    if 'sunny and mild' in seen['get_weather']:
+                        requests.append(('get_outdoor_activities', {'city': city}))
+                else:
+                    activity = seen.get('get_outdoor_activities', seen['get_indoor_activities'])
+                    activity = activity.removeprefix('SIMULATED: ').strip()
+                    requests = [('book_activity', {'city': city, 'activity': activity})]
+                tool_requests.setdefault(city, []).extend(name for name, _ in requests)
+                return AIMessage(content='', tool_calls=[
+                    {'name': name, 'args': args, 'id': f'{len(messages)}-{i}'}
+                    for i, (name, args) in enumerate(requests)
+                ])
+
         output = io.StringIO()
-        with patch('langchain_openai.ChatOpenAI', FakeModel), \
-             patch('urllib.request.urlopen', return_value=response), contextlib.redirect_stdout(output):
-            exec(code_cells('05_react_agent')[3], {
-                'settings': {'model': 'fake', 'base_url': 'https://example.com'}, 'key': 'fake'})
-        self.assertEqual(len(observations), 2)
-        self.assertIn('18.5 °C', observations[0])
-        self.assertIn('Rome:', observations[1])
-        self.assertEqual(output.getvalue().count('Answer based on observation'), 2)
+        namespace = {
+            'settings': {'model': 'fake', 'base_url': 'https://example.com'}, 'key': 'fake'
+        }
+        examples = code_cells('05_react_agent')
+        with patch('langchain_openai.ChatOpenAI', FakeModel), contextlib.redirect_stdout(output):
+            exec(examples[3], namespace)
+            exec(examples[4], namespace)
+        self.assertEqual(tool_requests, {
+            'Rome': ['get_weather', 'get_indoor_activities', 'get_outdoor_activities', 'book_activity'],
+            'London': ['get_weather', 'get_indoor_activities', 'book_activity'],
+        })
+        self.assertIn('sunny and mild', weather_results['Rome'])
+        self.assertIn('rainy', weather_results['London'])
+        self.assertIn('DEMO-ROME-001', booking_results['Rome'])
+        self.assertIn('failed', booking_results['London'].lower())
+        self.assertIn('manually', booking_results['London'].lower())
+        self.assertIn('Simulated confirmation: DEMO-ROME-001.', output.getvalue())
+        self.assertIn('No booking was made. Please book manually.', output.getvalue())
 
     def test_react_passes_observations_to_next_turn(self):
         client = Client(['{"action":"check_attraction"}', '{"action":"find_alternative"}',
