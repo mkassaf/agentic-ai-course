@@ -156,8 +156,9 @@ def setup_for(slug, revision):
 def build(lesson, revision, diagrams, site_lab):
     slug = lesson["slug"]
     number = slug.split("_", 1)[0]
+    duration = lesson.get("estimated_time", "~15–20 min core work (estimate; setup and extras take longer)")
     intro = (f'# Lab {number} · {lesson["title"]}\n\n'
-             f'**Prepared by Mustafa Assaf** · {lesson["section"]} · ~15–20 min core work (estimate; setup and extras take longer)')
+             f'**Prepared by Mustafa Assaf** · {lesson["section"]} · {duration}')
     setup_note = '## Setup\nRun this cell once to load the course helpers, then run the steps below in order.'
     if int(number) > 8:
         if slug not in NO_MODEL_LABS:

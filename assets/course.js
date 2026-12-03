@@ -338,14 +338,14 @@ const labs = [
     "id": "05",
     "file": "05_react_agent",
     "title": "ReAct agents: reason, act, observe",
-    "subtitle": "Check stock and choose what to do next",
-    "topics": "react agent loop stock price delivery observation tools",
+    "subtitle": "Plan Rome and choose what to do next",
+    "topics": "react agent loop Rome weather transport observation tools",
     "idea": "Use each observation to choose the next action.",
     "objectives": [
       "Compare a direct answer with a tool observation.",
       "Choose the next tool using an observation."
     ],
-    "example": "Check stock, then ask a LangGraph agent about Rome’s weather and time.",
+    "example": "Plan a Rome visit, then ask a LangGraph agent about weather and time.",
     "exercise": "Ask for both the temperature and time.",
     "checks": "Inspect each tool call, observation, and final answer.",
     "bridge": "The agent receives observations between turns.",
@@ -386,8 +386,8 @@ const labs = [
         "Circuit breakers"
       ],
       "questions": [
-        "Why can retries make a slow dependency worse?",
-        "How can an observation about a failing dependency help an agent decide whether to use a circuit breaker?"
+        "Why can repeated retries make a slow Rome transport service worse?",
+        "How could a circuit breaker help an agent respond when a Rome weather service repeatedly fails?"
       ],
       "readings": [
         "Microservices & Their Patterns · slides 38, 39, 40, 41"
@@ -396,7 +396,7 @@ const labs = [
     "optional_examples": 0,
     "visual": {
       "src": "assets/images/lab-05-walkthrough.svg",
-      "alt": "Check stock, choose the price or delivery tool, and answer the customer."
+      "alt": "Check a simulated Colosseum closure, choose an alternative, and revise the Rome plan."
     }
   },
   {

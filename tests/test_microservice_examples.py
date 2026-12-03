@@ -97,28 +97,29 @@ class SimpleToolExamples(unittest.TestCase):
         self.assertEqual(output.getvalue().count('Answer based on observation'), 2)
 
     def test_react_passes_observations_to_next_turn(self):
-        client = Client(['{"action":"check_stock"}', '{"action":"check_price"}',
-                         '{"action":"finish","answer":"5 euros"}'])
+        client = Client(['{"action":"check_attraction"}', '{"action":"find_alternative"}',
+                         '{"action":"finish","answer":"Visit the museum"}'])
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             exec(code_cells('05_react_agent')[2], {'client': client})
-        self.assertIn('Answer: 5 euros', out.getvalue())
-        self.assertIn('2 notebooks in stock', client.prompts[1])
-        self.assertIn('A notebook costs 5 euros', client.prompts[2])
+        self.assertIn('Answer: Visit the museum', out.getvalue())
+        self.assertIn('SIMULATED: Colosseum temporarily closed', client.prompts[1])
+        self.assertIn('SIMULATED: an indoor museum is available', client.prompts[2])
 
-    def test_out_of_stock_observation_reaches_delivery_choice(self):
-        code = code_cells('05_react_agent')[2].replace('2 notebooks in stock', '0 notebooks in stock')
-        client = Client(['{"action":"check_stock"}', '{"action":"check_delivery"}',
-                         '{"action":"finish","answer":"Friday"}'])
+    def test_open_attraction_observation_reaches_walking_choice(self):
+        code = code_cells('05_react_agent')[2].replace(
+            'colosseum_status = "temporarily closed"', 'colosseum_status = "open"')
+        client = Client(['{"action":"check_attraction"}', '{"action":"check_walk"}',
+                         '{"action":"finish","answer":"Walk there"}'])
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             exec(code, {'client': client})
-        self.assertIn('0 notebooks in stock', client.prompts[1])
-        self.assertIn('More notebooks arrive Friday', client.prompts[2])
-        self.assertIn('Answer: Friday', out.getvalue())
+        self.assertIn('SIMULATED: Colosseum open', client.prompts[1])
+        self.assertIn('SIMULATED: a walking route to the Colosseum is available', client.prompts[2])
+        self.assertIn('Answer: Walk there', out.getvalue())
 
     def test_react_stops_after_four_turns(self):
-        client = Client(['{"action":"check_stock"}'] * 4)
+        client = Client(['{"action":"check_attraction"}'] * 4)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             exec(code_cells('05_react_agent')[2], {'client': client})
