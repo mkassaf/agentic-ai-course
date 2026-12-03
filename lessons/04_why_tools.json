@@ -61,6 +61,18 @@
     },
     {
       "type": "markdown",
+      "source": "## Step 5 · Share a tool with MCP\n\nThe **Model Context Protocol (MCP)** is a standard way for an application to discover and use tools exposed by a server. This matters because a tool provider can implement one common interface for MCP-compatible applications, instead of building a separate integration for each one. MCP can also expose resources and prompts.\n\nHere, an MCP server wraps the same Rome clock from Step 2. A client connects to it in memory, lists its tools, and calls one. The client chooses the tool explicitly; no model is involved in this demonstration. In a real application, an MCP client may connect to a separate local or remote server, and an application may let a model request its tools. See the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk/tree/v1.x) for more.\n\nThe next cell installs the MCP SDK and runs the example. If prompted to restart the runtime, rerun setup and Step 2 first."
+    },
+    {
+      "type": "code",
+      "source": "%pip install -q \"mcp>=1.28,<2\"\n\nfrom mcp.server.fastmcp import FastMCP\nfrom mcp.shared.memory import create_connected_server_and_client_session\n\nmcp_server = FastMCP(\"Rome clock\")\n\n@mcp_server.tool()\ndef rome_time() -> str:\n    \"\"\"Get the current local date and time in Rome.\"\"\"\n    return get_time()\n\n# An in-memory connection keeps this example in one notebook.\nasync with create_connected_server_and_client_session(mcp_server._mcp_server) as session:\n    available = await session.list_tools()\n    print(\"Available tools:\", [tool.name for tool in available.tools])\n    result = await session.call_tool(\"rome_time\", arguments={})\n    print(\"Tool result:\", result.content[0].text)"
+    },
+    {
+      "type": "markdown",
+      "source": "The server publishes the tool's name and description; the client discovers that information and requests a call through MCP. The server runs the function and returns its result."
+    },
+    {
+      "type": "markdown",
       "source": "## Exercise · Try another question\n\nChange one question in Step 3 to ask whether it is warm in Rome, then rerun Steps 3 and 4. Check which tool each example selects."
     }
   ],

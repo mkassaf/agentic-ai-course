@@ -278,7 +278,7 @@ const labs = [
     "exercise": "Ask whether it is warm and compare the selected tools.",
     "checks": "Temperature and time questions should select their matching tools.",
     "bridge": "The model requests; Python decides what runs.",
-    "steps": 4,
+    "steps": 5,
     "warmups": 0,
     "patterns": [
       "Tool-using agent"
