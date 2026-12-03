@@ -38,6 +38,15 @@
     {
       "type": "markdown",
       "source": "## Optional · Trace a checkout across microservices\n\nThe same idea works across services. In this example, a shared trace ID groups two timing records from one checkout. Each record says what part of the checkout was measured.\n\n| Trace ID | Service | Operation | Time |\n| --- | --- | --- | --- |\n| checkout-1 | Gateway | Local handling | 42 ms |\n| checkout-1 | Inventory | Stock lookup | 890 ms |"
+    },
+    {
+      "type": "markdown",
+      "source": "## Optional · See the same run in LangSmith\n\nNothing appeared on [smith.langchain.com](https://smith.langchain.com/) earlier because LangSmith tracing is **off by default**: a run is only uploaded when the environment says so, before the graph is invoked. This cell turns it on, then runs the same Step 2 graph again.\n\n1. In Colab **Secrets**, add `LANGSMITH_API_KEY` (create a key on smith.langchain.com under Settings → API Keys) and grant notebook access.\n2. Run the cell below. It sets three environment variables and re-runs the locker graph under the project name `lab-07-lockers`.\n3. Open smith.langchain.com → project `lab-07-lockers` → the newest trace. Expand it: you should see the two model calls with their prompts and replies, the `get_locker_widths` tool with its result, and the three stages as nested runs.\n\nTo stop uploading, run `os.environ[\"LANGSMITH_TRACING\"] = \"false\"` or rerun Setup."
+    },
+    {
+      "type": "code",
+      "source": "import os\n\nos.environ[\"LANGSMITH_TRACING\"] = \"true\"\nos.environ[\"LANGSMITH_API_KEY\"] = secret(\"LANGSMITH_API_KEY\")\nos.environ[\"LANGSMITH_PROJECT\"] = \"lab-07-lockers\"\n\nresult = graph.invoke({\"messages\": [(\"user\", question)]}, config={\"recursion_limit\": 10})\nprint(\"Recommendation:\", result[\"messages\"][-1].content)\nprint(\"Open smith.langchain.com → project lab-07-lockers → newest trace to see this run.\")",
+      "optional": true
     }
   ],
   "review": {

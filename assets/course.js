@@ -486,7 +486,7 @@ const labs = [
     "file": "07_observe_trace_swap",
     "title": "Tracing a workflow: Python and LangGraph",
     "subtitle": "Follow a locker recommendation from question to answer",
-    "topics": "observability trace LangGraph graph nodes tool call model messages",
+    "topics": "observability trace LangGraph LangSmith graph nodes tool call model messages",
     "idea": "Follow what happened at each step of a run.",
     "objectives": [
       "Trace the checks made by a Python rule.",
@@ -500,7 +500,7 @@ const labs = [
     "steps": 2,
     "warmups": 0,
     "patterns": [],
-    "optional_examples": 0,
+    "optional_examples": 1,
     "background": [
       "The same box and locker widths are used in both examples."
     ],

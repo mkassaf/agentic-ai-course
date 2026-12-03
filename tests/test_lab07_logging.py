@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def trace_cells():
     lesson = json.loads((ROOT / 'lessons/07_observe_trace_swap.json').read_text())
-    return [cell['source'] for cell in lesson['cells'] if cell['type'] == 'code']
+    return [cell['source'] for cell in lesson['cells']
+            if cell['type'] == 'code' and not cell.get('optional')]
 
 
 class Lab07TracingTests(unittest.TestCase):
